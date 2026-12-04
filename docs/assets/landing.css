@@ -1,0 +1,189 @@
+/* The home page only. */
+
+body:has(.home) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+}
+
+body:has(.home) .nacara-layout--splash {
+    display: flex;
+    flex: 1;
+    align-items: stretch;
+}
+
+body:has(.home) .nacara-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.home {
+    --home-terminal-bg: #1c1c21;
+    --home-terminal-text: #d4d4d8;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--nacara-space-8) * 1.5);
+    padding-top: var(--nacara-space-8);
+}
+
+.home-intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nacara-space-4);
+    max-width: 46rem;
+}
+
+.home-title {
+    margin: 0;
+    font-family: var(--nacara-font-mono);
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.home-lede {
+    margin: 0;
+    font-size: 1.15rem;
+    line-height: 1.65;
+    color: var(--nacara-text-muted);
+}
+
+.home-platforms {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nacara-space-3);
+    margin: var(--nacara-space-2) 0 0;
+}
+
+.home-button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border: 1px solid var(--nacara-border);
+    border-radius: var(--nacara-radius-sm);
+    font-weight: 600;
+    color: var(--nacara-text);
+    text-decoration: none;
+}
+
+.home-button:hover {
+    background: var(--nacara-bg-subtle);
+    text-decoration: none;
+}
+
+.home-button--primary {
+    border-color: var(--nacara-primary);
+    background: var(--nacara-primary);
+    color: var(--nacara-primary-contrast);
+}
+
+.home-button--primary:hover {
+    background: color-mix(in srgb, var(--nacara-primary) 88%, var(--nacara-text));
+    color: var(--nacara-primary-contrast);
+}
+
+.home-example {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: var(--nacara-space-6);
+    align-items: stretch;
+}
+
+.home-example__code > * {
+    height: 100%;
+    margin: 0;
+}
+
+.home-terminal {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--nacara-border);
+    border-radius: var(--nacara-radius);
+    background: var(--home-terminal-bg);
+}
+
+.home-terminal figcaption {
+    padding: 0.45rem 1rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    font-family: var(--nacara-font-mono);
+    font-size: 0.8rem;
+    color: rgb(255 255 255 / 0.5);
+}
+
+.home-terminal pre {
+    flex: 1;
+    margin: 0;
+    padding: 1rem 0.6rem 1rem 1rem;
+    overflow-x: auto;
+    border: 0;
+    background: transparent;
+    color: var(--home-terminal-text);
+    font-family: var(--nacara-font-mono);
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+.t-prompt,
+.t-muted {
+    color: #8b8b94;
+}
+
+.t-cursor {
+    display: inline-block;
+    width: 0.5em;
+    height: 1.1em;
+    vertical-align: text-bottom;
+    background: var(--home-terminal-text);
+}
+
+.t-heading {
+    font-weight: 700;
+    text-decoration: underline;
+    color: #fff;
+}
+
+.t-label {
+    font-weight: 700;
+    color: #fff;
+}
+
+.t-error,
+.t-pointer {
+    color: #f87171;
+}
+
+.t-error {
+    font-weight: 700;
+}
+
+.t-hint {
+    color: #4ade80;
+}
+
+/* The terminal needs 73 columns beside the code, which is wider than the splash measure. */
+@media (min-width: 82rem) {
+    .home-example {
+        width: 78rem;
+        margin-inline: calc((100% - 78rem) / 2);
+    }
+}
+
+@media (max-width: 82rem) {
+    .home-example {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+

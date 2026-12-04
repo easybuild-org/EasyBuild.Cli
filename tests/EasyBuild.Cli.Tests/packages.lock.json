@@ -1,0 +1,113 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "FSharp.Core": {
+        "type": "Direct",
+        "requested": "[10.0.101, )",
+        "resolved": "10.0.101",
+        "contentHash": "mrS3J7cLtvXM3u3CmiaFq8oyBdlevzZY1VAAAbFk1gUDQtDEjUOybN5XpQglx5wAgJ0wLdDl6OSSfS7ZDFNcpA=="
+      },
+      "Microsoft.DotNet.ILCompiler": {
+        "type": "Direct",
+        "requested": "[10.0.14, )",
+        "resolved": "10.0.14",
+        "contentHash": "CDQ/+XRT1JT/0u87j9exR1AociehKUzxae4KCOWxCQ1PIKbYS0F8ovxaCrqRlkylGmbhywKxV/zbbrEhWa5NXg=="
+      },
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[10.0.14, )",
+        "resolved": "10.0.14",
+        "contentHash": "YlTamXppEQls6DYWt7RdUuwWDb0lyw/vXCaGeQpLCpsLmfwGuCkOz/vIGgMTV7ECsJcavkCOkxZXv9s8rdAHkQ=="
+      },
+      "Scriptorium.Nib": {
+        "type": "Direct",
+        "requested": "[0.4.1, )",
+        "resolved": "0.4.1",
+        "contentHash": "UDZbD1o7hosNjPlMiLPYGtFZRb+2Rp2c+HXbxfGX3YaouS5j6ZXqTFqLURabIcMnrFIn9MwmDH9WGGZLxPp1Rw==",
+        "dependencies": {
+          "FSharp.Core": "10.0.101",
+          "Scriptorium.Ink": "0.5.0"
+        }
+      },
+      "Scriptorium.Nib.Snapshot": {
+        "type": "Direct",
+        "requested": "[0.4.0, )",
+        "resolved": "0.4.0",
+        "contentHash": "XiEypwIjOKYbjN4U+Q6dVRoNpNd3Sr8JuK6KDdXn6g0DJPkZwMZbnzsvtMBOTT8cT1TO/8sr3aFrSRPRJkAu2Q==",
+        "dependencies": {
+          "FSharp.Core": "10.0.101",
+          "Fable.Core": "5.2.0",
+          "Scriptorium.Nib": "0.4.0",
+          "Scriptorium.Quill": "0.5.0"
+        }
+      },
+      "Scriptorium.Quill": {
+        "type": "Direct",
+        "requested": "[0.7.2, )",
+        "resolved": "0.7.2",
+        "contentHash": "nKIbp+UMIFQMQVYVLQWZb0XKc7McKAxk4E7L7H6H4jEXSEF0pZLFYUUS/BF6/M1HDOeiB7BKpLfqHWgbOKr1qw==",
+        "dependencies": {
+          "FSharp.Core": "10.0.101",
+          "Fable.Core": "5.2.0",
+          "Scriptorium.Ink": "0.5.0",
+          "Scriptorium.Nib": "0.4.1",
+          "Scriptorium.Parchment": "0.6.1"
+        }
+      },
+      "Scriptorium.Parchment": {
+        "type": "Transitive",
+        "resolved": "0.6.1",
+        "contentHash": "jDtjiSHD66Vv6TjYn+WYY0UQRmBjoNL1OHHG/JRJWkurrrSIaBGaZfaIhRF8lIXoOCA4o3T7so7DbDPF8LpCdg==",
+        "dependencies": {
+          "FSharp.Core": "10.0.101",
+          "Fable.Core": "5.2.0",
+          "Scriptorium.Ink": "0.5.0"
+        }
+      },
+      "easybuild.cli": {
+        "type": "Project",
+        "dependencies": {
+          "FSharp.Core": "[10.0.101, )",
+          "Fable.Core": "[5.6.1, )",
+          "Scriptorium.Ink": "[0.5.0, )"
+        }
+      },
+      "Fable.Core": {
+        "type": "CentralTransitive",
+        "requested": "[5.6.1, )",
+        "resolved": "5.6.1",
+        "contentHash": "c/lKM8ptY8havLmPWU4OuZcweTcwFnhqYHdWUXqDL0B9KURABQMpzfCjCsc+bJhJFTSw58ABT4o1UDODLSPBAA==",
+        "dependencies": {
+          "FSharp.Core": "4.7.2"
+        }
+      },
+      "Scriptorium.Ink": {
+        "type": "CentralTransitive",
+        "requested": "[0.5.0, )",
+        "resolved": "0.5.0",
+        "contentHash": "yWZx3xl7QHyFf0kZCQOF0C1AkVO4YfY1VxxICZC4MI9PDgHWXdLtxrMIP2Hu4DREzoEvWRjjkA3A1IbSk5a6QA==",
+        "dependencies": {
+          "FSharp.Core": "10.0.101",
+          "Fable.Core": "5.2.0"
+        }
+      }
+    },
+    "net10.0/linux-x64": {
+      "Microsoft.DotNet.ILCompiler": {
+        "type": "Direct",
+        "requested": "[10.0.14, )",
+        "resolved": "10.0.14",
+        "contentHash": "CDQ/+XRT1JT/0u87j9exR1AociehKUzxae4KCOWxCQ1PIKbYS0F8ovxaCrqRlkylGmbhywKxV/zbbrEhWa5NXg==",
+        "dependencies": {
+          "runtime.linux-x64.Microsoft.DotNet.ILCompiler": "10.0.14"
+        }
+      },
+      "runtime.linux-x64.Microsoft.DotNet.ILCompiler": {
+        "type": "Transitive",
+        "resolved": "10.0.14",
+        "contentHash": "RbHp9HXSvTnYCy1X8LUQmL0LcW++jP8Crqvt6ZjSH2MXqJ7w3FBHS9sUf1iFuCD6ztYdAQNd/QgMpDGZE/aRIA=="
+      }
+    }
+  }
+}

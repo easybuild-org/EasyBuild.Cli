@@ -1,0 +1,145 @@
+module EasyBuild.Cli.Tests.Report
+
+open EasyBuild.Cli
+open Scriptorium.Nib.Assertion
+open Scriptorium.Nib.Snapshot
+open type Scriptorium.Quill.Test
+
+let cli = Help.cli
+
+let reportWith (environment: string -> string option) (arguments: string list) =
+    match Cli.parse environment arguments cli with
+    | Error errors -> Report.create cli arguments errors |> Report.render
+    | other -> failwith $"expected errors but got %A{other}"
+
+let report arguments = reportWith (fun _ -> None) arguments
+
+let snapshot (context: Scriptorium.Quill.TestContext) (text: string) =
+    context.snapshotWith (id, text)
+
+let tests =
+    testSequenced (
+        "Report",
+        [
+            test (
+                "an unknown option points at its token and suggests a name",
+                fun context ->
+                    snapshot
+                        context
+                        (report
+                            [
+                                "build"
+                                "app.fsproj"
+                                "--configuratoin"
+                                "release"
+                            ])
+            )
+
+            test (
+                "every error of the command is reported",
+                fun context ->
+                    snapshot
+                        context
+                        (report
+                            [
+                                "build"
+                                "-c"
+                                "fast"
+                                "--verbsoe"
+                            ])
+            )
+
+            test (
+                "a missing argument has no location",
+                fun context -> snapshot context (report [ "build" ])
+            )
+
+            test (
+                "an error from an environment variable names the variable",
+                fun context ->
+                    let environment name =
+                        if name = "CONFIGURATION" then
+                            Some "fast"
+                        else
+                            None
+
+                    snapshot
+                        context
+                        (reportWith
+                            environment
+                            [
+                                "build"
+                                "app.fsproj"
+                            ])
+            )
+
+            test (
+                "an unknown command suggests a command and shows the group usage",
+                fun context ->
+                    snapshot
+                        context
+                        (report
+                            [
+                                "test"
+                                "javascrpt"
+                            ])
+            )
+
+            test (
+                "a token with spaces is quoted and the carets follow it",
+                fun context ->
+                    snapshot
+                        context
+                        (report
+                            [
+                                "build"
+                                "my app.fsproj"
+                                "extra"
+                            ])
+            )
+
+            test (
+                "the command path skips global options and their values",
+                fun _ ->
+                    assertThat
+                        (Report.commandPath
+                            cli
+                            [
+                                "-v"
+                                "test"
+                                "javascript"
+                                "--watch"
+                            ])
+                        (isEqualTo
+                            [
+                                "test"
+                                "javascript"
+                            ])
+
+                    assertThat
+                        (Report.commandPath
+                            cli
+                            [
+                                "completion"
+                                "tcsh"
+                            ])
+                        (isEqualTo [ "completion" ])
+            )
+
+            test (
+                "deprecations name each deprecated command on the path",
+                fun _ ->
+                    assertThat
+                        (Report.deprecations
+                            cli
+                            [
+                                "test"
+                                "jest"
+                            ])
+                        (isEqualTo
+                            [ "'my-app test jest' is deprecated: Use 'test javascript' instead" ])
+
+                    assertThat (Report.deprecations cli [ "build" ]) (isEqualTo [])
+            )
+        ]
+    )

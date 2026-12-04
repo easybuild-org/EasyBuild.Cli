@@ -1,0 +1,108 @@
+/* Follows the theme of the site. See Terminal.fs. */
+:root {
+    color-scheme: light;
+    --background: #ffffff;
+    --text: #3b424a;
+    --strong: #1b1f24;
+    --muted: #5a6470;
+    --border: #d0d7de;
+    --hover: #eef0f3;
+    --focus: #6669d7;
+    --error: #c42f2f;
+    --warning: #8a5600;
+    --hint: #1a7f37;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --background: #0f1419;
+    --text: #c5ced7;
+    --strong: #ffffff;
+    --muted: #9aa7b4;
+    --border: #3a4653;
+    --hover: #1a2129;
+    --focus: #9b9ef0;
+    --error: #ff7b72;
+    --warning: #e2b23c;
+    --hint: #7ed9a0;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+#terminal { height: 100vh; }
+
+#terminal > div {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem 0;
+    background: var(--background);
+    color: var(--text);
+    font: 0.85rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+#examples { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+button {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+button:hover { background: var(--hover); }
+
+button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+#prompt {
+    display: flex;
+    gap: 1ch;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+}
+
+#prompt:focus-within { border-color: var(--focus); }
+
+#name { color: var(--muted); white-space: pre; }
+
+#line {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--strong);
+    font: inherit;
+}
+
+#keys { display: flex; flex-wrap: wrap; gap: 0.25rem 2ch; color: var(--muted); font-size: 0.75rem; }
+
+kbd { padding: 0.05rem 0.35rem; border: 1px solid var(--border); border-radius: 0.2rem; color: var(--text); font: inherit; }
+
+#candidates { color: var(--muted); }
+
+#candidates:empty { display: none; }
+
+#candidates > div { display: flex; flex-wrap: wrap; gap: 0.1rem 1ch; }
+
+#candidates span { padding: 0 0.5ch; border-radius: 0.2rem; }
+
+#candidates .selected { background: var(--focus); color: var(--background); }
+
+#output { flex: 1; min-height: 0; margin: 0; padding-bottom: 0.75rem; overflow: auto; font: inherit; }
+
+.heading { font-weight: 700; color: var(--strong); }
+.label { color: var(--strong); }
+.error { font-weight: 700; color: var(--error); }
+.warning { font-weight: 700; color: var(--warning); }
+.pointer { color: var(--error); }
+.hint { color: var(--hint); }

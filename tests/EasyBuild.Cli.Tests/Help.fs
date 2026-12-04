@@ -1,0 +1,273 @@
+module EasyBuild.Cli.Tests.Help
+
+open EasyBuild.Cli
+open Scriptorium.Nib.Assertion
+open Scriptorium.Nib.Snapshot
+open type Scriptorium.Quill.Test
+
+type Target =
+    | Runtime of string
+    | Portable
+
+type Root =
+    | Build of string * string
+    | Test of watch: bool
+    | Publish of Target * (string * string) option
+
+let cli =
+    Cli.create "my-app"
+    |> Cli.withHelp "Build and ship my application"
+    |> Cli.withVersion "1.0.0"
+    |> Cli.withCommands
+        [
+            args {
+                let! project =
+                    Argument.create "<PROJECT>" Value.file
+                    |> Argument.withHelp "Project to build"
+                    |> Argument.required
+
+                and! configuration =
+                    CliOption.create
+                        "--configuration"
+                        (Value.choice
+                            [
+                                "debug", "debug"
+                                "release", "release"
+                            ])
+                    |> CliOption.withShort 'c'
+                    |> CliOption.withHelp "Build configuration"
+                    |> CliOption.withEnvironmentVariable "CONFIGURATION"
+                    |> CliOption.defaultTo "debug"
+
+                return project, configuration
+            }
+            |> Command.create "build"
+            |> Command.withHelp
+                "Build the project\n\nCompiles the project and its references. The output goes to bin/<CONFIGURATION>."
+            |> Command.withExample "my-app build src/App.fsproj -c release"
+            |> Command.map Build
+
+            Command.group
+                "test"
+                [
+                    Flag.create "--watch"
+                    |> Flag.withShort 'w'
+                    |> Flag.withHelp "Re-run on change"
+                    |> Flag.bool
+                    |> Command.create "javascript"
+                    |> Command.withAlias "js"
+                    |> Command.withHelp "Run the JavaScript tests"
+
+                    Flag.create "--watch"
+                    |> Flag.bool
+                    |> Command.create "jest"
+                    |> Command.withHelp "Run the Jest tests"
+                    |> Command.deprecated "Use 'test javascript' instead"
+                ]
+            |> Command.withHelp "Run the tests"
+            |> Command.map Test
+
+            args {
+                let! target =
+                    Args.oneOf
+                        [
+                            CliOption.create "--runtime" Value.string
+                            |> CliOption.withHelp "Target runtime"
+                            |> CliOption.required
+                            |> Args.map Runtime
+
+                            Flag.create "--portable"
+                            |> Flag.withHelp "Framework-dependent build"
+                            |> Flag.bool
+                            |> Args.map (fun _ -> Portable)
+                        ]
+
+                and! signing =
+                    Args.optional (
+                        args {
+                            let! key =
+                                CliOption.create "--key" Value.file
+                                |> CliOption.withHelp "Signing key"
+                                |> CliOption.required
+
+                            and! password =
+                                CliOption.create "--password" Value.string
+                                |> CliOption.withHelp "Key password"
+                                |> CliOption.required
+
+                            return key, password
+                        }
+                    )
+
+                return target, signing
+            }
+            |> Command.create "publish"
+            |> Command.withHelp "Publish the application"
+            |> Command.map Publish
+        ]
+    |> Cli.withGlobals (
+        Flag.create "--verbose"
+        |> Flag.withShort 'v'
+        |> Flag.withHelp "More output"
+        |> Flag.count
+    )
+
+let render path =
+    Help.page cli HelpDetail.Long path |> Help.render
+
+let renderShort path =
+    Help.page cli HelpDetail.Short path |> Help.render
+
+let snapshot (context: Scriptorium.Quill.TestContext) (text: string) =
+    context.snapshotWith (id, text)
+
+let networkCli =
+    Cli.create "server"
+    |> Cli.withArgs (
+        args {
+            let! port =
+                CliOption.create "--port" Value.int
+                |> CliOption.withHelp "Port to listen on"
+                |> CliOption.defaultTo 8080
+
+            and! host =
+                CliOption.create "--host" Value.string
+                |> CliOption.withHelp "Host to bind"
+                |> CliOption.defaultTo "localhost"
+                |> Args.withHeading "Network"
+
+            and! log = Flag.create "--log" |> Flag.withHelp "Write a log" |> Flag.bool
+            return port, host, log
+        }
+    )
+
+let tests =
+    testSequenced (
+        "Help",
+        [
+            test ("long help of the root", fun context -> snapshot context (render []))
+
+            test ("short help of the root", fun context -> snapshot context (renderShort []))
+
+            test ("long help of a group", fun context -> snapshot context (render [ "test" ]))
+
+            test ("long help of a command", fun context -> snapshot context (render [ "build" ]))
+
+            test (
+                "short help of a command keeps the first paragraph and drops defaults and examples",
+                fun context -> snapshot context (renderShort [ "build" ])
+            )
+
+            test (
+                "exclusive and all-or-none groups get their own section",
+                fun context -> snapshot context (render [ "publish" ])
+            )
+
+            test (
+                "a deprecated command says so",
+                fun context ->
+                    snapshot
+                        context
+                        (render
+                            [
+                                "test"
+                                "jest"
+                            ])
+            )
+
+            test (
+                "the built-in completion command shows how to install the script",
+                fun context -> snapshot context (render [ "completion" ])
+            )
+
+            test (
+                "help leaves out an empty default",
+                fun _ ->
+                    let text =
+                        Cli.create "upload"
+                        |> Cli.withArgs (
+                            args {
+                                let! files =
+                                    CliOption.create "--files" (Value.list ',' Value.file)
+                                    |> CliOption.defaultTo []
+
+                                and! name =
+                                    CliOption.create "--name" Value.string |> CliOption.defaultTo ""
+
+                                return files, name
+                            }
+                        )
+                        |> fun cli -> Help.page cli HelpDetail.Long [] |> Help.render
+
+                    assertThat (text.Contains "[default") isFalse
+            )
+
+            test (
+                "an option group with a heading gets its own section",
+                fun context ->
+                    snapshot context (Help.page networkCli HelpDetail.Long [] |> Help.render)
+            )
+
+            test (
+                "help wraps descriptions under their column at the given width",
+                fun context ->
+                    snapshot
+                        context
+                        (Help.page cli HelpDetail.Long [ "build" ]
+                         |> Help.renderWith TextStyle.plain (Some 60))
+            )
+
+            test (
+                "help puts descriptions under their label when the column is too narrow",
+                fun context ->
+                    snapshot
+                        context
+                        (Help.page cli HelpDetail.Long [ "build" ]
+                         |> Help.renderWith TextStyle.plain (Some 32))
+            )
+
+            test (
+                "wrap breaks at spaces, keeps explicit lines and leaves long words whole",
+                fun _ ->
+                    assertThat
+                        (Help.wrap 10 "one two three four")
+                        (isEqualTo
+                            [
+                                "one two"
+                                "three four"
+                            ])
+
+                    assertThat
+                        (Help.wrap 10 "first\n\nsecond")
+                        (isEqualTo
+                            [
+                                "first"
+                                ""
+                                "second"
+                            ])
+
+                    assertThat
+                        (Help.wrap 4 "abcdefgh ij")
+                        (isEqualTo
+                            [
+                                "abcdefgh"
+                                "ij"
+                            ])
+            )
+
+            test (
+                "a nested command shows its full path in the usage",
+                fun _ ->
+                    assertThat
+                        (Help.page
+                            cli
+                            HelpDetail.Long
+                            [
+                                "test"
+                                "javascript"
+                            ])
+                            .Usage
+                        (isEqualTo "my-app test javascript [OPTIONS]")
+            )
+        ]
+    )

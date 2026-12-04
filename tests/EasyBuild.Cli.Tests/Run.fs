@@ -1,0 +1,367 @@
+module EasyBuild.Cli.Tests.Run
+
+open System
+open System.Threading
+open System.Threading.Tasks
+open EasyBuild.Cli
+open Scriptorium.Nib.Assertion
+open type Scriptorium.Quill.Test
+
+type Outcome =
+    {
+        Code: int
+        Out: string list
+        Error: string list
+    }
+
+let runIn (runtime: CliRuntime -> CliRuntime) (arguments: string list) handler cli =
+    let out = ResizeArray<string>()
+    let error = ResizeArray<string>()
+
+    let baseRuntime =
+        {
+            Environment = fun _ -> None
+            Out = out.Add
+            Error = error.Add
+            OutStyle = TextStyle.plain
+            ErrorStyle = TextStyle.plain
+            Width = None
+            Verify = true
+            ExitCodes = ExitCodes.standard
+            CancellationToken = CancellationToken.None
+        }
+
+    async {
+        let! code =
+            Cli.runWith (runtime baseRuntime) (Array.ofList arguments) handler cli
+            |> Async.AwaitTask
+
+        return
+            {
+                Code = code
+                Out = List.ofSeq out
+                Error = List.ofSeq error
+            }
+    }
+
+let run arguments handler cli = runIn id arguments handler cli
+
+let cli = Help.cli
+
+let succeed (_: int) (_: Help.Root) (_: CancellationToken) = Task.FromResult 0
+
+let tests =
+    testList (
+        "Run",
+        [
+            testAsync (
+                "the handler receives the parsed command and its exit code is returned",
+                async {
+                    let! outcome =
+                        run
+                            [
+                                "build"
+                                "app.fsproj"
+                                "-c"
+                                "release"
+                            ]
+                            (fun _ command _ ->
+                                match command with
+                                | Help.Build("app.fsproj", "release") -> Task.FromResult 7
+                                | _ -> Task.FromResult 99
+                            )
+                            cli
+
+                    assertThat outcome.Code (isEqualTo 7)
+                }
+            )
+
+            testAsync (
+                "help goes to the standard output with exit code 0",
+                async {
+                    let! outcome =
+                        run
+                            [
+                                "build"
+                                "--help"
+                            ]
+                            succeed
+                            cli
+
+                    assertThat outcome.Code (isEqualTo 0)
+
+                    assertThat
+                        outcome.Out
+                        (isEqualTo [ Help.page cli HelpDetail.Long [ "build" ] |> Help.render ])
+
+                    assertThat outcome.Error (isEqualTo [])
+                }
+            )
+
+            testAsync (
+                "a usage error goes to the standard error with exit code 2",
+                async {
+                    let! outcome = run [ "biuld" ] succeed cli
+                    assertThat outcome.Code (isEqualTo 2)
+                    assertThat outcome.Out (isEqualTo [])
+
+                    let expected =
+                        match Cli.parse (fun _ -> None) [ "biuld" ] cli with
+                        | Error errors -> Report.create cli [ "biuld" ] errors |> Report.render
+                        | _ -> ""
+
+                    assertThat outcome.Error (isEqualTo [ expected ])
+                }
+            )
+
+            testAsync (
+                "a failing handler prints the error and exits with code 1",
+                async {
+                    let! outcome =
+                        runIn
+                            (fun runtime ->
+                                { runtime with
+                                    Verify = false
+                                }
+                            )
+                            [
+                                "build"
+                                "app.fsproj"
+                            ]
+                            (fun _ _ _ -> failwith "the build broke")
+                            cli
+
+                    assertThat outcome.Code (isEqualTo 1)
+                    assertThat outcome.Error (isEqualTo [ "error: the build broke" ])
+                }
+            )
+
+            testAsync (
+                "a deprecated command prints a warning, then runs",
+                async {
+                    let! outcome =
+                        run
+                            [
+                                "test"
+                                "jest"
+                            ]
+                            succeed
+                            cli
+
+                    assertThat outcome.Code (isEqualTo 0)
+
+                    assertThat
+                        outcome.Error
+                        (isEqualTo
+                            [
+                                "warning: 'my-app test jest' is deprecated: Use 'test javascript' instead"
+                            ])
+                }
+            )
+
+            testAsync (
+                "a broken description is reported before parsing when verification is on",
+                async {
+                    let broken =
+                        Cli.create "broken"
+                        |> Cli.withCommands [ Command.create "completion" (Args.succeed ()) ]
+
+                    let! outcome = run [ "completion" ] (fun _ _ _ -> Task.FromResult 0) broken
+                    assertThat outcome.Code (isEqualTo 1)
+
+                    assertThat
+                        outcome.Error
+                        (isEqualTo
+                            [ "error: broken: command name 'completion' is reserved by the CLI" ])
+                }
+            )
+
+            testAsync (
+                "the version, the completion script and completion requests go to the standard output",
+                async {
+                    let! version = run [ "--version" ] succeed cli
+
+                    let! script =
+                        run
+                            [
+                                "completion"
+                                "fish"
+                            ]
+                            succeed
+                            cli
+
+                    let! complete =
+                        run
+                            [
+                                "__complete"
+                                "te"
+                            ]
+                            succeed
+                            cli
+
+                    assertThat version.Out (isEqualTo [ "1.0.0" ])
+
+                    assertThat
+                        script.Out
+                        (isEqualTo [ (Completion.script "fish" "my-app").TrimEnd '\n' ])
+
+                    assertThat complete.Out (isEqualTo [ "test\tRun the tests\n:nofiles" ])
+                }
+            )
+
+            testAsync (
+                "exit codes can be changed",
+                async {
+                    let! outcome =
+                        runIn
+                            (fun runtime ->
+                                { runtime with
+                                    ExitCodes =
+                                        { ExitCodes.standard with
+                                            UsageError = 64
+                                        }
+                                }
+                            )
+                            [ "--unknown" ]
+                            succeed
+                            cli
+
+                    assertThat outcome.Code (isEqualTo 64)
+                }
+            )
+
+            testAsync (
+                "the colored style wraps the markers in escape codes",
+                async {
+                    let! outcome =
+                        runIn
+                            (fun runtime ->
+                                { runtime with
+                                    ErrorStyle = CliRuntime.colored
+                                }
+                            )
+                            [ "biuld" ]
+                            succeed
+                            cli
+
+                    assertThat (outcome.Error.Head.Contains "\u001b[") isTrue
+                }
+            )
+
+            testAsync (
+                "a cancelled handler exits with the interrupted code",
+                async {
+                    use cancellation = new CancellationTokenSource()
+
+                    let! outcome =
+                        runIn
+                            (fun runtime ->
+                                { runtime with
+                                    CancellationToken = cancellation.Token
+                                }
+                            )
+                            [
+                                "build"
+                                "app.fsproj"
+                            ]
+                            (fun _ _ cancellationToken ->
+                                task {
+                                    cancellation.Cancel()
+                                    do! Task.Delay(Timeout.Infinite, cancellationToken)
+                                    return 0
+                                }
+                            )
+                            cli
+
+                    assertThat outcome.Code (isEqualTo 130)
+                    assertThat outcome.Error (isEqualTo [])
+                }
+            )
+
+            testAsync (
+                "a handler that finishes its cleanup after a cancellation still exits with the interrupted code",
+                async {
+                    use cancellation = new CancellationTokenSource()
+
+                    let! outcome =
+                        runIn
+                            (fun runtime ->
+                                { runtime with
+                                    CancellationToken = cancellation.Token
+                                }
+                            )
+                            [
+                                "build"
+                                "app.fsproj"
+                            ]
+                            (fun _ _ _ ->
+                                cancellation.Cancel()
+                                Task.FromResult 0
+                            )
+                            cli
+
+                    assertThat outcome.Code (isEqualTo 130)
+                }
+            )
+
+            testAsync (
+                "a handler that fails without a cancellation is a failure",
+                async {
+                    let! outcome =
+                        runIn
+                            (fun runtime ->
+                                { runtime with
+                                    Verify = false
+                                }
+                            )
+                            [
+                                "build"
+                                "app.fsproj"
+                            ]
+                            (fun _ _ _ -> raise (OperationCanceledException "gave up"))
+                            cli
+
+                    assertThat outcome.Code (isEqualTo 1)
+                }
+            )
+
+            testAsync (
+                "Command.handle attaches a handler that receives the globals",
+                async {
+                    let handled =
+                        Cli.create "my-app"
+                        |> Cli.withCommands
+                            [
+                                Argument.create "<NAME>" Value.string
+                                |> Argument.required
+                                |> Command.create "greet"
+                                |> Command.handle (fun (verbosity: int) name _ ->
+                                    Task.FromResult(
+                                        if name = "world" then
+                                            verbosity
+                                        else
+                                            99
+                                    )
+                                )
+                            ]
+                        |> Cli.withGlobals (
+                            Flag.create "--verbose" |> Flag.withShort 'v' |> Flag.count
+                        )
+
+                    let! outcome =
+                        run
+                            [
+                                "-vv"
+                                "greet"
+                                "world"
+                            ]
+                            (fun globals handler cancellationToken ->
+                                handler globals cancellationToken
+                            )
+                            handled
+
+                    assertThat outcome.Code (isEqualTo 2)
+                }
+            )
+        ]
+    )

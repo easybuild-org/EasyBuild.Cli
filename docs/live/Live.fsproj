@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    </PropertyGroup>
+    <ItemGroup>
+        <Compile Include="Terminal.fs" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../src/EasyBuild.Cli.fsproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Fable.Core" />
+        <PackageReference Include="Fable.Ripple.Dom" />
+        <PackageReference Include="Glutinum.Web" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- Fable.Ripple.Dom and Glutinum.Web depend on this version of FSharp.Core -->
+        <PackageVersion Update="FSharp.Core" Version="11.0.101" />
+    </ItemGroup>
+</Project>

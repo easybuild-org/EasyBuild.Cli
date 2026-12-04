@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/build/">
+    <Project Path="build/EasyBuild.fsproj" />
+  </Folder>
+  <Folder Name="/docs/">
+    <Project Path="docs/Docs.fsproj" />
+    <Project Path="docs/live/Live.fsproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/EasyBuild.Cli.fsproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EasyBuild.Cli.Shells.App/EasyBuild.Cli.Shells.App.fsproj" />
+    <Project Path="tests/EasyBuild.Cli.Shells.Tests/EasyBuild.Cli.Shells.Tests.fsproj" />
+    <Project Path="tests/EasyBuild.Cli.Tests/EasyBuild.Cli.Tests.fsproj" />
+  </Folder>
+</Solution>

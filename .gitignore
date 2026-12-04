@@ -1,0 +1,16 @@
+.ionide/
+
+obj/
+bin/
+.DS_Store
+node_modules/
+nupkgs/
+
+*.received.*
+js-build/
+aot-build/
+fable_modules/
+
+# Documentation site build output and Nacara caches
+docs/output/
+.nacara/

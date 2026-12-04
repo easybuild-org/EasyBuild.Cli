@@ -1,0 +1,360 @@
+module EasyBuild.Cli.Tests.Tokenizer
+
+open EasyBuild.Cli
+open Scriptorium.Nib.Assertion
+open type Scriptorium.Quill.Test
+
+let noEnvironment (_: string) : string option = None
+
+let items =
+    args {
+        let! _ = Argument.create "<PROJECT>" Value.file |> Argument.required
+
+        and! _ =
+            CliOption.create "--configuration" Value.string
+            |> CliOption.withShort 'c'
+            |> CliOption.required
+
+        and! _ =
+            CliOption.create "--jobs" Value.int
+            |> CliOption.withShort 'j'
+            |> CliOption.withEnvironmentVariable "JOBS"
+            |> CliOption.defaultTo 4
+
+        and! _ = Flag.create "--verbose" |> Flag.withShort 'v' |> Flag.count
+        and! _ = Flag.create "--color" |> Flag.withNegation |> Flag.bool
+        and! _ = Flag.create "--watch" |> Flag.withShort 'w' |> Flag.bool
+        return ()
+    }
+    |> _.Items
+
+let internal tokenizeWith environment stopAtFirstPositional items (arguments: string list) =
+    arguments
+    |> List.mapi (fun index text ->
+        {
+            Text = text
+            Source = Source.CommandLine index
+            OptionSource = Source.CommandLine index
+        }
+    )
+    |> Tokenizer.tokenize environment (fun _ -> None) stopAtFirstPositional [ "--help" ] items
+
+let internal tokenize arguments =
+    tokenizeWith noEnvironment false items arguments
+
+let internal texts key (tokenized: Tokenizer.Tokenized) =
+    match tokenized.Values.TryGetValue key with
+    | true, tokens -> tokens |> List.map _.Text
+    | false, _ -> []
+
+let internal errors (tokenized: Tokenizer.Tokenized) = tokenized.Errors
+
+let tests =
+    testList (
+        "Tokenizer",
+        [
+            test (
+                "a long option takes the next token as its value",
+                fun _ ->
+                    assertThat
+                        (tokenize
+                            [
+                                "--configuration"
+                                "release"
+                            ]
+                         |> texts "--configuration")
+                        (isEqualTo [ "release" ])
+            )
+
+            test (
+                "a long option takes a value after an equals sign",
+                fun _ ->
+                    assertThat
+                        (tokenize [ "--configuration=release" ] |> texts "--configuration")
+                        (isEqualTo [ "release" ])
+            )
+
+            test (
+                "a short option takes the next token or the attached text",
+                fun _ ->
+                    assertThat
+                        (tokenize
+                            [
+                                "-c"
+                                "release"
+                            ]
+                         |> texts "--configuration")
+                        (isEqualTo [ "release" ])
+
+                    assertThat
+                        (tokenize [ "-crelease" ] |> texts "--configuration")
+                        (isEqualTo [ "release" ])
+            )
+
+            test (
+                "short flags can be bundled, and the last one can take a value",
+                fun _ ->
+                    let result =
+                        tokenize
+                            [
+                                "-vvwc"
+                                "release"
+                            ]
+
+                    assertThat
+                        (texts "--verbose" result)
+                        (isEqualTo
+                            [
+                                "true"
+                                "true"
+                            ])
+
+                    assertThat (texts "--watch" result) (isEqualTo [ "true" ])
+                    assertThat (texts "--configuration" result) (isEqualTo [ "release" ])
+            )
+
+            test (
+                "a value keeps the position of its token",
+                fun _ ->
+                    let values =
+                        (tokenize
+                            [
+                                "src/App.fsproj"
+                                "-c"
+                                "release"
+                            ])
+                            .Values
+
+                    assertThat
+                        (values.["--configuration"] |> List.map _.Source)
+                        (isEqualTo [ Source.CommandLine 2 ])
+            )
+
+            test (
+                "a negatable flag accepts --no-",
+                fun _ ->
+                    assertThat
+                        (tokenize [ "--no-color" ] |> texts "--color")
+                        (isEqualTo [ "false" ])
+            )
+
+            test (
+                "a flag that is not negatable rejects --no-",
+                fun _ ->
+                    assertThat
+                        (tokenize [ "--no-watch" ] |> errors |> List.map _.Kind)
+                        (isEqualTo [ CliErrorKind.UnknownOption("--no-watch", None) ])
+            )
+
+            test (
+                "an unknown long option suggests a close name",
+                fun _ ->
+                    assertThat
+                        (tokenize [ "--verbsoe" ] |> errors)
+                        (isEqualTo
+                            [
+                                CliError.create
+                                    (CliErrorKind.UnknownOption("--verbsoe", Some "--verbose"))
+                                    (Some(Source.CommandLine 0))
+                            ])
+            )
+
+            test (
+                "an unknown short option is reported",
+                fun _ ->
+                    assertThat
+                        (tokenize [ "-x" ] |> errors |> List.map _.Kind)
+                        (isEqualTo [ CliErrorKind.UnknownOption("-x", None) ])
+            )
+
+            test (
+                "an option without its value at the end is reported",
+                fun _ ->
+                    assertThat
+                        (tokenize [ "--configuration" ] |> errors |> List.map _.Kind)
+                        (isEqualTo [ CliErrorKind.MissingOptionValue("--configuration", "<VALUE>") ])
+            )
+
+            test (
+                "positional tokens go to the arguments in order",
+                fun _ ->
+                    assertThat
+                        (tokenize [ "src/App.fsproj" ] |> texts "<PROJECT>")
+                        (isEqualTo [ "src/App.fsproj" ])
+            )
+
+            test (
+                "options and positional tokens can be mixed",
+                fun _ ->
+                    let result =
+                        tokenize
+                            [
+                                "-c"
+                                "release"
+                                "src/App.fsproj"
+                                "-v"
+                            ]
+
+                    assertThat (texts "<PROJECT>" result) (isEqualTo [ "src/App.fsproj" ])
+                    assertThat (texts "--verbose" result) (isEqualTo [ "true" ])
+            )
+
+            test (
+                "an extra positional token is reported",
+                fun _ ->
+                    assertThat
+                        (tokenize
+                            [
+                                "a.fsproj"
+                                "b.fsproj"
+                            ]
+                         |> errors)
+                        (isEqualTo
+                            [
+                                CliError.create
+                                    (CliErrorKind.UnexpectedArgument "b.fsproj")
+                                    (Some(Source.CommandLine 1))
+                            ])
+            )
+
+            test (
+                "-- ends the options",
+                fun _ ->
+                    assertThat
+                        (tokenize
+                            [
+                                "--"
+                                "-v"
+                            ]
+                         |> texts "<PROJECT>")
+                        (isEqualTo [ "-v" ])
+            )
+
+            test (
+                "a repeatable argument takes every remaining positional token",
+                fun _ ->
+                    let files = Argument.create "<FILES>" Value.file |> Argument.many
+
+                    assertThat
+                        (tokenizeWith
+                            noEnvironment
+                            false
+                            files.Items
+                            [
+                                "a"
+                                "b"
+                                "c"
+                            ]
+                         |> texts "<FILES>")
+                        (isEqualTo
+                            [
+                                "a"
+                                "b"
+                                "c"
+                            ])
+            )
+
+            test (
+                "rest collects the positional tokens left after the arguments",
+                fun _ ->
+                    let run =
+                        args {
+                            let! script = Argument.create "<SCRIPT>" Value.file |> Argument.required
+                            and! rest = Args.rest "<ARGS>"
+                            return script, rest
+                        }
+
+                    let result =
+                        tokenizeWith
+                            noEnvironment
+                            true
+                            run.Items
+                            [
+                                "build.fsx"
+                                "--target"
+                                "-x"
+                            ]
+
+                    assertThat (texts "<SCRIPT>" result) (isEqualTo [ "build.fsx" ])
+
+                    assertThat
+                        (texts "<ARGS>" result)
+                        (isEqualTo
+                            [
+                                "--target"
+                                "-x"
+                            ])
+
+                    assertThat (errors result) (isEqualTo [])
+            )
+
+            test (
+                "without stopping at the first positional, later options are still parsed",
+                fun _ ->
+                    let run =
+                        args {
+                            let! script = Argument.create "<SCRIPT>" Value.file |> Argument.required
+                            and! rest = Args.rest "<ARGS>"
+                            return script, rest
+                        }
+
+                    assertThat
+                        (tokenizeWith
+                            noEnvironment
+                            false
+                            run.Items
+                            [
+                                "build.fsx"
+                                "--target"
+                            ]
+                         |> errors
+                         |> List.map _.Kind)
+                        (isEqualTo [ CliErrorKind.UnknownOption("--target", None) ])
+            )
+
+            test (
+                "an environment variable fills an option missing from the command line",
+                fun _ ->
+                    let environment name =
+                        if name = "JOBS" then
+                            Some "8"
+                        else
+                            None
+
+                    let values = (tokenizeWith environment false items []).Values
+
+                    assertThat
+                        (values.["--jobs"])
+                        (isEqualTo
+                            [
+                                {
+                                    Text = "8"
+                                    Source = Source.EnvironmentVariable "JOBS"
+                                    OptionSource = Source.EnvironmentVariable "JOBS"
+                                }
+                            ])
+            )
+
+            test (
+                "the command line wins over the environment variable",
+                fun _ ->
+                    let environment name =
+                        if name = "JOBS" then
+                            Some "8"
+                        else
+                            None
+
+                    assertThat
+                        (tokenizeWith
+                            environment
+                            false
+                            items
+                            [
+                                "-j"
+                                "2"
+                            ]
+                         |> texts "--jobs")
+                        (isEqualTo [ "2" ])
+            )
+        ]
+    )

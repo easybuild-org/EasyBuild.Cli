@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="Shell.fs" />
+        <Compile Include="Main.fs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../EasyBuild.Cli.Shells.App/EasyBuild.Cli.Shells.App.fsproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Scriptorium.Nib" />
+        <PackageReference Include="Scriptorium.Quill" />
+    </ItemGroup>
+
+</Project>

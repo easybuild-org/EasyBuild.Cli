@@ -1,0 +1,73 @@
+name: test
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            build: ./build.sh
+          - os: windows-latest
+            build: .\build.bat
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Build and test
+        run: ${{ matrix.build }} test
+
+  shells:
+    name: Shells (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            build: ./build.sh
+          - os: windows-latest
+            build: .\build.bat
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Install the shells
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install --yes zsh fish
+      - name: Test the completion scripts
+        run: ${{ matrix.build }} test shells
+
+  aot:
+    name: Native AOT (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            build: ./build.sh
+          - os: windows-latest
+            build: .\build.bat
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Compile the tests with Native AOT and run them
+        run: ${{ matrix.build }} test aot

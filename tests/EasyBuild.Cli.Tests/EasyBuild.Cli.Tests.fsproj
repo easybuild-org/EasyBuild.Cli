@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="Value.fs" />
+        <Compile Include="Args.fs" />
+        <Compile Include="Tokenizer.fs" />
+        <Compile Include="Cli.fs" />
+        <Compile Include="Sources.fs" />
+        <Compile Include="Completion.fs" />
+        <Compile Include="Help.fs" />
+        <Compile Include="Verify.fs" />
+        <Compile Include="Report.fs" />
+        <Compile Include="Run.fs" />
+        <Compile Include="Regressions.fs" />
+        <Compile Include="Main.fs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../../src/EasyBuild.Cli.fsproj" />
+    </ItemGroup>
+
+    <!-- Native AOT only checks the code it compiles: keep the methods that no test calls. -->
+    <ItemGroup Condition="'$(PublishAot)' == 'true'">
+        <TrimmerRootAssembly Include="EasyBuild.Cli" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Scriptorium.Nib" />
+        <PackageReference Include="Scriptorium.Nib.Snapshot" />
+        <PackageReference Include="Scriptorium.Quill" />
+    </ItemGroup>
+
+</Project>

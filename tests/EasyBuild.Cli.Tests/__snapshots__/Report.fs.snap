@@ -1,0 +1,53 @@
+=== Report > a missing argument has no location ===
+error: missing required argument <PROJECT>
+
+Usage: my-app build [OPTIONS] <PROJECT>
+Run 'my-app build --help' for more information.
+=== end-snapshot ===
+
+=== Report > a token with spaces is quoted and the carets follow it ===
+error: unexpected argument 'extra'
+  my-app build 'my app.fsproj' extra
+                               ^^^^^
+
+Usage: my-app build [OPTIONS] <PROJECT>
+Run 'my-app build --help' for more information.
+=== end-snapshot ===
+
+=== Report > an error from an environment variable names the variable ===
+error: --configuration: 'fast' is not one of: debug, release (from environment variable CONFIGURATION)
+
+Usage: my-app build [OPTIONS] <PROJECT>
+Run 'my-app build --help' for more information.
+=== end-snapshot ===
+
+=== Report > an unknown command suggests a command and shows the group usage ===
+error: unknown command 'javascrpt'
+  my-app test javascrpt
+              ^^^^^^^^^ did you mean 'javascript'?
+
+Usage: my-app test [OPTIONS] <COMMAND>
+Run 'my-app test --help' for more information.
+=== end-snapshot ===
+
+=== Report > an unknown option points at its token and suggests a name ===
+error: unknown option '--configuratoin'
+  my-app build app.fsproj --configuratoin release
+                          ^^^^^^^^^^^^^^^ did you mean '--configuration'?
+
+Usage: my-app build [OPTIONS] <PROJECT>
+Run 'my-app build --help' for more information.
+=== end-snapshot ===
+
+=== Report > every error of the command is reported ===
+error: --configuration: 'fast' is not one of: debug, release
+  my-app build -c fast --verbsoe
+                  ^^^^
+error: unknown option '--verbsoe'
+  my-app build -c fast --verbsoe
+                       ^^^^^^^^^ did you mean '--verbose'?
+error: missing required argument <PROJECT>
+
+Usage: my-app build [OPTIONS] <PROJECT>
+Run 'my-app build --help' for more information.
+=== end-snapshot ===

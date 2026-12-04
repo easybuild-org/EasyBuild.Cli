@@ -1,0 +1,212 @@
+=== Help > a deprecated command says so ===
+Run the Jest tests
+
+Deprecated: Use 'test javascript' instead
+
+Usage: my-app test jest [OPTIONS]
+
+Options:
+      --watch
+  -h, --help   Show help
+
+Global options:
+  -v, --verbose  More output
+=== end-snapshot ===
+
+=== Help > an option group with a heading gets its own section ===
+Usage: server [OPTIONS]
+
+Network:
+  --host <VALUE>  Host to bind [default: localhost]
+
+Options:
+      --port <INTEGER>  Port to listen on [default: 8080]
+      --log             Write a log
+  -h, --help            Show help
+=== end-snapshot ===
+
+=== Help > exclusive and all-or-none groups get their own section ===
+Publish the application
+
+Usage: my-app publish [OPTIONS]
+
+Options (one of):
+  --runtime <VALUE>  Target runtime
+  --portable         Framework-dependent build
+
+Options (all or none):
+  --key <FILE>        Signing key
+  --password <VALUE>  Key password
+
+Options:
+  -h, --help  Show help
+
+Global options:
+  -v, --verbose  More output
+=== end-snapshot ===
+
+=== Help > help puts descriptions under their label when the column is too narrow ===
+Build the project
+
+Compiles the project and its
+references. The output goes to
+bin/<CONFIGURATION>.
+
+Usage: my-app build [OPTIONS]
+       <PROJECT>
+
+Arguments:
+  <PROJECT>
+        Project to build
+
+Options:
+  -c, --configuration <debug|release>
+        Build configuration
+        [default: debug] [env:
+        CONFIGURATION]
+  -h, --help
+        Show help
+
+Global options:
+  -v, --verbose
+        More output
+
+Examples:
+  my-app build src/App.fsproj -c release
+=== end-snapshot ===
+
+=== Help > help wraps descriptions under their column at the given width ===
+Build the project
+
+Compiles the project and its references. The output goes to
+bin/<CONFIGURATION>.
+
+Usage: my-app build [OPTIONS] <PROJECT>
+
+Arguments:
+  <PROJECT>  Project to build
+
+Options:
+  -c, --configuration <debug|release>
+        Build configuration [default: debug] [env:
+        CONFIGURATION]
+  -h, --help
+        Show help
+
+Global options:
+  -v, --verbose  More output
+
+Examples:
+  my-app build src/App.fsproj -c release
+=== end-snapshot ===
+
+=== Help > long help of a command ===
+Build the project
+
+Compiles the project and its references. The output goes to bin/<CONFIGURATION>.
+
+Usage: my-app build [OPTIONS] <PROJECT>
+
+Arguments:
+  <PROJECT>  Project to build
+
+Options:
+  -c, --configuration <debug|release>  Build configuration [default: debug] [env: CONFIGURATION]
+  -h, --help                           Show help
+
+Global options:
+  -v, --verbose  More output
+
+Examples:
+  my-app build src/App.fsproj -c release
+=== end-snapshot ===
+
+=== Help > long help of a group ===
+Run the tests
+
+Usage: my-app test [OPTIONS] <COMMAND>
+
+Commands:
+  javascript, js  Run the JavaScript tests
+  jest            [deprecated] Run the Jest tests
+
+Options:
+  -h, --help  Show help
+
+Global options:
+  -v, --verbose  More output
+=== end-snapshot ===
+
+=== Help > long help of the root ===
+Build and ship my application
+
+Usage: my-app [OPTIONS] <COMMAND>
+
+Commands:
+  build       Build the project
+  test        Run the tests
+  publish     Publish the application
+  completion  Print the shell completion script
+
+Options:
+  -h, --help     Show help
+      --version  Show the version
+
+Global options:
+  -v, --verbose  More output
+=== end-snapshot ===
+
+=== Help > short help of a command keeps the first paragraph and drops defaults and examples ===
+Build the project
+
+Usage: my-app build [OPTIONS] <PROJECT>
+
+Arguments:
+  <PROJECT>  Project to build
+
+Options:
+  -c, --configuration <debug|release>  Build configuration
+  -h, --help                           Show help
+
+Global options:
+  -v, --verbose  More output
+=== end-snapshot ===
+
+=== Help > short help of the root ===
+Build and ship my application
+
+Usage: my-app [OPTIONS] <COMMAND>
+
+Commands:
+  build       Build the project
+  test        Run the tests
+  publish     Publish the application
+  completion  Print the shell completion script
+
+Options:
+  -h, --help     Show help
+      --version  Show the version
+
+Global options:
+  -v, --verbose  More output
+=== end-snapshot ===
+
+=== Help > the built-in completion command shows how to install the script ===
+Print the shell completion script
+
+Usage: my-app completion [OPTIONS] <SHELL>
+
+Arguments:
+  <SHELL>  Shell to print the completion script for [possible values: bash, zsh, fish, pwsh]
+
+Options:
+      --as <NAME>  Register the completion under this command name
+  -h, --help       Show help
+
+Install:
+  bash  my-app completion bash > ~/.local/share/bash-completion/completions/my-app
+  zsh   mkdir -p ~/.zfunc && my-app completion zsh > ~/.zfunc/_my-app
+        In ~/.zshrc, add 'fpath+=~/.zfunc' before 'compinit'
+  fish  my-app completion fish > ~/.config/fish/completions/my-app.fish
+  pwsh  my-app completion pwsh >> $PROFILE
+=== end-snapshot ===
