@@ -5,6 +5,7 @@
 #
 # Learn more about configuration at
 # https://github.com/easybuild-org/EasyBuild.ShipIt#configuration
+name: EasyBuild.Cli
 ---
 
 # Changelog
