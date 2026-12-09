@@ -1,5 +1,5 @@
 ---
-last_commit_released: 82440d000fe188042b017e083de677309b5d8a20
+last_commit_released: ff5dabfb3d65bda70e82399ec2780e3ac0ca5f54
 name: EasyBuild.Cli
 ---
 
@@ -12,6 +12,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 0.2.0 - 2026-12-09
+
+### 🚀 Features
+
+* Let an option take an implicit value (#2) ([ff5dabf](https://github.com/easybuild-org/EasyBuild.Cli/commit/ff5dabfb3d65bda70e82399ec2780e3ac0ca5f54))
+
+<strong><small>[View changes on Github](https://github.com/easybuild-org/EasyBuild.Cli/compare/82440d000fe188042b017e083de677309b5d8a20..ff5dabfb3d65bda70e82399ec2780e3ac0ca5f54)</small></strong>
 
 ## 0.1.0 - 2026-12-09
 
