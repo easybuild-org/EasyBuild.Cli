@@ -2,7 +2,52 @@
 
 Describe, parse and document command line interfaces in F# using function composition.
 
-> [!WARNING]
-> This project is in early development. The API is not stable.
+You describe your commands and options once. The parser, the help, the error messages and the shell
+completion all come from that description. It runs on .NET, Native AOT included, and on Node.js
+through Fable.
 
-The design is in [specs/design.md](specs/design.md).
+## Installation
+
+```bash
+dotnet add package EasyBuild.Cli
+```
+
+## Example
+
+```fsharp
+open EasyBuild.Cli
+
+let greet =
+    args {
+        let! name = Argument.create "<NAME>" Value.string |> Argument.required
+        and! times = CliOption.create "--times" Value.int |> CliOption.defaultTo 1
+        and! shout = Flag.create "--shout"
+        return name, times, shout
+    }
+
+[<EntryPoint>]
+let main argv =
+    Cli.create "greet"
+    |> Cli.withArgs greet
+    |> Cli.run
+        argv
+        (fun _ (name, times, shout) ->
+            let text = $"Hello, {name}!"
+
+            for _ in 1..times do
+                printfn "%s" (if shout then text.ToUpperInvariant() else text)
+
+            0
+        )
+```
+
+```text
+$ greet Ada --times 2 --shout
+HELLO, ADA!
+HELLO, ADA!
+```
+
+## Documentation
+
+Read the guide and the API reference at
+[easybuild-org.github.io/EasyBuild.Cli](https://easybuild-org.github.io/EasyBuild.Cli/).
