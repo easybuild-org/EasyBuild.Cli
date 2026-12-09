@@ -175,6 +175,36 @@ let flagCli =
             (Flag.create "--level" |> Flag.withEnvironmentVariable "LEVEL" |> Flag.count)
     )
 
+let elevenFlags =
+    args {
+        let! flag1 = Flag.create "--flag1"
+        and! flag2 = Flag.create "--flag2"
+        and! flag3 = Flag.create "--flag3"
+        and! flag4 = Flag.create "--flag4"
+        and! flag5 = Flag.create "--flag5"
+        and! flag6 = Flag.create "--flag6"
+        and! flag7 = Flag.create "--flag7"
+        and! flag8 = Flag.create "--flag8"
+        and! flag9 = Flag.create "--flag9"
+        and! flag10 = Flag.create "--flag10"
+        and! flag11 = Flag.create "--flag11"
+
+        return
+            [
+                flag1
+                flag2
+                flag3
+                flag4
+                flag5
+                flag6
+                flag7
+                flag8
+                flag9
+                flag10
+                flag11
+            ]
+    }
+
 let errorKinds (result: Result<'Value, CliError list>) =
     match result with
     | Ok _ -> []
@@ -346,6 +376,41 @@ let tests =
                                 "tools"
                                 "test"
                             ])
+            )
+
+            test (
+                "an args block with 11 values parses under Native AOT",
+                fun _ ->
+                    let flags = Cli.create "flags" |> Cli.withArgs elevenFlags
+
+                    match
+                        Cli.parse
+                            noEnvironment
+                            [
+                                "--flag1"
+                                "--flag6"
+                                "--flag11"
+                            ]
+                            flags
+                    with
+                    | Ok(CliResult.Parsed((), values)) ->
+                        assertThat
+                            values
+                            (isEqualTo
+                                [
+                                    true
+                                    false
+                                    false
+                                    false
+                                    false
+                                    true
+                                    false
+                                    false
+                                    false
+                                    false
+                                    true
+                                ])
+                    | other -> failwith $"expected parsed values but got %A{other}"
             )
 
             test (

@@ -38,6 +38,169 @@ type ArgsBuilder() =
     member _.MergeSources(first: Args<'A>, second: Args<'B>) : Args<'A * 'B> =
         Args.map2 (fun firstValue secondValue -> firstValue, secondValue) first second
 
+    // Native AOT fails at runtime on 6 or more values merged only with MergeSources.
+    /// <summary>
+    /// Combines 3 definitions.
+    /// </summary>
+    /// <param name="first">The first definition.</param>
+    /// <param name="second">The second definition.</param>
+    /// <param name="third">The third definition.</param>
+    member this.MergeSources3
+        (first: Args<'A>, second: Args<'B>, third: Args<'C>)
+        : Args<'A * 'B * 'C>
+        =
+        Args.map2
+            (fun firstValue (secondValue, thirdValue) -> firstValue, secondValue, thirdValue)
+            first
+            (this.MergeSources(second, third))
+
+    /// <summary>
+    /// Combines 4 definitions.
+    /// </summary>
+    /// <param name="first">The first definition.</param>
+    /// <param name="second">The second definition.</param>
+    /// <param name="third">The third definition.</param>
+    /// <param name="fourth">The fourth definition.</param>
+    member this.MergeSources4
+        (first: Args<'A>, second: Args<'B>, third: Args<'C>, fourth: Args<'D>)
+        : Args<'A * 'B * 'C * 'D>
+        =
+        Args.map2
+            (fun firstValue (secondValue, thirdValue, fourthValue) ->
+                firstValue, secondValue, thirdValue, fourthValue
+            )
+            first
+            (this.MergeSources3(second, third, fourth))
+
+    /// <summary>
+    /// Combines 5 definitions.
+    /// </summary>
+    /// <param name="first">The first definition.</param>
+    /// <param name="second">The second definition.</param>
+    /// <param name="third">The third definition.</param>
+    /// <param name="fourth">The fourth definition.</param>
+    /// <param name="fifth">The fifth definition.</param>
+    member this.MergeSources5
+        (first: Args<'A>, second: Args<'B>, third: Args<'C>, fourth: Args<'D>, fifth: Args<'E>)
+        : Args<'A * 'B * 'C * 'D * 'E>
+        =
+        Args.map2
+            (fun firstValue (secondValue, thirdValue, fourthValue, fifthValue) ->
+                firstValue, secondValue, thirdValue, fourthValue, fifthValue
+            )
+            first
+            (this.MergeSources4(second, third, fourth, fifth))
+
+    /// <summary>
+    /// Combines 6 definitions.
+    /// </summary>
+    /// <param name="first">The first definition.</param>
+    /// <param name="second">The second definition.</param>
+    /// <param name="third">The third definition.</param>
+    /// <param name="fourth">The fourth definition.</param>
+    /// <param name="fifth">The fifth definition.</param>
+    /// <param name="sixth">The sixth definition.</param>
+    member this.MergeSources6
+        (
+            first: Args<'A>,
+            second: Args<'B>,
+            third: Args<'C>,
+            fourth: Args<'D>,
+            fifth: Args<'E>,
+            sixth: Args<'F>
+        )
+        : Args<'A * 'B * 'C * 'D * 'E * 'F>
+        =
+        Args.map2
+            (fun firstValue (secondValue, thirdValue, fourthValue, fifthValue, sixthValue) ->
+                firstValue, secondValue, thirdValue, fourthValue, fifthValue, sixthValue
+            )
+            first
+            (this.MergeSources5(second, third, fourth, fifth, sixth))
+
+    /// <summary>
+    /// Combines 7 definitions.
+    /// </summary>
+    /// <param name="first">The first definition.</param>
+    /// <param name="second">The second definition.</param>
+    /// <param name="third">The third definition.</param>
+    /// <param name="fourth">The fourth definition.</param>
+    /// <param name="fifth">The fifth definition.</param>
+    /// <param name="sixth">The sixth definition.</param>
+    /// <param name="seventh">The seventh definition.</param>
+    member this.MergeSources7
+        (
+            first: Args<'A>,
+            second: Args<'B>,
+            third: Args<'C>,
+            fourth: Args<'D>,
+            fifth: Args<'E>,
+            sixth: Args<'F>,
+            seventh: Args<'G>
+        )
+        : Args<'A * 'B * 'C * 'D * 'E * 'F * 'G>
+        =
+        Args.map2
+            (fun
+                firstValue
+                (secondValue, thirdValue, fourthValue, fifthValue, sixthValue, seventhValue) ->
+                firstValue,
+                secondValue,
+                thirdValue,
+                fourthValue,
+                fifthValue,
+                sixthValue,
+                seventhValue
+            )
+            first
+            (this.MergeSources6(second, third, fourth, fifth, sixth, seventh))
+
+    /// <summary>
+    /// Combines 8 definitions.
+    /// </summary>
+    /// <param name="first">The first definition.</param>
+    /// <param name="second">The second definition.</param>
+    /// <param name="third">The third definition.</param>
+    /// <param name="fourth">The fourth definition.</param>
+    /// <param name="fifth">The fifth definition.</param>
+    /// <param name="sixth">The sixth definition.</param>
+    /// <param name="seventh">The seventh definition.</param>
+    /// <param name="eighth">The eighth definition.</param>
+    member this.MergeSources8
+        (
+            first: Args<'A>,
+            second: Args<'B>,
+            third: Args<'C>,
+            fourth: Args<'D>,
+            fifth: Args<'E>,
+            sixth: Args<'F>,
+            seventh: Args<'G>,
+            eighth: Args<'H>
+        )
+        : Args<'A * 'B * 'C * 'D * 'E * 'F * 'G * 'H>
+        =
+        Args.map2
+            (fun
+                firstValue
+                (secondValue,
+                 thirdValue,
+                 fourthValue,
+                 fifthValue,
+                 sixthValue,
+                 seventhValue,
+                 eighthValue) ->
+                firstValue,
+                secondValue,
+                thirdValue,
+                fourthValue,
+                fifthValue,
+                sixthValue,
+                seventhValue,
+                eighthValue
+            )
+            first
+            (this.MergeSources7(second, third, fourth, fifth, sixth, seventh, eighth))
+
     /// Gives a compiler error: the values of <c>args { }</c> cannot depend on each other.
     [<CompilerMessage("The values of 'args { }' cannot depend on each other: write 'and!' instead of 'let!' for every value after the first",
                       10001,
