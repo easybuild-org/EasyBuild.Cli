@@ -4,12 +4,15 @@ module internal EasyBuild.Cli.Tokenizer
 open System
 open System.Collections.Generic
 
-/// The option that takes the next token as its value: <c>--port</c>, or <c>p</c> in <c>-vp</c>. <c>--port=80</c> and <c>-p80</c> take no token.
+let private takesNextToken (metadata: OptionMetadata) =
+    metadata.Placeholder.IsSome && metadata.ImplicitValue.IsNone
+
+/// The option that takes the next token as its value: <c>--port</c>, or <c>p</c> in <c>-vp</c>. <c>--port=80</c> and <c>-p80</c> take no token, nor does an option with an implicit value.
 let optionTakingValue (options: OptionMetadata list) (text: string) : OptionMetadata option =
     if text.StartsWith("--", StringComparison.Ordinal) && not (text.Contains "=") then
         options
         |> List.tryFind (fun metadata ->
-            OptionMetadata.hasName text metadata && metadata.Placeholder.IsSome
+            OptionMetadata.hasName text metadata && takesNextToken metadata
         )
     elif
         text.StartsWith("-", StringComparison.Ordinal)
@@ -22,7 +25,7 @@ let optionTakingValue (options: OptionMetadata list) (text: string) : OptionMeta
                 |> List.tryFind (fun metadata -> OptionMetadata.hasShort text.[index] metadata)
             with
             | Some metadata when metadata.Placeholder.IsSome ->
-                if index = text.Length - 1 then
+                if index = text.Length - 1 && takesNextToken metadata then
                     Some metadata
                 else
                     None
@@ -221,6 +224,15 @@ let tokenize
                     }
 
                 loop (takenBy metadata token rest)
+            // --pre-release, where --pre-release has an implicit value
+            | Some metadata, None, _ when metadata.ImplicitValue.IsSome ->
+                add
+                    metadata.Long
+                    { token with
+                        Text = metadata.ImplicitValue.Value
+                    }
+
+                loop (takenBy metadata token rest)
             // --port=80
             | Some metadata, Some value, _ ->
                 add
@@ -323,6 +335,15 @@ let tokenize
                             metadata.Long
                             { token with
                                 Text = text.Substring(index + 1)
+                            }
+
+                        rest |> takenBy metadata token |> finish
+                    // p in -vp, where -p has an implicit value
+                    | Some metadata when metadata.ImplicitValue.IsSome ->
+                        add
+                            metadata.Long
+                            { token with
+                                Text = metadata.ImplicitValue.Value
                             }
 
                         rest |> takenBy metadata token |> finish

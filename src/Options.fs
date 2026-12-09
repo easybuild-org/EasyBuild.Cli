@@ -45,6 +45,7 @@ module internal DefaultMetadata =
             Short = None
             Help = ""
             Placeholder = None
+            ImplicitValue = None
             Choices = []
             Hint = ValueHint.Any
             PathCompletion = None
@@ -131,6 +132,26 @@ module CliOption =
             (fun metadata ->
                 { metadata with
                     Help = help
+                }
+            )
+            definition
+
+    /// <summary>
+    /// Lets the user write the option without a value, which then gives this value: <c>--pre-release</c> is the same as <c>--pre-release=beta</c>.
+    ///
+    /// Another value only follows <c>=</c>, or the short name in the same word: <c>--pre-release=alpha</c>, <c>-palpha</c>. In <c>--pre-release alpha</c>, <c>alpha</c> is a positional value.
+    /// </summary>
+    /// <param name="value">The raw value, which the value of the option parses.</param>
+    /// <param name="definition">The option.</param>
+    let withImplicitValue
+        (value: string)
+        (definition: OptionDefinition<'T>)
+        : OptionDefinition<'T>
+        =
+        update
+            (fun metadata ->
+                { metadata with
+                    ImplicitValue = Some value
                 }
             )
             definition

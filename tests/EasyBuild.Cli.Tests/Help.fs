@@ -269,5 +269,26 @@ let tests =
                             .Usage
                         (isEqualTo "my-app test javascript [OPTIONS]")
             )
+
+            test (
+                "help shows that an option with an implicit value can be written without it",
+                fun _ ->
+                    let text =
+                        Cli.create "release"
+                        |> Cli.withArgs (
+                            CliOption.create
+                                "--pre-release"
+                                (Value.string |> Value.withPlaceholder "<PREFIX>")
+                            |> CliOption.withImplicitValue "beta"
+                            |> CliOption.required
+                        )
+                        |> fun cli -> Help.page cli HelpDetail.Long [] |> Help.render
+
+                    assertThat
+                        (text.Contains "Usage: release [OPTIONS] --pre-release[=<PREFIX>]")
+                        isTrue
+
+                    assertThat (text.Contains "  --pre-release[=<PREFIX>]") isTrue
+            )
         ]
     )
