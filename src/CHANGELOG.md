@@ -1,10 +1,5 @@
 ---
-# If you are adopting EasyBuild.ShipIt from an existing project, it is recommended to fill in the hash
-# of the last commit released below
-# last_commit_released: ...
-#
-# Learn more about configuration at
-# https://github.com/easybuild-org/EasyBuild.ShipIt#configuration
+last_commit_released: 82440d000fe188042b017e083de677309b5d8a20
 name: EasyBuild.Cli
 ---
 
@@ -17,5 +12,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 0.1.0 - 2026-12-09
+
+### 🚀 Features
+
+* Add EasyBuild.Cli ([e0f3eb5](https://github.com/easybuild-org/EasyBuild.Cli/commit/e0f3eb506e99fb300d31eb225eb0dd6f31a1465d))
+
+### 🐞 Bug Fixes
+
+* Keep the lock files independent of the SDK version ([91a6077](https://github.com/easybuild-org/EasyBuild.Cli/commit/91a6077ada9b5951b7282cecdcd7605d18af7a09))
+* Compile the number values with Fable on Windows ([ebf3039](https://github.com/easybuild-org/EasyBuild.Cli/commit/ebf30395945d44b8ff18c7c92991ddc6ce65e34a))
 
 ## 0.0.0
