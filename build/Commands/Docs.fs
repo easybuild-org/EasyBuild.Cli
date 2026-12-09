@@ -8,6 +8,7 @@ type DocsTask =
     | Watch
     | Build
     | Check
+    | Deploy
 
 let run (task: DocsTask) =
     let command =
@@ -15,6 +16,7 @@ let run (task: DocsTask) =
         | Watch -> "watch"
         | Build -> "build"
         | Check -> "check"
+        | Deploy -> "gh-pages"
 
     Command.Run(
         "dotnet",

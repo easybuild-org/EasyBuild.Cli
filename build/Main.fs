@@ -53,6 +53,10 @@ let cli =
                     Command.create "check" (Args.succeed Commands.Docs.Check)
                     |> Command.withHelp
                         "Build the documentation and report its problems, without writing it"
+
+                    Command.create "deploy" (Args.succeed Commands.Docs.Deploy)
+                    |> Command.withHelp
+                        "Publish the last build of the documentation to the gh-pages branch"
                 ]
             |> Command.withHelp "Work on the documentation site"
             |> Command.map Docs
