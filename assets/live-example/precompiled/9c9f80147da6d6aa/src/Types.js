@@ -79,13 +79,14 @@ export function CliError_$reflection() {
  * The definition of an option or a flag that help, completion and verification read.
  */
 export class OptionMetadata extends Record {
-    constructor(Long, Aliases, Short, Help, Placeholder, Choices, Hint, PathCompletion, Complete, Required, Repeatable, RestName, Negatable, EnvironmentVariable, ConfigurationKey, DefaultText, ValueNote, ValueMistakes) {
+    constructor(Long, Aliases, Short, Help, Placeholder, ImplicitValue, Choices, Hint, PathCompletion, Complete, Required, Repeatable, RestName, Negatable, EnvironmentVariable, ConfigurationKey, DefaultText, ValueNote, ValueMistakes) {
         super();
         this.Long = Long;
         this.Aliases = Aliases;
         this.Short = Short;
         this.Help = Help;
         this.Placeholder = Placeholder;
+        this.ImplicitValue = ImplicitValue;
         this.Choices = Choices;
         this.Hint = Hint;
         this.PathCompletion = PathCompletion;
@@ -103,7 +104,7 @@ export class OptionMetadata extends Record {
 }
 
 export function OptionMetadata_$reflection() {
-    return record_type("EasyBuild.Cli.OptionMetadata", [], OptionMetadata, () => [["Long", string_type], ["Aliases", list_type(string_type)], ["Short", option_type(char_type)], ["Help", string_type], ["Placeholder", option_type(string_type)], ["Choices", list_type(string_type)], ["Hint", ValueHint_$reflection()], ["PathCompletion", option_type(lambda_type(string_type, PathCompletion_$reflection()))], ["Complete", option_type(lambda_type(string_type, list_type(string_type)))], ["Required", bool_type], ["Repeatable", bool_type], ["RestName", option_type(string_type)], ["Negatable", bool_type], ["EnvironmentVariable", option_type(string_type)], ["ConfigurationKey", option_type(string_type)], ["DefaultText", option_type(string_type)], ["ValueNote", option_type(string_type)], ["ValueMistakes", list_type(string_type)]]);
+    return record_type("EasyBuild.Cli.OptionMetadata", [], OptionMetadata, () => [["Long", string_type], ["Aliases", list_type(string_type)], ["Short", option_type(char_type)], ["Help", string_type], ["Placeholder", option_type(string_type)], ["ImplicitValue", option_type(string_type)], ["Choices", list_type(string_type)], ["Hint", ValueHint_$reflection()], ["PathCompletion", option_type(lambda_type(string_type, PathCompletion_$reflection()))], ["Complete", option_type(lambda_type(string_type, list_type(string_type)))], ["Required", bool_type], ["Repeatable", bool_type], ["RestName", option_type(string_type)], ["Negatable", bool_type], ["EnvironmentVariable", option_type(string_type)], ["ConfigurationKey", option_type(string_type)], ["DefaultText", option_type(string_type)], ["ValueNote", option_type(string_type)], ["ValueMistakes", list_type(string_type)]]);
 }
 
 export function OptionMetadataModule_hasShort(short, metadata) {

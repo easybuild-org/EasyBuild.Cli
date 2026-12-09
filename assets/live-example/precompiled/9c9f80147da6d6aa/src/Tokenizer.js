@@ -11,14 +11,23 @@ import { value as value_3 } from "fable-library-js/Option.js";
 import { closest } from "./Suggest.js";
 import { skipWhile, map as map_1, filter, empty as empty_1, collect, append, delay, toList } from "fable-library-js/Seq.js";
 
+function takesNextToken(metadata) {
+    if (metadata.Placeholder != null) {
+        return metadata.ImplicitValue == null;
+    }
+    else {
+        return false;
+    }
+}
+
 /**
- * The option that takes the next token as its value: <c>--port</c>, or <c>p</c> in <c>-vp</c>. <c>--port=80</c> and <c>-p80</c> take no token.
+ * The option that takes the next token as its value: <c>--port</c>, or <c>p</c> in <c>-vp</c>. <c>--port=80</c> and <c>-p80</c> take no token, nor does an option with an implicit value.
  */
 export function optionTakingValue(options, text) {
     if (startsWith(text, "--", 4) && !(text.indexOf("=") >= 0)) {
         return tryFind((metadata) => {
             if (OptionMetadataModule_hasName(text, metadata)) {
-                return metadata.Placeholder != null;
+                return takesNextToken(metadata);
             }
             else {
                 return false;
@@ -49,7 +58,7 @@ export function optionTakingValue(options, text) {
                 }
                 switch (matchResult) {
                     case 0:
-                        if (index === (text.length - 1)) {
+                        if ((index === (text.length - 1)) && takesNextToken(metadata_3)) {
                             return metadata_3;
                         }
                         else {
@@ -475,37 +484,41 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                     const name_2 = patternInput[0];
                     const inlineValue = patternInput[1];
                     const matchValue_4 = find(byLong, name_2);
-                    let matchResult_2, metadata_7, metadata_8, metadata_9, value, afterValue, metadata_10, next_2, metadata_11;
+                    let matchResult_2, metadata_8, metadata_9, metadata_10, metadata_11, value, afterValue, metadata_12, next_2, metadata_13;
                     if (matchValue_4 == null) {
-                        matchResult_2 = 5;
+                        matchResult_2 = 6;
                     }
                     else if (inlineValue == null) {
                         if (matchValue_4.Placeholder == null) {
                             matchResult_2 = 1;
-                            metadata_8 = matchValue_4;
+                            metadata_9 = matchValue_4;
+                        }
+                        else if (matchValue_4.ImplicitValue != null) {
+                            matchResult_2 = 2;
+                            metadata_10 = matchValue_4;
                         }
                         else if (isEmpty(tail(tokens_1))) {
-                            matchResult_2 = 4;
-                            metadata_11 = matchValue_4;
+                            matchResult_2 = 5;
+                            metadata_13 = matchValue_4;
                         }
                         else {
-                            matchResult_2 = 3;
+                            matchResult_2 = 4;
                             afterValue = tail(tail(tokens_1));
-                            metadata_10 = matchValue_4;
+                            metadata_12 = matchValue_4;
                             next_2 = head(tail(tokens_1));
                         }
                     }
                     else if (matchValue_4.Placeholder == null) {
                         matchResult_2 = 0;
-                        metadata_7 = matchValue_4;
+                        metadata_8 = matchValue_4;
                     }
                     else if (matchValue_4.Placeholder == null) {
                         matchResult_2 = 1;
-                        metadata_8 = matchValue_4;
+                        metadata_9 = matchValue_4;
                     }
                     else {
-                        matchResult_2 = 2;
-                        metadata_9 = matchValue_4;
+                        matchResult_2 = 3;
+                        metadata_11 = matchValue_4;
                         value = inlineValue;
                     }
                     switch (matchResult_2) {
@@ -516,28 +529,34 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                             break;
                         }
                         case 1: {
-                            add(metadata_8.Long, new Token("true", head(tokens_1).Source, head(tokens_1).OptionSource));
-                            tokens_1_mut = takenBy(metadata_8, head(tokens_1), tail(tokens_1));
-                            continue loop;
-                            break;
-                        }
-                        case 2: {
-                            add(metadata_9.Long, new Token(value, head(tokens_1).Source, head(tokens_1).OptionSource));
+                            add(metadata_9.Long, new Token("true", head(tokens_1).Source, head(tokens_1).OptionSource));
                             tokens_1_mut = takenBy(metadata_9, head(tokens_1), tail(tokens_1));
                             continue loop;
                             break;
                         }
+                        case 2: {
+                            add(metadata_10.Long, new Token(value_3(metadata_10.ImplicitValue), head(tokens_1).Source, head(tokens_1).OptionSource));
+                            tokens_1_mut = takenBy(metadata_10, head(tokens_1), tail(tokens_1));
+                            continue loop;
+                            break;
+                        }
                         case 3: {
-                            add(metadata_10.Long, new Token(next_2.Text, next_2.Source, head(tokens_1).Source));
-                            tokens_1_mut = takenBy(metadata_10, head(tokens_1), afterValue);
+                            add(metadata_11.Long, new Token(value, head(tokens_1).Source, head(tokens_1).OptionSource));
+                            tokens_1_mut = takenBy(metadata_11, head(tokens_1), tail(tokens_1));
                             continue loop;
                             break;
                         }
                         case 4: {
-                            missingValue(name_2, metadata_11, head(tokens_1));
+                            add(metadata_12.Long, new Token(next_2.Text, next_2.Source, head(tokens_1).Source));
+                            tokens_1_mut = takenBy(metadata_12, head(tokens_1), afterValue);
+                            continue loop;
                             break;
                         }
                         case 5: {
+                            missingValue(name_2, metadata_13, head(tokens_1));
+                            break;
+                        }
+                        case 6: {
                             let negated;
                             if (startsWith(name_2, "--no-", 4)) {
                                 const option_2 = find(byLong, "--" + substring(name_2, 5));
@@ -546,7 +565,7 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                             else {
                                 negated = undefined;
                             }
-                            let matchResult_3, metadata_12;
+                            let matchResult_3, metadata_14;
                             if (negated == null) {
                                 if (inlineValue != null) {
                                     if (name_2 === "--help") {
@@ -562,7 +581,7 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                             }
                             else if (inlineValue == null) {
                                 matchResult_3 = 2;
-                                metadata_12 = negated;
+                                metadata_14 = negated;
                             }
                             else {
                                 matchResult_3 = 0;
@@ -577,11 +596,11 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                                     break;
                                 }
                                 case 2: {
-                                    add(metadata_12.Long, new Token("false", head(tokens_1).Source, head(tokens_1).OptionSource));
+                                    add(metadata_14.Long, new Token("false", head(tokens_1).Source, head(tokens_1).OptionSource));
                                     break;
                                 }
                                 case 3: {
-                                    fail(new CliErrorKind(/* UnknownOption */ 0, [name_2, closest(toList(delay(() => append(collect((metadata_13) => append(OptionMetadataModule_names(metadata_13), delay(() => (metadata_13.Negatable ? map(OptionMetadataModule_negation, OptionMetadataModule_names(metadata_13)) : empty_1()))), options), delay(() => builtInOptions)))), name_2)]), head(tokens_1));
+                                    fail(new CliErrorKind(/* UnknownOption */ 0, [name_2, closest(toList(delay(() => append(collect((metadata_15) => append(OptionMetadataModule_names(metadata_15), delay(() => (metadata_15.Negatable ? map(OptionMetadataModule_negation, OptionMetadataModule_names(metadata_15)) : empty_1()))), options), delay(() => builtInOptions)))), name_2)]), head(tokens_1));
                                     if (inlineValue == null) {
                                         markUncertain(tail(tokens_1));
                                     }
@@ -624,28 +643,33 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                                     continue shorts;
                                 }
                                 else if (matchValue_7.Placeholder == null) {
-                                    const metadata_17 = matchValue_7;
-                                    add(metadata_17.Long, new Token("true", head(tokens_1).Source, head(tokens_1).OptionSource));
+                                    const metadata_20 = matchValue_7;
+                                    add(metadata_20.Long, new Token("true", head(tokens_1).Source, head(tokens_1).OptionSource));
                                     index_1_mut = (index_1 + 1);
-                                    restFlag_mut = ((metadata_17.RestName != null) ? metadata_17 : restFlag);
+                                    restFlag_mut = ((metadata_20.RestName != null) ? metadata_20 : restFlag);
                                     rest_8_mut = rest_8;
                                     continue shorts;
                                 }
                                 else if ((index_1 + 1) < text.length) {
-                                    const metadata_18 = matchValue_7;
-                                    add(metadata_18.Long, new Token(substring(text, index_1 + 1), head(tokens_1).Source, head(tokens_1).OptionSource));
-                                    return finish(takenBy(metadata_18, head(tokens_1), rest_8));
+                                    const metadata_21 = matchValue_7;
+                                    add(metadata_21.Long, new Token(substring(text, index_1 + 1), head(tokens_1).Source, head(tokens_1).OptionSource));
+                                    return finish(takenBy(metadata_21, head(tokens_1), rest_8));
+                                }
+                                else if (matchValue_7.ImplicitValue != null) {
+                                    const metadata_22 = matchValue_7;
+                                    add(metadata_22.Long, new Token(value_3(metadata_22.ImplicitValue), head(tokens_1).Source, head(tokens_1).OptionSource));
+                                    return finish(takenBy(metadata_22, head(tokens_1), rest_8));
                                 }
                                 else {
-                                    const metadata_19 = matchValue_7;
+                                    const metadata_23 = matchValue_7;
                                     if (isEmpty(rest_8)) {
-                                        missingValue("-" + text[index_1], metadata_19, head(tokens_1));
+                                        missingValue("-" + text[index_1], metadata_23, head(tokens_1));
                                         return empty();
                                     }
                                     else {
                                         const next_3 = head(rest_8);
-                                        add(metadata_19.Long, new Token(next_3.Text, next_3.Source, head(tokens_1).Source));
-                                        return finish(takenBy(metadata_19, head(tokens_1), tail(rest_8)));
+                                        add(metadata_23.Long, new Token(next_3.Text, next_3.Source, head(tokens_1).Source));
+                                        return finish(takenBy(metadata_23, head(tokens_1), tail(rest_8)));
                                     }
                                 }
                             }
@@ -754,11 +778,11 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
     const enumerator_6 = getEnumerator(options);
     try {
         while (enumerator_6["System.Collections.IEnumerator.MoveNext"]()) {
-            const metadata_20 = enumerator_6["System.Collections.Generic.IEnumerator`1.get_Current"]();
-            const matchValue_10 = metadata_20.EnvironmentVariable;
+            const metadata_24 = enumerator_6["System.Collections.Generic.IEnumerator`1.get_Current"]();
+            const matchValue_10 = metadata_24.EnvironmentVariable;
             let matchResult_4, name_6;
             if (matchValue_10 != null) {
-                if (!values.has(metadata_20.Long)) {
+                if (!values.has(metadata_24.Long)) {
                     matchResult_4 = 0;
                     name_6 = matchValue_10;
                 }
@@ -775,15 +799,15 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                     if (matchValue_11 == null) {
                     }
                     else {
-                        add(metadata_20.Long, new Token(matchValue_11, new Source(/* EnvironmentVariable */ 1, [name_6]), new Source(/* EnvironmentVariable */ 1, [name_6])));
+                        add(metadata_24.Long, new Token(matchValue_11, new Source(/* EnvironmentVariable */ 1, [name_6]), new Source(/* EnvironmentVariable */ 1, [name_6])));
                     }
                     break;
                 }
             }
-            const matchValue_12 = metadata_20.ConfigurationKey;
+            const matchValue_12 = metadata_24.ConfigurationKey;
             let matchResult_5, key_3;
             if (matchValue_12 != null) {
-                if (!values.has(metadata_20.Long)) {
+                if (!values.has(metadata_24.Long)) {
                     matchResult_5 = 0;
                     key_3 = matchValue_12;
                 }
@@ -800,7 +824,7 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                     if (matchValue_13 == null) {
                     }
                     else {
-                        add(metadata_20.Long, new Token(matchValue_13, new Source(/* Configuration */ 2, [key_3]), new Source(/* Configuration */ 2, [key_3])));
+                        add(metadata_24.Long, new Token(matchValue_13, new Source(/* Configuration */ 2, [key_3]), new Source(/* Configuration */ 2, [key_3])));
                     }
                     break;
                 }

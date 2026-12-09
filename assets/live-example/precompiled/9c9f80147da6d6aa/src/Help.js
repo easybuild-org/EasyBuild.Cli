@@ -118,7 +118,7 @@ function Help_builtIn(short, label, description) {
 }
 
 function Help_optionLine(detail, metadata) {
-    let matchValue_3, matchValue_4, name_2, placeholder_1, placeholder;
+    let matchValue_3, matchValue_4, name_2, placeholder_2, placeholder_3, placeholder_1;
     const long = join(", ", map((name) => {
         if (metadata.Negatable) {
             return "--[no-]" + OptionMetadataModule_withoutDashes(name);
@@ -145,7 +145,7 @@ function Help_optionLine(detail, metadata) {
             }));
         }))));
     }));
-    return new Help_OptionLine(metadata.Short, (matchValue_3 = metadata.Placeholder, (matchValue_4 = metadata.RestName, (matchValue_3 == null) ? ((matchValue_4 == null) ? long : ((name_2 = matchValue_4, concat(long, " [", name_2, "...]")))) : ((matchValue_4 == null) ? ((placeholder_1 = matchValue_3, (long + " ") + placeholder_1)) : ((placeholder = matchValue_3, concat(long, " ", placeholder, "...")))))), join(" ", details));
+    return new Help_OptionLine(metadata.Short, (matchValue_3 = metadata.Placeholder, (matchValue_4 = metadata.RestName, (matchValue_3 == null) ? ((matchValue_4 == null) ? long : ((name_2 = matchValue_4, concat(long, " [", name_2, "...]")))) : ((matchValue_4 == null) ? ((metadata.ImplicitValue != null) ? ((placeholder_2 = matchValue_3, concat(long, "[=", placeholder_2, "]"))) : ((placeholder_3 = matchValue_3, (long + " ") + placeholder_3))) : ((placeholder_1 = matchValue_3, concat(long, " ", placeholder_1, "...")))))), join(" ", details));
 }
 
 function Help_optionEntries(lines) {
@@ -207,9 +207,10 @@ function Help_usageArguments(items) {
 
 function Help_usageOf(items) {
     return toList(delay(() => append(collect_1((metadata) => {
+        let placeholder_1, placeholder_2;
         const matchValue_1 = metadata.Placeholder;
         if (metadata.Required) {
-            return (matchValue_1 == null) ? singleton_1(metadata.Long) : singleton_1((metadata.Long + " ") + matchValue_1);
+            return (matchValue_1 == null) ? singleton_1(metadata.Long) : ((metadata.ImplicitValue != null) ? ((placeholder_1 = matchValue_1, singleton_1(concat(metadata.Long, "[=", placeholder_1, "]")))) : ((placeholder_2 = matchValue_1, singleton_1((metadata.Long + " ") + placeholder_2))));
         }
         else {
             return empty_1();
@@ -258,7 +259,7 @@ function Help_directOptions(items) {
 }
 
 function Help_inGroup(options) {
-    return map((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, false, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.ValueNote, metadata.ValueMistakes)), options);
+    return map((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, false, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.ValueNote, metadata.ValueMistakes)), options);
 }
 
 function Help_groupSections(detail, heading, items) {
