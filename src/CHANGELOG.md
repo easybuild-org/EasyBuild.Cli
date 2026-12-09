@@ -1,5 +1,5 @@
 ---
-last_commit_released: ff5dabfb3d65bda70e82399ec2780e3ac0ca5f54
+last_commit_released: 5ba83ceb50db60e1f7c4a11732ce0225b75ec2d9
 name: EasyBuild.Cli
 ---
 
@@ -12,6 +12,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 0.2.1 - 2026-12-09
+
+### 🐞 Bug Fixes
+
+* Parse args blocks of 6 or more values under Native AOT ([5ba83ce](https://github.com/easybuild-org/EasyBuild.Cli/commit/5ba83ceb50db60e1f7c4a11732ce0225b75ec2d9))
+
+<strong><small>[View changes on Github](https://github.com/easybuild-org/EasyBuild.Cli/compare/ff5dabfb3d65bda70e82399ec2780e3ac0ca5f54..5ba83ceb50db60e1f7c4a11732ce0225b75ec2d9)</small></strong>
 
 ## 0.2.0 - 2026-12-09
 
