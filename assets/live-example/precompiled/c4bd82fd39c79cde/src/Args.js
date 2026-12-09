@@ -1,0 +1,287 @@
+
+import { defaultOf } from "fable-library-js/Util.js";
+import { tryGetValue } from "fable-library-js/MapUtil.js";
+import { FSharpRef } from "fable-library-js/Types.js";
+import { tryFind, append, filter, head, tail, choose, isEmpty, collect, map, singleton, empty } from "fable-library-js/List.js";
+import { Result_Bind, Result_Map, Result_ToOption, FSharpResult$2, Result_MapError } from "fable-library-js/Result.js";
+import { Item, Args$1, ItemModule_flatten, ItemModule_key, CliErrorKind, CliErrorModule_create } from "./Types.js";
+import { join as join_1, concat } from "fable-library-js/String.js";
+import { some, defaultArg } from "fable-library-js/Option.js";
+
+export function Parsing_tokensOf(key, values) {
+    let matchValue;
+    let outArg = defaultOf();
+    matchValue = [tryGetValue(values, key, new FSharpRef(() => outArg, (v) => {
+        outArg = v;
+    })), outArg];
+    if (matchValue[0]) {
+        return matchValue[1];
+    }
+    else {
+        return empty();
+    }
+}
+
+export function Parsing_isFromCommandLine(token) {
+    const matchValue = token.Source;
+    switch (matchValue.tag) {
+        case 1:
+        case 2:
+            return false;
+        default:
+            return true;
+    }
+}
+
+export function Parsing_parseToken(value, key, token) {
+    return Result_MapError((reason) => singleton(CliErrorModule_create(new CliErrorKind(/* InvalidValue */ 3, [key, reason]), token.Source)), (() => {
+        try {
+            return value.Parse(token.Text);
+        }
+        catch (error) {
+            return new FSharpResult$2(/* Error */ 1, [concat("\'", token.Text, "\' is not valid: ", error.message)]);
+        }
+    })());
+}
+
+/**
+ * Gives the errors of all the tokens, not only the first.
+ */
+export function Parsing_parseAll(value, key, tokens) {
+    const results = map((token) => Parsing_parseToken(value, key, token), tokens);
+    const errors_1 = collect((_arg) => {
+        if (_arg.tag === 0) {
+            return empty();
+        }
+        else {
+            return _arg.fields[0];
+        }
+    }, results);
+    if (isEmpty(errors_1)) {
+        return new FSharpResult$2(/* Ok */ 0, [choose(Result_ToOption, results)]);
+    }
+    else {
+        return new FSharpResult$2(/* Error */ 1, [errors_1]);
+    }
+}
+
+export function Parsing_parseSingle(value, key, values, whenMissing) {
+    const matchValue = Parsing_tokensOf(key, values);
+    if (!isEmpty(matchValue)) {
+        if (!isEmpty(tail(matchValue))) {
+            return new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* RepeatedOption */ 6, [key]), head(tail(matchValue)).OptionSource))]);
+        }
+        else {
+            return Parsing_parseToken(value, key, head(matchValue));
+        }
+    }
+    else {
+        return whenMissing();
+    }
+}
+
+export function Parsing_isOff(text) {
+    const matchValue = text.toLowerCase();
+    switch (matchValue) {
+        case "false":
+        case "0":
+        case "no":
+        case "off":
+        case "":
+            return true;
+        default:
+            return false;
+    }
+}
+
+/**
+ * The tokens that select a group. A flag that the environment or the configuration turns off does not.
+ */
+export function Parsing_selectingTokens(items, values) {
+    return collect((item) => {
+        let tokens;
+        const matchValue = ItemModule_key(item);
+        tokens = ((matchValue == null) ? empty() : Parsing_tokensOf(matchValue, values));
+        let matchResult, metadata_1;
+        if (item.tag === 0) {
+            if (item.fields[0].Placeholder == null) {
+                matchResult = 0;
+                metadata_1 = item.fields[0];
+            }
+            else {
+                matchResult = 1;
+            }
+        }
+        else {
+            matchResult = 1;
+        }
+        switch (matchResult) {
+            case 0:
+                return filter((token) => {
+                    if (Parsing_isFromCommandLine(token)) {
+                        return true;
+                    }
+                    else {
+                        return !Parsing_isOff(token.Text);
+                    }
+                }, tokens);
+            default:
+                return tokens;
+        }
+    }, ItemModule_flatten(items));
+}
+
+export function Parsing_describe(items) {
+    const join = (separator, names) => join_1(separator, filter((name) => (name !== ""), names));
+    return join(" + ", map((_arg) => {
+        let matchResult, children;
+        switch (_arg.tag) {
+            case 3: {
+                matchResult = 0;
+                break;
+            }
+            case 4: {
+                matchResult = 1;
+                children = _arg.fields[0];
+                break;
+            }
+            case 5: {
+                matchResult = 1;
+                children = _arg.fields[1];
+                break;
+            }
+            default:
+                matchResult = 2;
+        }
+        switch (matchResult) {
+            case 0:
+                return join(" or ", map(Parsing_describe, _arg.fields[0]));
+            case 1:
+                return Parsing_describe(children);
+            default:
+                return defaultArg(ItemModule_key(_arg), "");
+        }
+    }, items));
+}
+
+/**
+ * Gives <c>value</c> and reads no option or argument. Use it to start a pipeline of <c>Args.append</c>.
+ */
+export function Args_succeed(value) {
+    return new Args$1(empty(), (_arg) => (new FSharpResult$2(/* Ok */ 0, [value])));
+}
+
+/**
+ * Transforms the result.
+ */
+export function Args_map(mapping, args) {
+    return new Args$1(args.Items, (arg) => Result_Map(mapping, args.Run(arg)));
+}
+
+/**
+ * Combines two definitions. When both fail, the result contains the errors of both.
+ */
+export function Args_map2(mapping, first, second) {
+    return new Args$1(append(first.Items, second.Items), (values) => {
+        const matchValue = first.Run(values);
+        const matchValue_1 = second.Run(values);
+        let matchResult, firstValue, secondValue, firstErrors, secondErrors, errors;
+        const copyOfStruct = matchValue;
+        if (copyOfStruct.tag === 1) {
+            const copyOfStruct_1 = matchValue_1;
+            if (copyOfStruct_1.tag === 0) {
+                matchResult = 2;
+                errors = copyOfStruct.fields[0];
+            }
+            else {
+                matchResult = 1;
+                firstErrors = copyOfStruct.fields[0];
+                secondErrors = copyOfStruct_1.fields[0];
+            }
+        }
+        else {
+            const copyOfStruct_2 = matchValue_1;
+            if (copyOfStruct_2.tag === 1) {
+                matchResult = 2;
+                errors = copyOfStruct_2.fields[0];
+            }
+            else {
+                matchResult = 0;
+                firstValue = copyOfStruct.fields[0];
+                secondValue = copyOfStruct_2.fields[0];
+            }
+        }
+        switch (matchResult) {
+            case 0:
+                return new FSharpResult$2(/* Ok */ 0, [mapping(firstValue, secondValue)]);
+            case 1:
+                return new FSharpResult$2(/* Error */ 1, [append(firstErrors, secondErrors)]);
+            default:
+                return new FSharpResult$2(/* Error */ 1, [errors]);
+        }
+    });
+}
+
+/**
+ * Applies the function in <c>accumulated</c> to the value of <c>next</c>.
+ * 
+ * The function receives the values in the order of the <c>append</c> calls.
+ */
+export function Args_append(next, accumulated) {
+    return Args_map2((mapping, value) => mapping(value), accumulated, next);
+}
+
+/**
+ * Checks the complete result, and can change its type. The parser reports its error with the other usage errors.
+ */
+export function Args_validate(check, args) {
+    return new Args$1(args.Items, (values) => Result_Bind((value) => Result_MapError((message) => singleton(CliErrorModule_create(new CliErrorKind(/* Validation */ 12, [message]), undefined)), check(value)), args.Run(values)));
+}
+
+/**
+ * Accepts exactly one of the alternatives.
+ * 
+ * The alternative is the one with options or arguments on the command line.
+ * When there is none, it is the one with a value from an environment variable or the configuration. Defaults do not select an alternative.
+ */
+export function Args_oneOf(alternatives) {
+    return new Args$1(singleton(new Item(/* Exclusive */ 3, [map((_arg) => _arg.Items, alternatives)])), (values) => {
+        const selecting = (accept) => choose((alternative) => {
+            const option_1 = tryFind(accept, Parsing_selectingTokens(alternative.Items, values));
+            if (option_1 != null) {
+                return [alternative, option_1];
+            }
+            else {
+                return undefined;
+            }
+        }, alternatives);
+        let used_1;
+        const matchValue = selecting(Parsing_isFromCommandLine);
+        used_1 = (isEmpty(matchValue) ? selecting((_arg_1) => true) : matchValue);
+        return isEmpty(used_1) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingAlternative */ 10, [filter((name) => (name !== ""), map((alternative_1) => Parsing_describe(alternative_1.Items), alternatives))]), undefined))])) : (!isEmpty(tail(used_1)) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* ConflictingAlternatives */ 11, [Parsing_describe(head(used_1)[0].Items), Parsing_describe(head(tail(used_1))[0].Items)]), head(tail(used_1))[1].OptionSource))])) : head(used_1)[0].Run(values));
+    });
+}
+
+/**
+ * Accepts all the group or none of it.
+ * 
+ * The result is <c>None</c> when no option or argument of the group has a value. Defaults do not count.
+ */
+export function Args_optional(group) {
+    return new Args$1(singleton(new Item(/* AllOrNone */ 4, [group.Items])), (values) => (isEmpty(Parsing_selectingTokens(group.Items, values)) ? (new FSharpResult$2(/* Ok */ 0, [undefined])) : Result_Map(some, group.Run(values))));
+}
+
+/**
+ * Shows the options of the group in a help section with this heading.
+ */
+export function Args_withHeading(heading, args) {
+    return new Args$1(singleton(new Item(/* Section */ 5, [heading, args.Items])), args.Run);
+}
+
+/**
+ * Collects the positional values that no argument takes. The tokens after <c>--</c> are positional values.
+ */
+export function Args_rest(name) {
+    return new Args$1(singleton(new Item(/* Rest */ 2, [name])), (values) => (new FSharpResult$2(/* Ok */ 0, [map((_arg) => _arg.Text, Parsing_tokensOf(name, values))])));
+}
+

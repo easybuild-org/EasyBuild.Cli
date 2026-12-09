@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://easybuild-org.github.io/EasyBuild.Cli/sitemap.xml

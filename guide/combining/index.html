@@ -1,0 +1,398 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Combining options · EasyBuild.Cli</title><meta name="description" content="Describe, parse and document command line interfaces in F#" /><link rel="canonical" href="https://easybuild-org.github.io/EasyBuild.Cli/guide/combining/" /><meta property="og:url" content="https://easybuild-org.github.io/EasyBuild.Cli/guide/combining/" /><meta property="og:site_name" content="EasyBuild.Cli" /><meta property="og:locale" content="en" /><meta name="twitter:card" content="summary_large_image" /><meta property="og:description" content="Describe, parse and document command line interfaces in F#" /><meta property="og:title" content="Combining options" /><meta property="og:type" content="article" /><link rel="stylesheet" href="/EasyBuild.Cli/assets/css/nacara.dac4f247.css" /><script>(()=>{var o="nacara-theme",r=["light","dark","system"],s=matchMedia("(prefers-color-scheme: dark)"),a=()=>{try{let e=localStorage.getItem(o);return r.includes(e)?e:"system"}catch{return"system"}},c=e=>{let t=document.documentElement;t.dataset.themeSetting=e,t.dataset.theme=e==="system"?s.matches?"dark":"light":e};c(a());})();
+</script><link rel="stylesheet" href="/EasyBuild.Cli/assets/live-example/live-example.css" /><link rel="stylesheet" href="/EasyBuild.Cli/assets/search.css" /><link rel="stylesheet" href="/EasyBuild.Cli/assets/fsharp-api.css" /><link rel="stylesheet" href="/EasyBuild.Cli/assets/landing.09aacc7b.css" /><style>
+[data-section="reference"] { --nacara-sidebar-width: 20rem; }
+.nacara-live .nacara-live__frame, .nacara-live__frame { height: 24rem; background: var(--nacara-bg); }
+.nacara-live__pane { max-height: 30rem; }
+.site-footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.5rem; font-size: 1rem; }
+.site-footer__author { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 600; }
+.site-footer__divider { width: 1px; height: 1.5rem; background: var(--nacara-border); }
+</style></head><body data-section="guide"><a class="nacara-skip-link" href="#nacara-content">Skip to content</a><header class="nacara-navbar" role="banner" data-nacara-navbar><button class="nacara-icon-button" type="button" data-nacara-menu-toggle aria-label="Open the menu"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></span></button><a class="nacara-navbar__brand" href="/EasyBuild.Cli/">EasyBuild.Cli</a><ul class="nacara-navbar__items" role="navigation" aria-label="Main"><li><a class="nacara-navbar__link" href="/EasyBuild.Cli/guide/getting-started/" data-active>Guide</a></li><li><a class="nacara-navbar__link" href="/EasyBuild.Cli/reference/" data-active="false">API reference</a></li></ul><ul class="nacara-navbar__items nacara-navbar__items--end" data-nacara-widgets-end><li><button class="nacara-search__trigger" type="button" data-nacara-search data-bundle="/EasyBuild.Cli/pagefind/" aria-label="Search"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><span>Search</span><span class="nacara-search__kbd" data-nacara-search-shortcut>Ctrl K</span></button></li><li><a class="nacara-icon-button" href="https://github.com/easybuild-org/EasyBuild.Cli" aria-label="GitHub" title="GitHub"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg></span></a></li><li><select class="nacara-theme-select" data-nacara-theme aria-label="Colour scheme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></li></ul></header><div class="nacara-layout"><nav class="nacara-sidebar" aria-label="Section" data-nacara-sidebar><ul class="nacara-sidebar__sections"><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/getting-started/" aria-current>Guide</a></li><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/reference/">API reference</a></li></ul><ul class="nacara-sidebar__list" data-nacara-menu-list><li><div class="nacara-sidebar__section"><p class="nacara-sidebar__title"><span>Getting started</span></p><ul class="nacara-sidebar__list"><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/getting-started/"><span>Getting started</span></a></li></ul></div></li><li><div class="nacara-sidebar__section"><p class="nacara-sidebar__title"><span>Defining a CLI</span></p><ul class="nacara-sidebar__list"><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/options-and-arguments/"><span>Options and arguments</span></a></li><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/values/"><span>Values</span></a></li><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/combining/" aria-current="page"><span>Combining options</span></a></li><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/commands/"><span>Commands</span></a></li></ul></div></li><li><div class="nacara-sidebar__section"><p class="nacara-sidebar__title"><span>Running a CLI</span></p><ul class="nacara-sidebar__list"><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/running/"><span>Running a CLI</span></a></li><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/testing/"><span>Testing a CLI</span></a></li><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/javascript/"><span>JavaScript</span></a></li></ul></div></li><li><div class="nacara-sidebar__section"><p class="nacara-sidebar__title"><span>What the user sees</span></p><ul class="nacara-sidebar__list"><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/help/"><span>Help</span></a></li><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/errors/"><span>Errors</span></a></li><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/completion/"><span>Completion</span></a></li></ul></div></li><li><div class="nacara-sidebar__section"><p class="nacara-sidebar__title"><span>Rules</span></p><ul class="nacara-sidebar__list"><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/parsing-rules/"><span>Parsing rules</span></a></li><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/verification/"><span>Verification</span></a></li></ul></div></li></ul><ul class="nacara-sidebar__widgets" data-nacara-widgets-shelf hidden=""></ul></nav><main id="nacara-content" tabindex="-1" class="nacara-content"><h1>Combining options</h1><div><p>An <code>Args&lt;'T></code> can hold one option or several. Use <code>args { }</code> to combine them into a single value.</p><h2 id="args">args { }<a class="nacara-heading-anchor" href="#args" aria-label="Link to this section" data-pagefind-ignore></a></h2><p>Start with <code>let!</code>, then use <code>and!</code> for everything else:</p><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-meta="live" data-source='open EasyBuild.Cli
+
+type BuildArgs =
+    {
+        Project: string
+        Output: string option
+        Release: bool
+    }
+
+let build =
+    args {
+        let! project = Argument.create "&lt;PROJECT&gt;" Value.file |&gt; Argument.required
+        and! output = CliOption.create "--output" Value.directory
+        and! release = Flag.create "--release"
+
+        return
+            {
+                Project = project
+                Output = output
+                Release = release
+            }
+    }
+
+Cli.create "my-app"
+|&gt; Cli.withArgs build
+|&gt; Terminal.show
+    [
+        "App.fsproj --release"
+        "App.fsproj --output dist"
+        "--help"
+    ]'><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line"><span class="tok-keyword">open</span> <span class="tok-namespace">EasyBuild</span><span class="tok-punctuation">.</span><span class="tok-namespace">Cli</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">type</span> <span class="tok-type">BuildArgs</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">{</span>
+</span><span class="nacara-code__line">        <span class="tok-property">Project</span><span class="tok-punctuation">:</span> <span class="tok-type">string</span>
+</span><span class="nacara-code__line">        <span class="tok-property">Output</span><span class="tok-punctuation">:</span> <span class="tok-type">string</span> <span class="tok-type">option</span>
+</span><span class="nacara-code__line">        <span class="tok-property">Release</span><span class="tok-punctuation">:</span> <span class="tok-type">bool</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">}</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">build</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">args</span> <span class="tok-punctuation">{</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">let!</span> <span class="tok-function">project</span> <span class="tok-operator">=</span> <span class="tok-namespace">Argument</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"&lt;PROJECT>"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">file</span> <span class="tok-operator">|></span> <span class="tok-namespace">Argument</span><span class="tok-punctuation">.</span><span class="tok-function">required</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">and!</span> <span class="tok-function">output</span> <span class="tok-operator">=</span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--output"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">directory</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">and!</span> <span class="tok-function">release</span> <span class="tok-operator">=</span> <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--release"</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line">        <span class="tok-keyword">return</span>
+</span><span class="nacara-code__line">            <span class="tok-punctuation">{</span>
+</span><span class="nacara-code__line">                <span class="tok-property">Project</span> <span class="tok-operator">=</span> project
+</span><span class="nacara-code__line">                <span class="tok-property">Output</span> <span class="tok-operator">=</span> output
+</span><span class="nacara-code__line">                <span class="tok-property">Release</span> <span class="tok-operator">=</span> release
+</span><span class="nacara-code__line">            <span class="tok-punctuation">}</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">}</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"my-app"</span>
+</span><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">withArgs</span> build
+</span></code></pre><details class="nacara-code__collapsed"><summary>6 collapsed lines</summary><pre><code><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Terminal</span><span class="tok-punctuation">.</span><span class="tok-function">show</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">[</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"App.fsproj --release"</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"App.fsproj --output dist"</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--help"</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">]</span>
+</span></code></pre></details><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><p>By default, inside of <code>args { }</code>:</p><ul><li>an option is optional, like <code>--output</code></li><li>a flag is a <code>bool</code>, like <code>--release</code></li></ul><p>You can only use one <code>let!</code>.</p><p>Use <code>Args.validate</code> when an option depends on another, as in <a href="#checking-several-options-together">Checking several options together</a>.</p><h2 id="args.map">Args.map<a class="nacara-heading-anchor" href="#args.map" aria-label="Link to this section" data-pagefind-ignore></a></h2><p><code>Args.map</code> changes the result. It's how a command becomes a case of your union:</p><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-source='CliOption.create "--port" Value.int
+|&gt; CliOption.defaultTo 8080
+|&gt; Args.map Serve'><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line"><span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--port"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">int</span>
+</span><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">defaultTo</span> <span class="tok-constant">8080</span>
+</span><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">map</span> <span class="tok-constructor">Serve</span>
+</span></code></pre><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><h2 id="sharing-options">Sharing options<a class="nacara-heading-anchor" href="#sharing-options" aria-label="Link to this section" data-pagefind-ignore></a></h2><p>An <code>Args&lt;'T></code> is a regular F# value, so two commands can use the same one:</p><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-source='let output =
+    CliOption.create "--output" Value.directory
+    |&gt; CliOption.defaultTo "dist"
+
+let build =
+    args {
+        let! project = Argument.create "&lt;PROJECT&gt;" Value.file |&gt; Argument.required
+        and! output = output
+        return Build(project, output)
+    }
+
+let clean = output |&gt; Args.map Clean'><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">output</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--output"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">directory</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">defaultTo</span> <span class="tok-string">"dist"</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">build</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">args</span> <span class="tok-punctuation">{</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">let!</span> <span class="tok-function">project</span> <span class="tok-operator">=</span> <span class="tok-namespace">Argument</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"&lt;PROJECT>"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">file</span> <span class="tok-operator">|></span> <span class="tok-namespace">Argument</span><span class="tok-punctuation">.</span><span class="tok-function">required</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">and!</span> <span class="tok-function">output</span> <span class="tok-operator">=</span> output
+</span><span class="nacara-code__line">        <span class="tok-keyword">return</span> <span class="tok-constructor">Build</span><span class="tok-punctuation">(</span>project<span class="tok-punctuation">,</span> output<span class="tok-punctuation">)</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">}</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">clean</span> <span class="tok-operator">=</span> output <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">map</span> <span class="tok-constructor">Clean</span>
+</span></code></pre><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><p>You can also use an <code>args { }</code> inside another one. Here, <code>search</code> gets <code>--min</code>, <code>--max</code> and their <a href="#checking-several-options-together">check</a> from <code>range</code>:</p><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-meta="live" data-source='open EasyBuild.Cli
+
+let range =
+    args {
+        let! minimum = CliOption.create "--min" Value.int |&gt; CliOption.defaultTo 0
+        and! maximum = CliOption.create "--max" Value.int |&gt; CliOption.defaultTo 100
+        return minimum, maximum
+    }
+    |&gt; Args.validate (fun (minimum, maximum) -&gt;
+        if minimum &lt;= maximum then
+            Ok(minimum, maximum)
+        else
+            Error "--min must not be larger than --max"
+    )
+
+let search =
+    args {
+        let! query = Argument.create "&lt;QUERY&gt;" Value.string |&gt; Argument.required
+        and! range = range
+        and! verbose = Flag.create "--verbose"
+
+        return
+            {|
+                Query = query
+                Range = range
+                Verbose = verbose
+            |}
+    }
+
+Cli.create "my-app"
+|&gt; Cli.withCommands [ Command.create "search" search ]
+|&gt; Terminal.show
+    [
+        "search shoes --min 10"
+        "search shoes --min 200"
+        "search --help"
+    ]'><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line"><span class="tok-keyword">open</span> <span class="tok-namespace">EasyBuild</span><span class="tok-punctuation">.</span><span class="tok-namespace">Cli</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">range</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">args</span> <span class="tok-punctuation">{</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">let!</span> <span class="tok-function">minimum</span> <span class="tok-operator">=</span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--min"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">int</span> <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">defaultTo</span> <span class="tok-constant">0</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">and!</span> <span class="tok-function">maximum</span> <span class="tok-operator">=</span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--max"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">int</span> <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">defaultTo</span> <span class="tok-constant">100</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">return</span> minimum<span class="tok-punctuation">,</span> maximum
+</span><span class="nacara-code__line">    <span class="tok-punctuation">}</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">validate</span> <span class="tok-punctuation">(</span><span class="tok-keyword">fun</span> <span class="tok-punctuation">(</span><span class="tok-parameter">minimum</span><span class="tok-punctuation">,</span> <span class="tok-parameter">maximum</span><span class="tok-punctuation">)</span> <span class="tok-keyword">-></span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">if</span> minimum <span class="tok-operator">&lt;=</span> maximum <span class="tok-keyword">then</span>
+</span><span class="nacara-code__line">            <span class="tok-constructor">Ok</span><span class="tok-punctuation">(</span>minimum<span class="tok-punctuation">,</span> maximum<span class="tok-punctuation">)</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">else</span>
+</span><span class="nacara-code__line">            <span class="tok-constructor">Error</span> <span class="tok-string">"--min must not be larger than --max"</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">)</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">search</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">args</span> <span class="tok-punctuation">{</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">let!</span> <span class="tok-function">query</span> <span class="tok-operator">=</span> <span class="tok-namespace">Argument</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"&lt;QUERY>"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">string</span> <span class="tok-operator">|></span> <span class="tok-namespace">Argument</span><span class="tok-punctuation">.</span><span class="tok-function">required</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">and!</span> <span class="tok-function">range</span> <span class="tok-operator">=</span> range
+</span><span class="nacara-code__line">        <span class="tok-keyword">and!</span> <span class="tok-function">verbose</span> <span class="tok-operator">=</span> <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--verbose"</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line">        <span class="tok-keyword">return</span>
+</span><span class="nacara-code__line">            <span class="tok-punctuation">{|</span>
+</span><span class="nacara-code__line">                <span class="tok-property">Query</span> <span class="tok-operator">=</span> query
+</span><span class="nacara-code__line">                <span class="tok-property">Range</span> <span class="tok-operator">=</span> range
+</span><span class="nacara-code__line">                <span class="tok-property">Verbose</span> <span class="tok-operator">=</span> verbose
+</span><span class="nacara-code__line">            <span class="tok-punctuation">|}</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">}</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"my-app"</span>
+</span><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">withCommands</span> <span class="tok-punctuation">[</span> <span class="tok-namespace">Command</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"search"</span> search <span class="tok-punctuation">]</span>
+</span></code></pre><details class="nacara-code__collapsed"><summary>6 collapsed lines</summary><pre><code><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Terminal</span><span class="tok-punctuation">.</span><span class="tok-function">show</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">[</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"search shoes --min 10"</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"search shoes --min 200"</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"search --help"</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">]</span>
+</span></code></pre></details><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><h2 id="choosing-between-options">Choosing between options<a class="nacara-heading-anchor" href="#choosing-between-options" aria-label="Link to this section" data-pagefind-ignore></a></h2><p><code>Args.oneOf</code> takes a list of alternatives and expects exactly one of them:</p><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-meta="live" data-source='open EasyBuild.Cli
+
+type Source =
+    | Url of string
+    | File of string
+
+let source =
+    Args.oneOf
+        [
+            CliOption.create "--url" Value.string
+            |&gt; CliOption.withHelp "Download from this URL"
+            |&gt; CliOption.required
+            |&gt; Args.map Url
+
+            CliOption.create "--file" Value.file
+            |&gt; CliOption.withHelp "Read this file"
+            |&gt; CliOption.required
+            |&gt; Args.map File
+        ]
+
+Cli.create "my-app"
+|&gt; Cli.withArgs source
+|&gt; Terminal.show
+    [
+        "--file data.json"
+        "--file data.json --url https://example.com"
+        ""
+        "--help"
+    ]'><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line"><span class="tok-keyword">open</span> <span class="tok-namespace">EasyBuild</span><span class="tok-punctuation">.</span><span class="tok-namespace">Cli</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">type</span> <span class="tok-type">Source</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">|</span> <span class="tok-constructor">Url</span> <span class="tok-keyword">of</span> <span class="tok-type">string</span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">|</span> <span class="tok-constructor">File</span> <span class="tok-keyword">of</span> <span class="tok-type">string</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">source</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">oneOf</span>
+</span><span class="nacara-code__line">        <span class="tok-punctuation">[</span>
+</span><span class="nacara-code__line">            <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--url"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">string</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">withHelp</span> <span class="tok-string">"Download from this URL"</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">required</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">map</span> <span class="tok-constructor">Url</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line">            <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--file"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">file</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">withHelp</span> <span class="tok-string">"Read this file"</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">required</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">map</span> <span class="tok-constructor">File</span>
+</span><span class="nacara-code__line">        <span class="tok-punctuation">]</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"my-app"</span>
+</span><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">withArgs</span> source
+</span></code></pre><details class="nacara-code__collapsed"><summary>7 collapsed lines</summary><pre><code><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Terminal</span><span class="tok-punctuation">.</span><span class="tok-function">show</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">[</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--file data.json"</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--file data.json --url https://example.com"</span>
+</span><span class="nacara-code__line">        <span class="tok-string">""</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--help"</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">]</span>
+</span></code></pre></details><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><p>When no alternative is on the command line, <a href="/EasyBuild.Cli/guide/options-and-arguments/#environment-and-configuration">environment variables and configuration</a> can select one. Default values don't count.</p><h2 id="optional-groups">Optional groups<a class="nacara-heading-anchor" href="#optional-groups" aria-label="Link to this section" data-pagefind-ignore></a></h2><p><code>Args.optional</code> is for options that only make sense together. The user gives all of them or none:</p><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-meta="live" data-source='open EasyBuild.Cli
+
+let credentials =
+    args {
+        let! user = CliOption.create "--user" Value.string |&gt; CliOption.required
+        and! token = CliOption.create "--token" Value.string |&gt; CliOption.required
+        return user, token
+    }
+    |&gt; Args.optional
+
+Cli.create "my-app"
+|&gt; Cli.withArgs credentials
+|&gt; Terminal.show
+    [
+        "--user ada --token abc"
+        "--user ada"
+        ""
+        "--help"
+    ]'><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line"><span class="tok-keyword">open</span> <span class="tok-namespace">EasyBuild</span><span class="tok-punctuation">.</span><span class="tok-namespace">Cli</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">credentials</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">args</span> <span class="tok-punctuation">{</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">let!</span> <span class="tok-function">user</span> <span class="tok-operator">=</span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--user"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">string</span> <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">required</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">and!</span> <span class="tok-function">token</span> <span class="tok-operator">=</span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--token"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">string</span> <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">required</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">return</span> user<span class="tok-punctuation">,</span> token
+</span><span class="nacara-code__line">    <span class="tok-punctuation">}</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">optional</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"my-app"</span>
+</span><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">withArgs</span> credentials
+</span></code></pre><details class="nacara-code__collapsed"><summary>7 collapsed lines</summary><pre><code><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Terminal</span><span class="tok-punctuation">.</span><span class="tok-function">show</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">[</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--user ada --token abc"</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--user ada"</span>
+</span><span class="nacara-code__line">        <span class="tok-string">""</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--help"</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">]</span>
+</span></code></pre></details><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><p>A value from an environment variable or the configuration counts as given. A default value doesn't.</p><h3 id="optional-alternatives">Optional alternatives<a class="nacara-heading-anchor" href="#optional-alternatives" aria-label="Link to this section" data-pagefind-ignore></a></h3><p><code>Args.oneOf</code> expects exactly one alternative. With <code>Args.optional</code>, the user can also give none.</p><p>For example, a to-do app lists all the tasks, unless the user asks for the open or the finished ones:</p><table><thead><tr><th>Command line</th><th>Result</th></tr></thead><tbody><tr><td><code>--open</code></td><td><code><span class="tok-constructor">Some</span> <span class="tok-constructor">Open</span></code></td></tr><tr><td><code>--done</code></td><td><code><span class="tok-constructor">Some</span> <span class="tok-constructor">Done</span></code></td></tr><tr><td>Neither</td><td><code>None</code></td></tr><tr><td>Both</td><td>An error</td></tr></tbody></table><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-meta="live" data-source='open EasyBuild.Cli
+
+type Filter =
+    | Open
+    | Done
+
+let filter =
+    Args.oneOf
+        [
+            Flag.create "--open"
+            |&gt; Flag.withHelp "Only the open tasks"
+            |&gt; Flag.bool
+            |&gt; Args.map (fun _ -&gt; Open)
+
+            Flag.create "--done"
+            |&gt; Flag.withHelp "Only the finished tasks"
+            |&gt; Flag.bool
+            |&gt; Args.map (fun _ -&gt; Done)
+        ]
+    |&gt; Args.optional
+
+Cli.create "todo"
+|&gt; Cli.withArgs filter
+|&gt; Terminal.show
+    [
+        "--open"
+        ""
+        "--open --done"
+        "--help"
+    ]'><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line"><span class="tok-keyword">open</span> <span class="tok-namespace">EasyBuild</span><span class="tok-punctuation">.</span><span class="tok-namespace">Cli</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">type</span> <span class="tok-type">Filter</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">|</span> <span class="tok-constructor">Open</span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">|</span> <span class="tok-constructor">Done</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">filter</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">oneOf</span>
+</span><span class="nacara-code__line">        <span class="tok-punctuation">[</span>
+</span><span class="nacara-code__line">            <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--open"</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">withHelp</span> <span class="tok-string">"Only the open tasks"</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">bool</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">map</span> <span class="tok-punctuation">(</span><span class="tok-keyword">fun</span> _ <span class="tok-keyword">-></span> <span class="tok-constructor">Open</span><span class="tok-punctuation">)</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line">            <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--done"</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">withHelp</span> <span class="tok-string">"Only the finished tasks"</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">bool</span>
+</span><span class="nacara-code__line">            <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">map</span> <span class="tok-punctuation">(</span><span class="tok-keyword">fun</span> _ <span class="tok-keyword">-></span> <span class="tok-constructor">Done</span><span class="tok-punctuation">)</span>
+</span><span class="nacara-code__line">        <span class="tok-punctuation">]</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">optional</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"todo"</span>
+</span><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">withArgs</span> filter
+</span></code></pre><details class="nacara-code__collapsed"><summary>7 collapsed lines</summary><pre><code><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Terminal</span><span class="tok-punctuation">.</span><span class="tok-function">show</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">[</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--open"</span>
+</span><span class="nacara-code__line">        <span class="tok-string">""</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--open --done"</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--help"</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">]</span>
+</span></code></pre></details><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><h2 id="checking-several-options-together">Checking several options together<a class="nacara-heading-anchor" href="#checking-several-options-together" aria-label="Link to this section" data-pagefind-ignore></a></h2><p><code>Args.validate</code> runs once every option has been parsed. It returns the result, which can have another type, or an error message:</p><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-meta="live" data-source='open EasyBuild.Cli
+
+type Range =
+    {
+        Minimum: int
+        Maximum: int
+    }
+
+let range =
+    args {
+        let! minimum = CliOption.create "--min" Value.int |&gt; CliOption.defaultTo 0
+        and! maximum = CliOption.create "--max" Value.int |&gt; CliOption.defaultTo 100
+        return minimum, maximum
+    }
+    |&gt; Args.validate (fun (minimum, maximum) -&gt;
+        if minimum &lt;= maximum then
+            Ok
+                {
+                    Minimum = minimum
+                    Maximum = maximum
+                }
+        else
+            Error "--min must not be larger than --max"
+    )
+
+Cli.create "my-app"
+|&gt; Cli.withArgs range
+|&gt; Terminal.show
+    [
+        "--min 10 --max 20"
+        "--min 200"
+    ]'><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line"><span class="tok-keyword">open</span> <span class="tok-namespace">EasyBuild</span><span class="tok-punctuation">.</span><span class="tok-namespace">Cli</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">type</span> <span class="tok-type">Range</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">{</span>
+</span><span class="nacara-code__line">        <span class="tok-property">Minimum</span><span class="tok-punctuation">:</span> <span class="tok-type">int</span>
+</span><span class="nacara-code__line">        <span class="tok-property">Maximum</span><span class="tok-punctuation">:</span> <span class="tok-type">int</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">}</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">range</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">args</span> <span class="tok-punctuation">{</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">let!</span> <span class="tok-function">minimum</span> <span class="tok-operator">=</span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--min"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">int</span> <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">defaultTo</span> <span class="tok-constant">0</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">and!</span> <span class="tok-function">maximum</span> <span class="tok-operator">=</span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--max"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">int</span> <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">defaultTo</span> <span class="tok-constant">100</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">return</span> minimum<span class="tok-punctuation">,</span> maximum
+</span><span class="nacara-code__line">    <span class="tok-punctuation">}</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">validate</span> <span class="tok-punctuation">(</span><span class="tok-keyword">fun</span> <span class="tok-punctuation">(</span><span class="tok-parameter">minimum</span><span class="tok-punctuation">,</span> <span class="tok-parameter">maximum</span><span class="tok-punctuation">)</span> <span class="tok-keyword">-></span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">if</span> minimum <span class="tok-operator">&lt;=</span> maximum <span class="tok-keyword">then</span>
+</span><span class="nacara-code__line">            <span class="tok-constructor">Ok</span>
+</span><span class="nacara-code__line">                <span class="tok-punctuation">{</span>
+</span><span class="nacara-code__line">                    <span class="tok-property">Minimum</span> <span class="tok-operator">=</span> minimum
+</span><span class="nacara-code__line">                    <span class="tok-property">Maximum</span> <span class="tok-operator">=</span> maximum
+</span><span class="nacara-code__line">                <span class="tok-punctuation">}</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">else</span>
+</span><span class="nacara-code__line">            <span class="tok-constructor">Error</span> <span class="tok-string">"--min must not be larger than --max"</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">)</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"my-app"</span>
+</span><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Cli</span><span class="tok-punctuation">.</span><span class="tok-function">withArgs</span> range
+</span></code></pre><details class="nacara-code__collapsed"><summary>5 collapsed lines</summary><pre><code><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Terminal</span><span class="tok-punctuation">.</span><span class="tok-function">show</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">[</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--min 10 --max 20"</span>
+</span><span class="nacara-code__line">        <span class="tok-string">"--min 200"</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">]</span>
+</span></code></pre></details><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><p>To check a single option, use <a href="/EasyBuild.Cli/guide/values/#restricting-a-value"><code>Value.validate</code></a>.</p><h2 id="help-sections">Help sections<a class="nacara-heading-anchor" href="#help-sections" aria-label="Link to this section" data-pagefind-ignore></a></h2><p><code>Args.withHeading</code> moves a group of options to its own section of the help:</p><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-source='credentials |&gt; Args.withHeading "Authentication"'><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line">credentials <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">withHeading</span> <span class="tok-string">"Authentication"</span>
+</span></code></pre><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><figure class="nacara-code" data-nacara-code data-language="text" data-frame="code" data-source="Authentication (all or none):
+  --user &lt;VALUE&gt;
+  --token &lt;VALUE&gt;"><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line">Authentication (all or none):
+</span><span class="nacara-code__line">  --user &lt;VALUE>
+</span><span class="nacara-code__line">  --token &lt;VALUE>
+</span></code></pre><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><h2 id="without-args">Without args { }<a class="nacara-heading-anchor" href="#without-args" aria-label="Link to this section" data-pagefind-ignore></a></h2><p><code>Args.succeed</code> and <code>Args.append</code> do the same job with pipes. The function receives the values in the order you append them:</p><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-source='Args.succeed (fun project release -&gt; Build(project, release))
+|&gt; Args.append (Argument.create "&lt;PROJECT&gt;" Value.file |&gt; Argument.required)
+|&gt; Args.append (Flag.create "--release" |&gt; Flag.bool)'><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line"><span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">succeed</span> <span class="tok-punctuation">(</span><span class="tok-keyword">fun</span> <span class="tok-parameter">project</span> <span class="tok-parameter">release</span> <span class="tok-keyword">-></span> <span class="tok-constructor">Build</span><span class="tok-punctuation">(</span>project<span class="tok-punctuation">,</span> release<span class="tok-punctuation">))</span>
+</span><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">append</span> <span class="tok-punctuation">(</span><span class="tok-namespace">Argument</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"&lt;PROJECT>"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">file</span> <span class="tok-operator">|></span> <span class="tok-namespace">Argument</span><span class="tok-punctuation">.</span><span class="tok-function">required</span><span class="tok-punctuation">)</span>
+</span><span class="nacara-code__line"><span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">append</span> <span class="tok-punctuation">(</span><span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--release"</span> <span class="tok-operator">|></span> <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">bool</span><span class="tok-punctuation">)</span>
+</span></code></pre><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><p>There is also <code>Args.map2</code>, which combines two definitions.</p></div><a class="nacara-edit-link" href="https://github.com/easybuild-org/EasyBuild.Cli/edit/main/docs/content/guide/combining.md"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></span><span>Edit this page</span></a><nav class="nacara-page-nav"><a class="nacara-page-nav__link nacara-page-nav__link--previous" href="/EasyBuild.Cli/guide/values/"><span class="nacara-page-nav__label">Previous</span><span>Values</span></a><a class="nacara-page-nav__link nacara-page-nav__link--next" href="/EasyBuild.Cli/guide/commands/"><span class="nacara-page-nav__label">Next</span><span>Commands</span></a></nav></main><nav class="nacara-toc" aria-label="On this page"><p class="nacara-toc__title">On this page</p><ul class="nacara-toc__list"><li><a class="nacara-toc__link" data-level="2" href="#args" data-nacara-toc-link>args { }</a></li><li><a class="nacara-toc__link" data-level="2" href="#args.map" data-nacara-toc-link>Args.map</a></li><li><a class="nacara-toc__link" data-level="2" href="#sharing-options" data-nacara-toc-link>Sharing options</a></li><li><a class="nacara-toc__link" data-level="2" href="#choosing-between-options" data-nacara-toc-link>Choosing between options</a></li><li><a class="nacara-toc__link" data-level="2" href="#optional-groups" data-nacara-toc-link>Optional groups</a></li><li><a class="nacara-toc__link" data-level="3" href="#optional-alternatives" data-nacara-toc-link>Optional alternatives</a></li><li><a class="nacara-toc__link" data-level="2" href="#checking-several-options-together" data-nacara-toc-link>Checking several options together</a></li><li><a class="nacara-toc__link" data-level="2" href="#help-sections" data-nacara-toc-link>Help sections</a></li><li><a class="nacara-toc__link" data-level="2" href="#without-args" data-nacara-toc-link>Without args { }</a></li></ul></nav></div><footer class="nacara-footer"><div class="site-footer"><a class="site-footer__author" href="https://mangelmaxime.fr/"><img src="/EasyBuild.Cli/mangelmaxime.svg" alt="" width="28" height="28" />Maxime Mangel</a><span class="site-footer__divider"></span><span>Built with <a href="https://mangelmaxime.github.io/Nacara/">Nacara</a></span></div></footer><script src="/EasyBuild.Cli/assets/nacara-behaviours.f0491338.js" defer="defer"></script><script src="/EasyBuild.Cli/assets/tree-sitter/highlight.js" defer="defer"></script><script src="/EasyBuild.Cli/assets/live-example/live-example.js" defer="defer"></script><script src="/EasyBuild.Cli/assets/search.js" defer="defer"></script><script src="/EasyBuild.Cli/assets/fsharp-api.js" defer="defer"></script><script src="/EasyBuild.Cli/assets/nacara-menu.aaa7990c.js" defer="defer"></script></body></html>

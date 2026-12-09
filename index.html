@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>EasyBuild.Cli</title><meta name="description" content="Describe, parse and document command line interfaces in F#" /><link rel="canonical" href="https://easybuild-org.github.io/EasyBuild.Cli/" /><meta property="og:url" content="https://easybuild-org.github.io/EasyBuild.Cli/" /><meta property="og:site_name" content="EasyBuild.Cli" /><meta property="og:locale" content="en" /><meta name="twitter:card" content="summary_large_image" /><meta property="og:description" content="Describe, parse and document command line interfaces in F#" /><meta property="og:title" content="EasyBuild.Cli" /><meta property="og:type" content="website" /><link rel="stylesheet" href="/EasyBuild.Cli/assets/css/nacara.dac4f247.css" /><script>(()=>{var o="nacara-theme",r=["light","dark","system"],s=matchMedia("(prefers-color-scheme: dark)"),a=()=>{try{let e=localStorage.getItem(o);return r.includes(e)?e:"system"}catch{return"system"}},c=e=>{let t=document.documentElement;t.dataset.themeSetting=e,t.dataset.theme=e==="system"?s.matches?"dark":"light":e};c(a());})();
+</script><link rel="stylesheet" href="/EasyBuild.Cli/assets/live-example/live-example.css" /><link rel="stylesheet" href="/EasyBuild.Cli/assets/search.css" /><link rel="stylesheet" href="/EasyBuild.Cli/assets/fsharp-api.css" /><link rel="stylesheet" href="/EasyBuild.Cli/assets/landing.09aacc7b.css" /><style>
+[data-section="reference"] { --nacara-sidebar-width: 20rem; }
+.nacara-live .nacara-live__frame, .nacara-live__frame { height: 24rem; background: var(--nacara-bg); }
+.nacara-live__pane { max-height: 30rem; }
+.site-footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.5rem; font-size: 1rem; }
+.site-footer__author { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 600; }
+.site-footer__divider { width: 1px; height: 1.5rem; background: var(--nacara-border); }
+</style></head><body data-section=""><a class="nacara-skip-link" href="#nacara-content">Skip to content</a><header class="nacara-navbar" role="banner" data-nacara-navbar><button class="nacara-icon-button" type="button" data-nacara-menu-toggle aria-label="Open the menu"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></span></button><a class="nacara-navbar__brand" href="/EasyBuild.Cli/">EasyBuild.Cli</a><ul class="nacara-navbar__items" role="navigation" aria-label="Main"><li><a class="nacara-navbar__link" href="/EasyBuild.Cli/guide/getting-started/" data-active="false">Guide</a></li><li><a class="nacara-navbar__link" href="/EasyBuild.Cli/reference/" data-active="false">API reference</a></li></ul><ul class="nacara-navbar__items nacara-navbar__items--end" data-nacara-widgets-end><li><button class="nacara-search__trigger" type="button" data-nacara-search data-bundle="/EasyBuild.Cli/pagefind/" aria-label="Search"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><span>Search</span><span class="nacara-search__kbd" data-nacara-search-shortcut>Ctrl K</span></button></li><li><a class="nacara-icon-button" href="https://github.com/easybuild-org/EasyBuild.Cli" aria-label="GitHub" title="GitHub"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg></span></a></li><li><select class="nacara-theme-select" data-nacara-theme aria-label="Colour scheme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></li></ul></header><div class="nacara-layout nacara-layout--splash"><nav class="nacara-sidebar nacara-sidebar--drawer" aria-label="Section" data-nacara-sidebar><ul class="nacara-sidebar__sections"><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/guide/getting-started/">Guide</a></li><li><a class="nacara-sidebar__link" href="/EasyBuild.Cli/reference/">API reference</a></li></ul><ul class="nacara-sidebar__widgets" data-nacara-widgets-shelf hidden=""></ul></nav><main id="nacara-content" tabindex="-1" class="nacara-content"><div><div class="home"><section class="home-intro"><h1 class="home-title">EasyBuild.Cli</h1><p class="home-lede">Describe your command line in F# and get the parser, the help, the error messages and the shell completion.</p><p class="home-platforms">Runs on .NET, and on Node.js through Fable.</p><p class="home-actions"><a class="home-button home-button--primary" href="/EasyBuild.Cli/guide/getting-started/">Get started</a> <a class="home-button" href="/EasyBuild.Cli/reference/">API reference</a></p></section><section class="home-example"><div class="home-example__code"><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-source='let project =
+    Argument.create "&lt;PROJECT&gt;" Value.file
+    |&gt; Argument.withHelp "Project file to build"
+    |&gt; Argument.required
+
+let configuration =
+    Value.choice [ "debug", Debug; "release", Release ]
+    |&gt; CliOption.create "--config"
+    |&gt; CliOption.withShort &#39;c&#39;
+    |&gt; CliOption.withHelp "Build configuration"
+    |&gt; CliOption.defaultTo Debug
+
+let verbose =
+    Flag.create "--verbose"
+    |&gt; Flag.withShort &#39;v&#39;
+    |&gt; Flag.withHelp "Show more output"
+
+let build =
+    args {
+        let! project = project
+        and! configuration = configuration
+        and! verbose = verbose
+        return Build(project, configuration, verbose)
+    }
+    |&gt; Command.create "build"
+    |&gt; Command.withHelp "Build the project"'><figcaption class="nacara-code__title">Program.fs</figcaption><div class="nacara-code__body" data-nacara-code-body><pre><code><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">project</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-namespace">Argument</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"&lt;PROJECT>"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">file</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Argument</span><span class="tok-punctuation">.</span><span class="tok-function">withHelp</span> <span class="tok-string">"Project file to build"</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Argument</span><span class="tok-punctuation">.</span><span class="tok-function">required</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">configuration</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">choice</span> <span class="tok-punctuation">[</span> <span class="tok-string">"debug"</span><span class="tok-punctuation">,</span> <span class="tok-constructor">Debug</span><span class="tok-punctuation">;</span> <span class="tok-string">"release"</span><span class="tok-punctuation">,</span> <span class="tok-constructor">Release</span> <span class="tok-punctuation">]</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--config"</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">withShort</span> <span class="tok-constant">'c'</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">withHelp</span> <span class="tok-string">"Build configuration"</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">defaultTo</span> <span class="tok-constructor">Debug</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">verbose</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--verbose"</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">withShort</span> <span class="tok-constant">'v'</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Flag</span><span class="tok-punctuation">.</span><span class="tok-function">withHelp</span> <span class="tok-string">"Show more output"</span>
+</span><span class="nacara-code__line">
+</span><span class="nacara-code__line"><span class="tok-keyword">let</span> <span class="tok-function">build</span> <span class="tok-operator">=</span>
+</span><span class="nacara-code__line">    <span class="tok-keyword">args</span> <span class="tok-punctuation">{</span>
+</span><span class="nacara-code__line">        <span class="tok-keyword">let!</span> <span class="tok-function">project</span> <span class="tok-operator">=</span> project
+</span><span class="nacara-code__line">        <span class="tok-keyword">and!</span> <span class="tok-function">configuration</span> <span class="tok-operator">=</span> configuration
+</span><span class="nacara-code__line">        <span class="tok-keyword">and!</span> <span class="tok-function">verbose</span> <span class="tok-operator">=</span> verbose
+</span><span class="nacara-code__line">        <span class="tok-keyword">return</span> <span class="tok-constructor">Build</span><span class="tok-punctuation">(</span>project<span class="tok-punctuation">,</span> configuration<span class="tok-punctuation">,</span> verbose<span class="tok-punctuation">)</span>
+</span><span class="nacara-code__line">    <span class="tok-punctuation">}</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Command</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"build"</span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Command</span><span class="tok-punctuation">.</span><span class="tok-function">withHelp</span> <span class="tok-string">"Build the project"</span>
+</span></code></pre><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure></div><figure class="home-terminal"><figcaption>Terminal</figcaption><pre><span class="t-prompt">$</span> my-app build --help
+Build the project
+
+<span class="t-heading">Usage:</span> my-app build [OPTIONS] &lt;PROJECT>
+
+<span class="t-heading">Arguments:</span>
+  <span class="t-label">&lt;PROJECT></span>  Project file to build
+
+<span class="t-heading">Options:</span>
+  <span class="t-label">-c, --config &lt;debug|release></span>  Build configuration [default: debug]
+  <span class="t-label">-v, --verbose</span>                 Show more output
+  <span class="t-label">-h, --help</span>                    Show help
+
+<span class="t-prompt">$</span> my-app biuld
+<span class="t-error">error:</span> unknown command 'biuld'
+  my-app biuld
+         <span class="t-pointer">^^^^^</span> <span class="t-hint">did you mean 'build'?</span>
+
+<span class="t-heading">Usage:</span> my-app [OPTIONS] &lt;COMMAND>
+Run 'my-app --help' for more information.
+
+<span class="t-prompt">$</span> my-app build -c <span class="t-muted">[Tab]</span>
+debug  release
+
+<span class="t-prompt">$</span> <span class="t-cursor"></span></pre></figure></section></div></div></main></div><footer class="nacara-footer"><div class="site-footer"><a class="site-footer__author" href="https://mangelmaxime.fr/"><img src="/EasyBuild.Cli/mangelmaxime.svg" alt="" width="28" height="28" />Maxime Mangel</a><span class="site-footer__divider"></span><span>Built with <a href="https://mangelmaxime.github.io/Nacara/">Nacara</a></span></div></footer><script src="/EasyBuild.Cli/assets/nacara-behaviours.f0491338.js" defer="defer"></script><script src="/EasyBuild.Cli/assets/tree-sitter/highlight.js" defer="defer"></script><script src="/EasyBuild.Cli/assets/live-example/live-example.js" defer="defer"></script><script src="/EasyBuild.Cli/assets/search.js" defer="defer"></script><script src="/EasyBuild.Cli/assets/fsharp-api.js" defer="defer"></script><script src="/EasyBuild.Cli/assets/nacara-menu.aaa7990c.js" defer="defer"></script></body></html>
