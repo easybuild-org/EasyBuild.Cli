@@ -1,5 +1,6 @@
 module EasyBuild.Commands.Test
 
+open System
 open System.IO
 open SimpleExec
 open BlackFox.CommandLine
@@ -57,7 +58,13 @@ let runNative () =
         |> CmdLine.toString
     )
 
-    Command.Run(Path.Combine(nativeOutput, "EasyBuild.Cli.Tests"))
+    let extension =
+        if OperatingSystem.IsWindows() then
+            ".exe"
+        else
+            ""
+
+    Command.Run(Path.Combine(nativeOutput, "EasyBuild.Cli.Tests" + extension))
 
 let runShells () =
     Command.Run(

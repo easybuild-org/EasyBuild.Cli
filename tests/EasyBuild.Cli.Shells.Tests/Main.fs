@@ -63,6 +63,8 @@ let private check run input (expected: string) =
 let private shellTests (name: string) run (commandSuggestion: string option) =
     testList (
         name,
+        // A shell can take several seconds to start on a CI runner.
+        Configurers.timeout 30000,
         [
             for case, input, result in cases do
                 let expected =
