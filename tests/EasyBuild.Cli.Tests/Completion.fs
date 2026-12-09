@@ -664,5 +664,46 @@ let tests =
                             ((Completion.script shell "my-app").Contains("__complete :" + shell))
                             isTrue
             )
+
+            test (
+                "the word after an option with an implicit value is not its value",
+                fun _ ->
+                    let preRelease =
+                        Cli.create "release"
+                        |> Cli.withGlobals (
+                            CliOption.create
+                                "--pre-release"
+                                (Value.choice
+                                    [
+                                        "alpha", "alpha"
+                                        "beta", "beta"
+                                    ])
+                            |> CliOption.withImplicitValue "beta"
+                            |> CliOption.optional
+                        )
+                        |> Cli.withCommands [ Command.create "build" (Args.succeed ()) ]
+
+                    assertThat
+                        (Completion.complete
+                            preRelease
+                            [
+                                "--pre-release"
+                                ""
+                            ]
+                         |> labels)
+                        (isEqualTo
+                            [
+                                "build"
+                                "completion"
+                            ])
+
+                    assertThat
+                        (Completion.complete preRelease [ "--pre-release=" ] |> labels)
+                        (isEqualTo
+                            [
+                                "--pre-release=alpha"
+                                "--pre-release=beta"
+                            ])
+            )
         ]
     )

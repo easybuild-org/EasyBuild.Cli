@@ -356,5 +356,69 @@ let tests =
                          |> texts "--jobs")
                         (isEqualTo [ "2" ])
             )
+
+            test (
+                "an option with an implicit value takes it when the value is missing",
+                fun _ ->
+                    let items =
+                        CliOption.create "--pre-release" Value.string
+                        |> CliOption.withShort 'p'
+                        |> CliOption.withImplicitValue "beta"
+                        |> CliOption.many
+                        |> _.Items
+
+                    let values arguments =
+                        tokenizeWith noEnvironment false items arguments |> texts "--pre-release"
+
+                    assertThat (values [ "--pre-release" ]) (isEqualTo [ "beta" ])
+                    assertThat (values [ "--pre-release=alpha" ]) (isEqualTo [ "alpha" ])
+                    assertThat (values [ "-p" ]) (isEqualTo [ "beta" ])
+                    assertThat (values [ "-palpha" ]) (isEqualTo [ "alpha" ])
+            )
+
+            test (
+                "an option with an implicit value leaves the next token to the arguments",
+                fun _ ->
+                    let items =
+                        args {
+                            let! _ =
+                                CliOption.create "--pre-release" Value.string
+                                |> CliOption.withShort 'p'
+                                |> CliOption.withImplicitValue "beta"
+                                |> CliOption.optional
+
+                            and! _ = Argument.create "<DIRECTORY>" Value.string |> Argument.many
+                            return ()
+                        }
+                        |> _.Items
+
+                    let result =
+                        tokenizeWith
+                            noEnvironment
+                            false
+                            items
+                            [
+                                "--pre-release"
+                                "alpha"
+                                "-p"
+                                "beta"
+                            ]
+
+                    assertThat
+                        (texts "--pre-release" result)
+                        (isEqualTo
+                            [
+                                "beta"
+                                "beta"
+                            ])
+
+                    assertThat
+                        (texts "<DIRECTORY>" result)
+                        (isEqualTo
+                            [
+                                "alpha"
+                                "beta"
+                            ])
+            )
         ]
     )

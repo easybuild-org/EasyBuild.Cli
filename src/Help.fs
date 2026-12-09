@@ -146,6 +146,8 @@ module Help =
                 match metadata.Placeholder, metadata.RestName with
                 | Some placeholder, Some _ -> $"{long} {placeholder}..."
                 | None, Some name -> $"{long} [{name}...]"
+                | Some placeholder, None when metadata.ImplicitValue.IsSome ->
+                    $"{long}[={placeholder}]"
                 | Some placeholder, None -> long + " " + placeholder
                 | None, None -> long
             Description = String.Join(" ", details)
@@ -204,6 +206,8 @@ module Help =
         [
             for metadata in alwaysPresent items do
                 match metadata.Required, metadata.Placeholder with
+                | true, Some placeholder when metadata.ImplicitValue.IsSome ->
+                    $"{metadata.Long}[={placeholder}]"
                 | true, Some placeholder -> metadata.Long + " " + placeholder
                 | true, None -> metadata.Long
                 | false, _ -> ()

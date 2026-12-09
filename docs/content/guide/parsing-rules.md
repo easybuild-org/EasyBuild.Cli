@@ -56,6 +56,8 @@ Short options can be grouped, and the last one can take a value:
 
 - The value of a long option can follow `=`: `--output=dist` is the same as `--output dist`.
 - An option always takes what comes next as its value: `--output --all` sets the output to `--all`.
+- An option with an [implicit value](options-and-arguments.md#implicit-value) takes a value only after
+  `=` or attached to its short name: `--pre-release=alpha`, `-palpha`.
 - A flag takes no value. If it uses `Flag.withNegation`, `--no-color` turns `--color` off.
 
 ## Repeated options

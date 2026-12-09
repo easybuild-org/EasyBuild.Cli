@@ -62,6 +62,7 @@ Add details to the definition of an option with these modifiers:
 | `CliOption.withShort 'p'{:fsharp}` | Accepts `-p` too |
 | `CliOption.withAlias "--listen"{:fsharp}` | Accepts another long name |
 | `CliOption.withHelp "Port to listen on"{:fsharp}` | Sets the description shown in the help |
+| `CliOption.withImplicitValue "beta"{:fsharp}` | Accepts the option without a value, which then gives `beta` |
 | `CliOption.withEnvironmentVariable "MY_APP_PORT"{:fsharp}` | Falls back to an [environment variable](#environment-and-configuration) |
 | `CliOption.withConfigurationKey "port"{:fsharp}` | Falls back to your [configuration](#environment-and-configuration) |
 
@@ -79,6 +80,41 @@ End the definition of an option with one of these functions:
 
 `CliOption.many` lets the user repeat the option. With `required`, `optional` and `defaultTo`, giving it
 twice is an error.
+
+### Implicit value
+
+`CliOption.withImplicitValue` lets the user write the option without a value:
+
+```fsharp live
+open EasyBuild.Cli
+
+let preRelease =
+    CliOption.create "--pre-release" (Value.string |> Value.withPlaceholder "<PREFIX>")
+    |> CliOption.withShort 'p'
+    |> CliOption.withHelp "Make a pre-release version"
+    |> CliOption.withImplicitValue "beta"
+    |> CliOption.optional
+
+Cli.create "release"
+|> Cli.withArgs preRelease
+|> Terminal.show
+    [
+        ""
+        "--pre-release"
+        "--pre-release=alpha"
+        "-palpha"
+        "--help"
+    ]
+```
+
+| The user types | Value |
+| --- | --- |
+| Nothing | `None` |
+| `--pre-release` or `-p` | `Some "beta"` |
+| `--pre-release=alpha` or `-palpha` | `Some "alpha"` |
+
+The option takes another value only after `=`, or attached to its short name. In
+`--pre-release alpha`, `alpha` is an argument.
 
 ## Flags
 

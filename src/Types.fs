@@ -77,6 +77,8 @@ type OptionMetadata =
         Help: string
         /// The name of the value in help. A flag has none.
         Placeholder: string option
+        /// The raw value when the option is written without one. See <c>CliOption.withImplicitValue</c>.
+        ImplicitValue: string option
         /// The accepted values.
         Choices: string list
         /// The kind of path that completion offers.
