@@ -2,7 +2,6 @@
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <IsAotCompatible>true</IsAotCompatible>
         <!-- The JIT fully optimizes the methods with tail calls, which makes the program start slower. -->
         <Tailcalls>false</Tailcalls>
         <Description>Describe, parse, document and run command line interfaces using function composition</Description>
@@ -38,6 +37,8 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="EasyBuild.Cli.Tests" />
+        <!-- What IsAotCompatible gives, without its Microsoft.NET.ILLink.Tasks reference, whose version follows the SDK and breaks the lock file. -->
+        <AssemblyMetadata Include="IsTrimmable" Value="True" />
     </ItemGroup>
 
     <ItemGroup>

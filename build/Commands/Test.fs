@@ -50,6 +50,9 @@ let runNative () =
         |> CmdLine.appendRaw "-p:PublishAot=true"
         // FSharp.Core sums up its own warnings in these two, which every F# program gets.
         |> CmdLine.appendRaw "-p:WarningsNotAsErrors=IL2104%3BIL3053"
+        // Native AOT adds packages and a runtime identifier, which the committed lock files do not have.
+        |> CmdLine.appendRaw "-p:NuGetLockFilePath=obj/packages.aot.lock.json"
+        |> CmdLine.appendRaw "-p:RestoreLockedMode=false"
         |> CmdLine.appendPrefix "--output" nativeOutput
         |> CmdLine.toString
     )

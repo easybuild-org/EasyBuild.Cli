@@ -40,11 +40,6 @@
         "resolved": "13.0.0",
         "contentHash": "zcCR1pupa1wI1VqBULRiQKeHKKZOuJhi/K+4V5oO+rHJZlaOD53ViFo1c3PavDoMAfSn/FAXGAWpPoF57rwhYg=="
       },
-      "EasyBuild.PackageReleaseNotes.Tasks": {
-        "type": "Transitive",
-        "resolved": "2.1.0",
-        "contentHash": "1hMVtdIKNfHZA2Zw7L33Y1ZL/3DTK4NSy5gDaNfy2Emp753QxZoqNAPGNxv9MViqfpM62HwEIFZkUW4dCToHVg=="
-      },
       "Fable.Core": {
         "type": "Transitive",
         "resolved": "5.6.1",
@@ -52,11 +47,6 @@
         "dependencies": {
           "FSharp.Core": "4.7.2"
         }
-      },
-      "Fable.Package.SDK": {
-        "type": "Transitive",
-        "resolved": "1.4.1",
-        "contentHash": "2RMH3nx0VQZ6pcdoXpxhURSq6tFEVqK/eusZaxhA49wuDFQ6xLPjvoIHeBYHGnwbyfGSzq71R0xXKB/D87qknw=="
       },
       "Scriptorium.Ink": {
         "type": "Transitive",
@@ -70,10 +60,8 @@
       "easybuild.cli": {
         "type": "Project",
         "dependencies": {
-          "EasyBuild.PackageReleaseNotes.Tasks": "[2.1.0, )",
           "FSharp.Core": "[10.0.101, )",
           "Fable.Core": "[5.6.1, )",
-          "Fable.Package.SDK": "[1.4.1, )",
           "Scriptorium.Ink": "[0.5.0, )"
         }
       }
