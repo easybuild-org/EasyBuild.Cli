@@ -505,8 +505,11 @@ module Value =
     /// Parses a 32-bit integer.
     let int: Value<int> =
         let parse (raw: string) =
-            // fable-disable-next-line FABLE0102
+#if FABLE_COMPILER
+            match Int32.TryParse raw with
+#else
             match Int32.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture) with
+#endif
             | true, number -> Ok number
             | false, _ -> Error $"'{raw}' is not an integer"
 
@@ -518,8 +521,11 @@ module Value =
     /// Parses a 64-bit integer.
     let int64: Value<int64> =
         let parse (raw: string) =
-            // fable-disable-next-line FABLE0102
+#if FABLE_COMPILER
+            match Int64.TryParse raw with
+#else
             match Int64.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture) with
+#endif
             | true, number -> Ok number
             | false, _ -> Error $"'{raw}' is not an integer"
 
@@ -576,8 +582,11 @@ module Value =
             hasDigits && exponentEnd = raw.Length
 
         let tryParse (raw: string) =
-            // fable-disable-next-line FABLE0102
+#if FABLE_COMPILER
+            Double.TryParse raw
+#else
             Double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture)
+#endif
 
         let parse (raw: string) =
             match isDecimalNumber raw, tryParse raw with
