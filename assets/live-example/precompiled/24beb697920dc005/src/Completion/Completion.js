@@ -1,13 +1,14 @@
 
 import { complete as complete_1 } from "./Candidates.js";
-import { tail, tryHead, tryFind, ofArray, singleton, append, map } from "fable-library-js/List.js";
-import { replace, split, format, concat, startsWith, indexOfAny, join, isNullOrEmpty } from "fable-library-js/String.js";
+import { tail, tryHead, tryFind, singleton, append, map } from "fable-library-js/List.js";
+import { replace, split, format, startsWith, indexOfAny, join, isNullOrEmpty } from "fable-library-js/String.js";
 import { CompletionDirectiveModule_name } from "./Types.js";
-import { shell as shell_3 } from "./Bash.js";
-import { shell as shell_4 } from "./Zsh.js";
-import { shell as shell_5 } from "./Fish.js";
-import { shell as shell_6 } from "./PowerShell.js";
-import { Exception, equals } from "fable-library-js/Util.js";
+import { driver as driver_2 } from "./Zsh.js";
+import { driver as driver_3 } from "./Fish.js";
+import { driver as driver_4 } from "./PowerShell.js";
+import { driver as driver_5 } from "./Bash.js";
+import { equals } from "fable-library-js/Util.js";
+import { ShellModule_all, ShellModule_name } from "../Definition.js";
 import { collect } from "fable-library-js/Seq.js";
 import { isLetter, isDigit } from "fable-library-js/Char.js";
 import { last } from "fable-library-js/Array.js";
@@ -37,18 +38,29 @@ export function render(result) {
     return join("\n", append(lines, singleton((result.PathPrefix === "") ? directive : ((directive + "\t") + result.PathPrefix))));
 }
 
-const shells = ofArray([["bash", shell_3], ["zsh", shell_4], ["fish", shell_5], ["pwsh", shell_6]]);
+function driver(shell) {
+    switch (shell.tag) {
+        case 1:
+            return driver_2;
+        case 2:
+            return driver_3;
+        case 3:
+            return driver_4;
+        default:
+            return driver_5;
+    }
+}
 
 /**
  * Gives the text to print for a completion request.
  */
 export function answer(cli, words) {
-    const shell = tryFind((tupledArg) => equals(tryHead(words), ":" + tupledArg[0]), shells);
-    if (shell == null) {
+    const shell_1 = tryFind((shell) => equals(tryHead(words), ":" + ShellModule_name(shell)), ShellModule_all);
+    if (shell_1 == null) {
         return render(complete(cli, words));
     }
     else {
-        return shell[1].Answer((words_1) => complete(cli, words_1), tail(words));
+        return driver(shell_1).Answer((words_1) => complete(cli, words_1), tail(words));
     }
 }
 
@@ -62,20 +74,13 @@ function isRelativePath(commandName) {
 }
 
 /**
- * Gives the completion script for <c>shell</c>: <c>bash</c>, <c>zsh</c>, <c>fish</c> or <c>pwsh</c>.
+ * Gives the completion script for <c>shell</c>.
  * 
  * The script calls <c>commandName</c> to get the candidates.
  * When it is a relative path, the script calls it only if the file contains <c>easybuild-cli: completion</c>.
  */
 export function script(shell, commandName) {
-    let shell_2;
-    const matchValue = tryFind((tupledArg) => (tupledArg[0] === shell), shells);
-    if (matchValue == null) {
-        throw new Exception(concat("Unsupported shell \'", shell, "\'") + " (Parameter \'shell\')");
-    }
-    else {
-        shell_2 = matchValue[1];
-    }
+    const driver_1 = driver(shell);
     const functionName = ("_" + (Array.from(collect((character) => {
         let copyOfStruct;
         if ((isDigit(character) ? true : isLetter(character)) ? true : (character === "_")) {
@@ -86,6 +91,6 @@ export function script(shell, commandName) {
         }
     }, commandName.split(""))).join(''))) + "_completion";
     const baseName = last(split(commandName, ["/", "\\"]));
-    return replace(replace(replace(replace(shell_2.Script, "__GUARD__", isRelativePath(commandName) ? shell_2.Guard : ""), "__FUNCTION__", functionName), "__BASENAME__", baseName), "__COMMAND__", commandName);
+    return replace(replace(replace(replace(driver_1.Script, "__GUARD__", isRelativePath(commandName) ? driver_1.Guard : ""), "__FUNCTION__", functionName), "__BASENAME__", baseName), "__COMMAND__", commandName);
 }
 

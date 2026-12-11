@@ -6,7 +6,7 @@ import { isLetterOrDigit } from "fable-library-js/Char.js";
 import { collect } from "fable-library-js/Seq.js";
 import { substring } from "fable-library-js/String.js";
 import { min, max } from "fable-library-js/Double.js";
-import { Shell, ShellModule_without, ShellModule_answer } from "./Shell.js";
+import { ShellDriver, ShellDriverModule_without, ShellDriverModule_answer } from "./Shell.js";
 
 class BashLine extends Record {
     constructor(Words, Last, LastIndex, Quote) {
@@ -218,13 +218,13 @@ function answer(complete, words) {
     const line_1 = patternInput[0];
     const typed = read(line_1);
     const kept = read(substring(line_1, typed.LastIndex, max(0, (line_1.length - typed.LastIndex) - patternInput[1].length)));
-    return ShellModule_answer(complete, append(skip(min(1, length(typed.Words)), typed.Words), singleton(typed.Last)), kept.Last, (directive, candidate) => {
-        const text = ShellModule_without(kept.Last, candidate.Label);
+    return ShellDriverModule_answer(complete, append(skip(min(1, length(typed.Words)), typed.Words), singleton(typed.Last)), kept.Last, (directive, candidate) => {
+        const text = ShellDriverModule_without(kept.Last, candidate.Label);
         return (directive.tag === 1) ? escape(kept.Quote, text) : text;
     });
 }
 
 const script = "__FUNCTION__() {\n__GUARD__    local IFS= directive path prefix kept line reply action=-f\n    COMPREPLY=()\n    {\n        read -r directive\n        read -r path\n        read -r prefix\n        read -r kept\n        while read -r line; do COMPREPLY+=(\"$line\"); done\n    } < <(__COMMAND__ __complete :bash \"${COMP_LINE:0:COMP_POINT}\" \"$2\" 2>/dev/null | command tr -d \'\\r\')\n    if [[ \"$directive\" == :[!n]* ]]; then\n        if [[ \"$directive\" == \":directories\" ]]; then action=-d; fi\n        while read -r line; do\n            reply=\"$prefix$line\"\n            reply=\"${reply#\"$kept\"}\"\n            # bash adds the / only when the reply is the path.\n            if [[ -d \"$line\" && \"$reply\" != \"$line\" ]]; then reply=\"$reply/\"; fi\n            COMPREPLY+=(\"$reply\")\n        done < <(compgen \"$action\" -- \"$path\")\n        # bash 3 has no compopt.\n        if ! compopt -o filenames 2>/dev/null; then\n            for line in \"${!COMPREPLY[@]}\"; do printf -v \"COMPREPLY[line]\" \'%q\' \"${COMPREPLY[line]}\"; done\n        fi\n    fi\n    if [[ ${#COMPREPLY[@]} -eq 1 && \"${COMPREPLY[0]}\" == *[/=:@,] ]]; then compopt -o nospace 2>/dev/null; fi\n    return 0\n}\ncomplete -F __FUNCTION__ __COMMAND__\n";
 
-export const shell = new Shell(script, "    command grep -qF \'easybuild-cli: completion\' __COMMAND__ 2>/dev/null || { compopt -o default 2>/dev/null; return 0; }\n", answer);
+export const driver = new ShellDriver(script, "    command grep -qF \'easybuild-cli: completion\' __COMMAND__ 2>/dev/null || { compopt -o default 2>/dev/null; return 0; }\n", answer);
 

@@ -3,8 +3,8 @@ import { Union, Record } from "fable-library-js/Types.js";
 import { char_type, list_type, union_type, record_type, bool_type, lambda_type, option_type, string_type } from "fable-library-js/Reflection.js";
 import { Args$1_$reflection } from "./Types.js";
 import { Node$1_$reflection } from "./Command.js";
+import { cons, map, ofArray } from "fable-library-js/List.js";
 import { join, concat } from "fable-library-js/String.js";
-import { ofArray, cons, map } from "fable-library-js/List.js";
 import { ArgsBuilderModule_args, ArgsBuilder__Source_FD6C9ED, ArgsBuilder__MergeSources_566CE60, ArgsBuilder__BindReturn_76FB0A5B } from "./Builder.js";
 import { CliOption_create, CliOption_withHelp, CliOption_optional, Argument_create, Argument_withHelp, Argument_required } from "./Options.js";
 import { Value_string, Value_withPlaceholder, Value_choice } from "./Value.js";
@@ -52,6 +52,46 @@ export function HelpDetail_$reflection() {
 }
 
 /**
+ * A shell that the library generates completion scripts for.
+ */
+export class Shell extends Union {
+    constructor(tag, fields) {
+        super();
+        this.tag = tag;
+        this.fields = fields;
+    }
+    cases() {
+        return ["Bash", "Zsh", "Fish", "PowerShell"];
+    }
+    static Bash = new Shell(0, []);
+    static Zsh = new Shell(1, []);
+    static Fish = new Shell(2, []);
+    static PowerShell = new Shell(3, []);
+}
+
+export function Shell_$reflection() {
+    return union_type("EasyBuild.Cli.Shell", [], Shell, () => [[], [], [], []]);
+}
+
+export const ShellModule_all = ofArray([Shell.Bash, Shell.Zsh, Shell.Fish, Shell.PowerShell]);
+
+/**
+ * Gives the command-line name of a shell (<c>bash</c>, <c>zsh</c>, <c>fish</c>, or <c>pwsh</c>).
+ */
+export function ShellModule_name(shell) {
+    switch (shell.tag) {
+        case 1:
+            return "zsh";
+        case 2:
+            return "fish";
+        case 3:
+            return "pwsh";
+        default:
+            return "bash";
+    }
+}
+
+/**
  * What the command line asks for.
  */
 export class CliResult$2 extends Union {
@@ -66,7 +106,7 @@ export class CliResult$2 extends Union {
 }
 
 export function CliResult$2_$reflection(gen0, gen1) {
-    return union_type("EasyBuild.Cli.CliResult`2", [gen0, gen1], CliResult$2, () => [[["globals", gen0], ["command", gen1]], [["path", list_type(string_type)], ["detail", HelpDetail_$reflection()]], [["version", string_type]], [["shell", string_type], ["commandName", string_type]], [["words", list_type(string_type)]]]);
+    return union_type("EasyBuild.Cli.CliResult`2", [gen0, gen1], CliResult$2, () => [[["globals", gen0], ["command", gen1]], [["path", list_type(string_type)], ["detail", HelpDetail_$reflection()]], [["version", string_type]], [["shell", Shell_$reflection()], ["commandName", string_type]], [["words", list_type(string_type)]]]);
 }
 
 /**
@@ -113,7 +153,5 @@ export function CliProblemModule_message(cliName, problem) {
     return (join(" ", cons(cliName, problem.Path)) + ": ") + text;
 }
 
-export const CompletionCommand_shells = ofArray(["bash", "zsh", "fish", "pwsh"]);
-
-export const CompletionCommand_args = ArgsBuilder__BindReturn_76FB0A5B(ArgsBuilderModule_args, ArgsBuilder__MergeSources_566CE60(ArgsBuilderModule_args, ArgsBuilder__Source_FD6C9ED(ArgsBuilderModule_args, Argument_required(Argument_withHelp("Shell to print the completion script for", Argument_create("<SHELL>", Value_choice(map((shell) => [shell, shell], CompletionCommand_shells)))))), ArgsBuilder__Source_FD6C9ED(ArgsBuilderModule_args, CliOption_optional(CliOption_withHelp("Register the completion under this command name", CliOption_create("--as", Value_withPlaceholder("<NAME>", Value_string)))))), (_arg) => [_arg[0], _arg[1]]);
+export const CompletionCommand_args = ArgsBuilder__BindReturn_76FB0A5B(ArgsBuilderModule_args, ArgsBuilder__MergeSources_566CE60(ArgsBuilderModule_args, ArgsBuilder__Source_FD6C9ED(ArgsBuilderModule_args, Argument_required(Argument_withHelp("Shell to print the completion script for", Argument_create("<SHELL>", Value_choice(map((shell) => [ShellModule_name(shell), shell], ShellModule_all)))))), ArgsBuilder__Source_FD6C9ED(ArgsBuilderModule_args, CliOption_optional(CliOption_withHelp("Register the completion under this command name", CliOption_create("--as", Value_withPlaceholder("<NAME>", Value_string)))))), (_arg) => [_arg[0], _arg[1]]);
 

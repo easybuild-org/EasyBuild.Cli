@@ -2,7 +2,7 @@
 import { Args_map2, Args_succeed } from "./Args.js";
 import { ofSeq, fold, collect as collect_1, exists as exists_1, contains, tryFind, choose, ofArrayWithTail, cons, reverse, filter, map, sortWith, singleton, ofArray, tail, head, isEmpty, append, empty } from "fable-library-js/List.js";
 import { Node$1 } from "./Command.js";
-import { CliProblemModule_message, CliProblemKind, CliProblem, CompletionCommand_args, CliResult$2, CompletionCommand_shells, HelpDetail, Cli$2 } from "./Definition.js";
+import { CliProblemModule_message, CliProblemKind, CliProblem, CompletionCommand_args, CliResult$2, ShellModule_all, HelpDetail, Cli$2 } from "./Definition.js";
 import { isShortHelp, tokenize, optionTakingValue, restOption, isOption as isOption_1 } from "./Tokenizer.js";
 import { ItemModule_rest, ItemModule_arguments, ItemModule_flatten, OptionMetadataModule_negation, OptionMetadataModule_names, OptionMetadataModule_hasShort, OptionMetadataModule_hasName, CliErrorKind, CliErrorModule_create, ItemModule_options } from "./Types.js";
 import { Resolve_helpTopic, Resolve_resolve, Resolve_tokens } from "./Resolve.js";
@@ -116,7 +116,7 @@ function position(error) {
     }
 }
 
-export const shells = CompletionCommand_shells;
+export const shells = ShellModule_all;
 
 /**
  * Parses a command line.

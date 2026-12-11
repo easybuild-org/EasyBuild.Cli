@@ -163,6 +163,9 @@
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/report/</loc>
   </url>
   <url>
+    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/shell/</loc>
+  </url>
+  <url>
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/source/</loc>
   </url>
   <url>
