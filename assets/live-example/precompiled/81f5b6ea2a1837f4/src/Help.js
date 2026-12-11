@@ -6,8 +6,8 @@ import { filter, max as max_1, reverse, fold, tryLast, ofArrayWithTail, cons, of
 import { Description_firstParagraph, Description_normalize } from "./Types.js";
 import { trimStart, split, concat, isNullOrEmpty, join } from "fable-library-js/String.js";
 import { Item, ItemModule_options, OptionMetadata, ItemModule_arguments, ItemModule_rest, ArgumentMetadata, OptionMetadataModule_names, OptionMetadataModule_withoutDashes } from "./Advanced.js";
-import { collect as collect_1, empty as empty_1, singleton as singleton_1, append, delay, toList } from "fable-library-js/Seq.js";
 import { curry2, comparePrimitives, Exception, equals } from "fable-library-js/Util.js";
+import { collect as collect_1, empty as empty_1, singleton as singleton_1, append, delay, toList } from "fable-library-js/Seq.js";
 import { CompletionCommand_args, HelpDetail } from "./Definition.js";
 import { Resolve_defaultLeaf, Resolve_commandPath, Resolve_tokens, Resolve_resolve } from "./Resolve.js";
 import { max, min } from "fable-library-js/Double.js";
@@ -131,9 +131,10 @@ function Help_optionLine(detail, metadata) {
             return name;
         }
     }, OptionMetadataModule_names(metadata)));
+    const showChoices = !isEmpty(metadata.Choices) && !equals(metadata.Placeholder, ("<" + join("|", metadata.Choices)) + ">");
     const details = toList(delay(() => {
         const help = Help_describe(detail, metadata.Help);
-        return append(!isNullOrEmpty(help) ? singleton_1(help) : empty_1(), delay(() => append(metadata.Required ? singleton_1("[required]") : empty_1(), delay(() => {
+        return append(!isNullOrEmpty(help) ? singleton_1(help) : empty_1(), delay(() => append(metadata.Required ? singleton_1("[required]") : empty_1(), delay(() => append(showChoices ? singleton_1(("[possible values: " + join(", ", metadata.Choices)) + "]") : empty_1(), delay(() => {
             let matchValue;
             return append((matchValue = metadata.ValueNote, (matchValue == null) ? (empty_1()) : singleton_1(concat("[", matchValue, "]"))), delay(() => {
                 let matchValue_1, text_2;
@@ -147,7 +148,7 @@ function Help_optionLine(detail, metadata) {
                     }
                 })) : empty_1();
             }));
-        }))));
+        }))))));
     }));
     return new Help_OptionLine(metadata.Short, (matchValue_3 = metadata.Placeholder, (matchValue_4 = metadata.RestName, (matchValue_3 == null) ? ((matchValue_4 == null) ? long : ((name_2 = matchValue_4, concat(long, " [", name_2, "...]")))) : ((matchValue_4 == null) ? ((metadata.ImplicitValue != null) ? ((placeholder_2 = matchValue_3, concat(long, "[=", placeholder_2, "]"))) : ((placeholder_3 = matchValue_3, (long + " ") + placeholder_3))) : ((placeholder_1 = matchValue_3, concat(long, " ", placeholder_1, "...")))))), join(" ", details));
 }

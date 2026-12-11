@@ -2,10 +2,12 @@
 import { FSharpRef, toString, Record, Union } from "fable-library-js/Types.js";
 import { list_type, option_type, lambda_type, record_type, string_type, union_type } from "fable-library-js/Reflection.js";
 import { Result_Bind, Result_Map, FSharpResult$2 } from "fable-library-js/Result.js";
-import { singleton, choose, append, ofArray, cons, fold, reverse, isEmpty, filter, tryFind, map, empty } from "fable-library-js/List.js";
+import { singleton, choose, append, ofArray, cons, fold, reverse, head as head_2, tail, filter, tryFind, length as length_2, isEmpty, map, empty } from "fable-library-js/List.js";
 import { split as split_1, substring, startsWith, concat, join } from "fable-library-js/String.js";
+import { isInfinity, tryParse as tryParse_4, max, min } from "fable-library-js/Double.js";
+import { defaultOf, int32ToString, compare, equals, disposeSafe, getEnumerator } from "fable-library-js/Util.js";
+import { distance } from "./Suggest.js";
 import { EqualityComparer$1__Equals_5BDDA0, EqualityComparer$1_get_Default } from "fable-library-js/System.Collections.Generic.js";
-import { defaultOf, int32ToString, compare } from "fable-library-js/Util.js";
 import { op_Subtraction, compare as compare_1, op_Multiply, op_Addition, toFloat64, op_Division, toInt64_unchecked } from "fable-library-js/BigInt.js";
 import { fromMilliseconds, milliseconds, seconds, minutes, hours, days } from "fable-library-js/TimeSpan.js";
 import { isLetter, isDigit } from "fable-library-js/Char.js";
@@ -13,7 +15,6 @@ import { tryParse as tryParse_1 } from "fable-library-js/Long.js";
 import { Uri } from "fable-library-js/Uri.js";
 import { tryParse as tryParse_2 } from "fable-library-js/Guid.js";
 import { tryParse as tryParse_3 } from "fable-library-js/Int32.js";
-import { isInfinity, tryParse as tryParse_4 } from "fable-library-js/Double.js";
 
 /**
  * The kind of path that shell completion offers for a value.
@@ -155,28 +156,82 @@ export function Value_format(value, item) {
 /**
  * Accepts one key of a list and gives the value of that key.
  * 
- * Option help shows the keys in the placeholder. Argument help shows them as possible values. Completion offers them.
+ * Option help shows up to four keys in the placeholder, and shows more keys as possible values. Argument help shows them as possible values. Completion offers them.
  */
 export function Value_choice(items) {
     const keys = map((tuple) => tuple[0], items);
     const keyList = join(", ", keys);
-    const comparer = EqualityComparer$1_get_Default();
-    const bind$0040 = Value_create(("<" + join("|", keys)) + ">", (raw) => {
-        const matchValue = tryFind((tupledArg) => (tupledArg[0] === raw), items);
-        if (matchValue == null) {
-            return new FSharpResult$2(/* Error */ 1, [concat("\'", raw, "\' is not one of: ", keyList)]);
+    const closestUnique = (pairs, input) => {
+        let best = undefined;
+        let bestDistance = min(2, max(1, ~~(input.length / 2))) + 1;
+        let ambiguous = false;
+        const enumerator = getEnumerator(pairs);
+        try {
+            while (enumerator["System.Collections.IEnumerator.MoveNext"]()) {
+                const forLoopVar = enumerator["System.Collections.Generic.IEnumerator`1.get_Current"]();
+                const original = forLoopVar[1];
+                const comparable = forLoopVar[0];
+                if (Math.abs(comparable.length - input.length) <= bestDistance) {
+                    const candidateDistance = distance(input, comparable) | 0;
+                    if (candidateDistance < bestDistance) {
+                        best = original;
+                        bestDistance = (candidateDistance | 0);
+                        ambiguous = false;
+                    }
+                    else if (((candidateDistance === bestDistance) && (best != null)) && !equals(best, original)) {
+                        ambiguous = true;
+                    }
+                }
+            }
+        }
+        finally {
+            disposeSafe(enumerator);
+        }
+        if (ambiguous) {
+            return undefined;
         }
         else {
-            return new FSharpResult$2(/* Ok */ 0, [matchValue[1]]);
+            return best;
+        }
+    };
+    const comparer = EqualityComparer$1_get_Default();
+    const bind$0040 = Value_create((isEmpty(keys) ? true : (length_2(keys) > 4)) ? "<VALUE>" : (("<" + join("|", keys)) + ">"), (raw_1) => {
+        const matchValue_1 = tryFind((tupledArg) => (tupledArg[0] === raw_1), items);
+        if (matchValue_1 == null) {
+            let matchValue_2;
+            const raw = raw_1;
+            if (raw === "") {
+                matchValue_2 = undefined;
+            }
+            else {
+                const lower = raw.toLowerCase();
+                const matchValue = filter((key) => (key.toLowerCase() === lower), keys);
+                if (isEmpty(matchValue)) {
+                    const option_1 = closestUnique(map((key_2) => [key_2, key_2], keys), raw);
+                    matchValue_2 = ((option_1 != null) ? option_1 : closestUnique(map((key_3) => [key_3.toLowerCase(), key_3], keys), lower));
+                }
+                else {
+                    matchValue_2 = (isEmpty(tail(matchValue)) ? head_2(matchValue) : undefined);
+                }
+            }
+            if (matchValue_2 == null) {
+                return new FSharpResult$2(/* Error */ 1, [concat("\'", raw_1, "\' is not one of: ", keyList)]);
+            }
+            else {
+                return new FSharpResult$2(/* Error */ 1, [`'${raw_1}' is not one of: ${keyList}; did you mean '${matchValue_2}'?`]);
+            }
+        }
+        else {
+            return new FSharpResult$2(/* Ok */ 0, [matchValue_1[1]]);
         }
     });
     return new Value$1(bind$0040.Placeholder, bind$0040.Parse, (item_1) => {
-        const matchValue_1 = tryFind((tupledArg_1) => EqualityComparer$1__Equals_5BDDA0(comparer, tupledArg_1[1], item_1), items);
-        if (matchValue_1 == null) {
+        const matchValue_3 = tryFind((tupledArg_1) => EqualityComparer$1__Equals_5BDDA0(comparer, tupledArg_1[1], item_1), items);
+        if (matchValue_3 == null) {
             return toString(item_1);
         }
         else {
-            return matchValue_1[0];
+            return matchValue_3[0];
         }
     }, keys, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Note, bind$0040.Mistakes);
 }
@@ -200,11 +255,28 @@ function Value_candidatesOf(value, typed) {
     return filter((candidate) => startsWith(candidate, typed, 4), (matchValue_1 = value.Complete, isEmpty(value.Choices) ? ((matchValue_1 == null) ? empty() : matchValue_1(typed)) : value.Choices));
 }
 
+function Value_noteWithChoices(value) {
+    const hiddenChoices = (isEmpty(value.Choices) ? true : (value.Placeholder === (("<" + join("|", value.Choices)) + ">"))) ? undefined : ("possible values: " + join(", ", value.Choices));
+    const matchValue = value.Note;
+    if (matchValue == null) {
+        return hiddenChoices;
+    }
+    else if (hiddenChoices == null) {
+        const note_1 = matchValue;
+        return note_1;
+    }
+    else {
+        const choices = hiddenChoices;
+        const note = matchValue;
+        return (note + ", ") + choices;
+    }
+}
+
 /**
  * Splits one token at <c>separator</c> and parses each part with <c>item</c>.
  * 
  * An empty token gives an empty list. Completion completes the part after the last separator.
- * Help shows the note of <c>item</c> as <c>each: note</c>.
+ * Help shows the note of <c>item</c> as <c>each: note</c>, with the possible values that its placeholder leaves out.
  */
 export function Value_list(separator, item) {
     let option_1;
@@ -241,7 +313,7 @@ export function Value_list(separator, item) {
         const patternInput = split(typed_1);
         const last = patternInput[1];
         return map((candidate_1) => (patternInput[0] + candidate_1), filter((candidate) => startsWith(candidate, last, 4), (matchValue_1 = item.Complete, (matchValue_1 == null) ? item.Choices : append(item.Choices, matchValue_1(last)))));
-    }), (option_1 = item.Note, (option_1 != null) ? ("each: " + option_1) : undefined), item.Mistakes);
+    }), (option_1 = Value_noteWithChoices(item), (option_1 != null) ? ("each: " + option_1) : undefined), item.Mistakes);
 }
 
 /**
@@ -249,7 +321,7 @@ export function Value_list(separator, item) {
  * 
  * The placeholder joins the placeholders of the two parts, for example <c><KEY>=<INTEGER></c>.
  * A key of <c>Value.string</c> shows <c><KEY></c>.
- * Completion completes the key, then the value after the separator. Help shows the notes of the two parts.
+ * Completion completes the key, then the value after the separator. Help shows the notes of the two parts, with the possible values that their placeholders leave out.
  */
 export function Value_keyValue(separator, key, value) {
     let option_1, option_3;
@@ -273,7 +345,7 @@ export function Value_keyValue(separator, key, value) {
             return part.Complete != null;
         }
     };
-    const note_2 = choose((x) => x, ofArray([(option_1 = key.Note, (option_1 != null) ? concat(keyPlaceholder, ": ", option_1) : undefined), (option_3 = value.Note, (option_3 != null) ? concat(value.Placeholder, ": ", option_3) : undefined)]));
+    const note_2 = choose((x) => x, ofArray([(option_1 = Value_noteWithChoices(key), (option_1 != null) ? concat(keyPlaceholder, ": ", option_1) : undefined), (option_3 = Value_noteWithChoices(value), (option_3 != null) ? concat(value.Placeholder, ": ", option_3) : undefined)]));
     const bind$0040 = Value_create((keyPlaceholder + separatorText) + value.Placeholder, (raw) => {
         const matchValue = raw.indexOf(separator) | 0;
         if (matchValue > 0) {
