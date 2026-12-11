@@ -16,19 +16,22 @@ Global options:
 === Help > an option group with a heading gets its own section ===
 Usage: server [OPTIONS]
 
-Network:
-  --host <VALUE>  Host to bind [default: localhost]
-
 Options:
       --port <INTEGER>  Port to listen on [default: 8080]
       --log             Write a log
   -h, --help            Show help
+
+Network:
+  --host <VALUE>  Host to bind [default: localhost]
 === end-snapshot ===
 
 === Help > exclusive and all-or-none groups get their own section ===
 Publish the application
 
 Usage: my-app publish [OPTIONS]
+
+Options:
+  -h, --help  Show help
 
 Options (one of):
   --runtime <VALUE>  Target runtime
@@ -37,9 +40,6 @@ Options (one of):
 Options (all or none):
   --key <FILE>        Signing key
   --password <VALUE>  Key password
-
-Options:
-  -h, --help  Show help
 
 Global options:
   -v, --verbose  More output

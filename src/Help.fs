@@ -361,8 +361,8 @@ module Help =
         let usagePrefix = String.Join(" ", cli.Name :: Resolve.commandPath resolution)
 
         let globalSection =
-            groupSections detail "Global options" cli.Globals.Items
-            @ optionSection detail "Global options" (directOptions cli.Globals.Items)
+            optionSection detail "Global options" (directOptions cli.Globals.Items)
+            @ groupSections detail "Global options" cli.Globals.Items
 
         let usageWith (items: Item list) (others: string list) =
             String.Join(
@@ -388,8 +388,8 @@ module Help =
                 Usage = usageWith items []
                 Sections =
                     argumentSection detail items
-                    @ groupSections detail "Options" items
                     @ ownOptions items builtIns
+                    @ groupSections detail "Options" items
                     @ globalSection
                 Examples =
                     match detail with
@@ -425,13 +425,13 @@ module Help =
                 Sections =
                     section "Commands" commandEntries
                     @ argumentSection detail defaultItems
-                    @ groupSections detail "Options" defaultItems
                     @ ownOptions
                         defaultItems
                         (if isRoot then
                              rootBuiltIns
                          else
                              [ helpLine ])
+                    @ groupSections detail "Options" defaultItems
                     @ globalSection
                 Examples =
                     match detail with

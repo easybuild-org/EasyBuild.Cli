@@ -85,6 +85,9 @@ also create a section, and add a note to its title:
 | `(at most one of)` | `Args.optional{:fsharp}` around `Args.oneOf{:fsharp}` |
 | `(all or none)` | `Args.optional{:fsharp}` |
 
+These sections come after the `Options` section, in the order of the definition. The sections of
+global options come after the `Global options` section.
+
 ## Custom help
 
 `Help.page` returns the help of a command as a record. Use `Help.renderWith` to turn it into text, with a
