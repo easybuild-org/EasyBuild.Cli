@@ -1,6 +1,7 @@
 namespace EasyBuild.Cli
 
 open System
+open Scriptorium
 
 /// The functions that decorate parts of help and error output, for example with colors.
 type TextStyle =
@@ -32,6 +33,17 @@ module TextStyle =
             Warning = id
             Pointer = id
             Hint = id
+        }
+
+    /// Writes headings, labels, errors, warnings and hints with ANSI colors.
+    let colored: TextStyle =
+        {
+            Heading = Ink.underline >> Ink.bold
+            Label = Ink.bold
+            Error = Ink.red >> Ink.bold
+            Warning = Ink.yellow >> Ink.bold
+            Pointer = Ink.red
+            Hint = Ink.green
         }
 
 /// One line of a help section.
