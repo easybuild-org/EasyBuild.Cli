@@ -11,7 +11,7 @@ layout: splash
 
 <p class="home-lede">Describe your command line in F# and get the parser, the help, the error messages and the shell completion.</p>
 
-<p class="home-platforms">Runs on .NET, and on Node.js through Fable.</p>
+<p class="home-platforms">Runs on .NET, Native AOT included, and on Node.js through Fable.</p>
 
 <p class="home-actions">
 <a class="home-button home-button--primary" href="/EasyBuild.Cli/guide/getting-started/">Get started</a>

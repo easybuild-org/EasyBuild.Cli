@@ -138,6 +138,12 @@ let main argv =
 
 The handler is the same as for `Cli.runTask`.
 
+:::info
+`Cli.runWith` leaves Ctrl+C and Node.js exit-code handling to you: pass your own
+`CancellationToken` in `CliRuntime`, and on [Node.js](javascript.md), set `process.exitCode` from
+the returned task.
+:::
+
 ## Only parsing
 
 If you only need to parse a command line, call `Cli.parse`. It also works in a browser.
@@ -168,3 +174,16 @@ let parse arguments =
 parse [ "Ada" ]
 parse []
 ```
+
+## Native AOT
+
+EasyBuild.Cli uses no reflection and is trimming-safe, so you can publish your CLI as a Native AOT
+binary:
+
+```bash frame=terminal
+dotnet publish -p:PublishAot=true --use-current-runtime
+```
+
+If your project enables `TreatWarningsAsErrors`, add `-p:WarningsNotAsErrors="IL2104;IL3053"` (or
+`IL2104%3BIL3053` when passing MSBuild properties unquoted): `FSharp.Core` emits those two summary
+warnings on every F# Native AOT build.

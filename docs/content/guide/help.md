@@ -66,8 +66,8 @@ The help adds these notes to the descriptions:
 | Note | Comes from |
 | --- | --- |
 | `[required]` | `CliOption.required{:fsharp}` |
-| `[default: 8080]` | `CliOption.defaultTo{:fsharp}` |
-| `[env: MY_APP_PORT]` | `CliOption.withEnvironmentVariable{:fsharp}` |
+| `[default: 8080]` | `CliOption.defaultTo{:fsharp}`, `Flag.defaultTo{:fsharp}` |
+| `[env: MY_APP_PORT]` | `CliOption.withEnvironmentVariable{:fsharp}`, `Flag.withEnvironmentVariable{:fsharp}` |
 | `[between 1 and 64]` | `Value.between{:fsharp}` |
 | `[1 to 65535]` | `Value.withNote{:fsharp}` |
 | `[possible values: debug, release]` | `Value.choice{:fsharp}` on an argument, or on an option whose placeholder does not list the values |

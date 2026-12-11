@@ -65,6 +65,7 @@ let theme =
                     Menu.page "guide/parsing-rules.md"
                     Menu.page "guide/verification.md"
                 ]
+            Menu.section "Recipes" [ Menu.page "guide/recipes.md" ]
         ]
     |> Theme.editUrl "https://github.com/easybuild-org/EasyBuild.Cli/edit/main/docs"
     |> Theme.footer (
