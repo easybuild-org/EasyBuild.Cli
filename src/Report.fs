@@ -1,6 +1,7 @@
 namespace EasyBuild.Cli
 
 open System
+open EasyBuild.Cli.Advanced
 
 /// The position of a wrong token in the command line that an error report shows.
 type ErrorLocation =

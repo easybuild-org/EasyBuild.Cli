@@ -1,6 +1,7 @@
 module EasyBuild.Cli.Tests.Tokenizer
 
 open EasyBuild.Cli
+open EasyBuild.Cli.Advanced
 open Scriptorium.Nib.Assertion
 open type Scriptorium.Quill.Test
 

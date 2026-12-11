@@ -161,7 +161,7 @@ module Command =
     /// </summary>
     /// <param name="text">The text that the user typed.</param>
     /// <param name="command">The command.</param>
-    let matches (text: string) (command: Command<'T>) : bool =
+    let internal matches (text: string) (command: Command<'T>) : bool =
         command.Name = text
         || command.Aliases |> List.exists (fun alias -> alias = text)
 

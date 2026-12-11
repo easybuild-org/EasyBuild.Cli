@@ -1,5 +1,19 @@
 namespace EasyBuild.Cli
 
+open EasyBuild.Cli.Advanced
+
+/// The definition of a set of options and arguments that gives a value of type <c>'T</c>.
+///
+/// Help, completion and verification read the items without parsing.
+[<NoComparison; NoEquality>]
+type Args<'T> =
+    {
+        /// The options and arguments, as a tree.
+        Items: Item list
+        /// Converts the raw values to the result, or gives all the errors.
+        Run: ParsedValues -> Result<'T, CliError list>
+    }
+
 module internal Parsing =
 
     let tokensOf (key: string) (values: ParsedValues) : Token list =
