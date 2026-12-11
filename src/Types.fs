@@ -101,6 +101,7 @@ type OptionMetadata =
         ConfigurationKey: string option
         /// The default value, as help shows it.
         DefaultText: string option
+        DefaultState: bool option
         /// The note of the value. See <c>Value.withNote</c>.
         ValueNote: string option
         /// The mistakes in the definition of the value. See <c>Value.between</c>.

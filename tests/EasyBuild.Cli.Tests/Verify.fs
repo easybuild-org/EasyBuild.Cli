@@ -384,6 +384,22 @@ let tests =
             )
 
             test (
+                "an option whose default value is on passes verify",
+                fun _ ->
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "build"
+                                    (CliOption.create "--mode" Value.string
+                                     |> CliOption.defaultTo "on"
+                                     |> Args.map ignore)
+                            ]
+
+                    assertThat (Cli.verify cli) (isEqualTo [])
+            )
+
+            test (
                 "a flag defaulting to true with an environment variable or a configuration key passes verify",
                 fun _ ->
                     let cli =

@@ -57,6 +57,7 @@ module internal DefaultMetadata =
             EnvironmentVariable = None
             ConfigurationKey = None
             DefaultText = None
+            DefaultState = None
             ValueNote = None
             ValueMistakes = []
         }
@@ -457,6 +458,7 @@ module Flag =
                     Item.Option
                         { definition.Metadata with
                             DefaultText = Some defaultText
+                            DefaultState = Some defaultState
                         }
                 ]
             Run = state long defaultState
