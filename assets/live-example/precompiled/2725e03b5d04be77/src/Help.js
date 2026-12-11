@@ -1,6 +1,7 @@
 
 import { Record } from "fable-library-js/Types.js";
 import { option_type, char_type, list_type, record_type, lambda_type, string_type } from "fable-library-js/Reflection.js";
+import { green, yellow, red, underline, bold } from "../fable_modules/Scriptorium.Ink.0.5.0/Ink.fs.js";
 import { filter, max as max_1, reverse, fold, tryLast, ofArrayWithTail, cons, ofArray, tail, head, append as append_1, choose, collect, exists, map, singleton, empty, isEmpty } from "fable-library-js/List.js";
 import { Item, ItemModule_options, OptionMetadata, ItemModule_arguments, ItemModule_rest, ArgumentMetadata, OptionMetadataModule_names, OptionMetadataModule_withoutDashes, Description_firstParagraph, Description_normalize } from "./Types.js";
 import { trimStart, split, concat, isNullOrEmpty, join } from "fable-library-js/String.js";
@@ -30,6 +31,8 @@ export function TextStyle_$reflection() {
 }
 
 export const TextStyleModule_plain = new TextStyle((x) => x, (x_1) => x_1, (x_2) => x_2, (x_3) => x_3, (x_4) => x_4, (x_5) => x_5);
+
+export const TextStyleModule_colored = new TextStyle((arg) => bold(underline(arg)), bold, (arg_1) => bold(red(arg_1)), (arg_2) => bold(yellow(arg_2)), red, green);
 
 /**
  * One line of a help section.

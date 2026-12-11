@@ -1,8 +1,7 @@
 
 import { FSharpRef, Record } from "fable-library-js/Types.js";
 import { class_type, bool_type, unit_type, lambda_type, option_type, string_type, record_type, int32_type } from "fable-library-js/Reflection.js";
-import { TextStyleModule_plain, TextStyle, TextStyle_$reflection } from "./Help.js";
-import { green, yellow, red, underline, bold } from "../fable_modules/Scriptorium.Ink.0.5.0/Ink.fs.js";
+import { TextStyleModule_plain, TextStyleModule_colored, TextStyle_$reflection } from "./Help.js";
 import { ofNullable } from "fable-library-js/Option.js";
 import { getEnvironmentVariable } from "fable-library-js/Environment.js";
 import { equals } from "fable-library-js/Util.js";
@@ -51,8 +50,6 @@ export class CliRuntime extends Record {
 export function CliRuntime_$reflection() {
     return record_type("EasyBuild.Cli.CliRuntime", [], CliRuntime, () => [["Environment", lambda_type(string_type, option_type(string_type))], ["Out", lambda_type(string_type, unit_type)], ["Error", lambda_type(string_type, unit_type)], ["OutStyle", TextStyle_$reflection()], ["ErrorStyle", TextStyle_$reflection()], ["Width", option_type(int32_type)], ["Verify", bool_type], ["ExitCodes", ExitCodes_$reflection()], ["CancellationToken", class_type("System.Threading.CancellationToken")]]);
 }
-
-export const CliRuntimeModule_colored = new TextStyle((arg) => bold(underline(arg)), bold, (arg_1) => bold(red(arg_1)), (arg_2) => bold(yellow(arg_2)), red, green);
 
 function CliRuntimeModule_environment(name) {
     return ofNullable(getEnvironmentVariable(name));
@@ -148,6 +145,6 @@ export function CliRuntimeModule_system() {
         console.log(text);
     }, (text_1) => {
         console.error(text_1);
-    }, CliRuntimeModule_colorsEnabled(CliRuntimeModule_isOutputRedirected()) ? CliRuntimeModule_colored : TextStyleModule_plain, CliRuntimeModule_colorsEnabled(CliRuntimeModule_isErrorRedirected()) ? CliRuntimeModule_colored : TextStyleModule_plain, CliRuntimeModule_width(), CliRuntimeModule_isDebugBuild() ? true : ((matchValue = CliRuntimeModule_environment("EASYBUILD_CLI_VERIFY"), (matchValue == null) ? false : ((value = matchValue, (value === "1") ? true : (value.toLowerCase() === "true"))))), ExitCodesModule_standard, createCancellationToken());
+    }, CliRuntimeModule_colorsEnabled(CliRuntimeModule_isOutputRedirected()) ? TextStyleModule_colored : TextStyleModule_plain, CliRuntimeModule_colorsEnabled(CliRuntimeModule_isErrorRedirected()) ? TextStyleModule_colored : TextStyleModule_plain, CliRuntimeModule_width(), CliRuntimeModule_isDebugBuild() ? true : ((matchValue = CliRuntimeModule_environment("EASYBUILD_CLI_VERIFY"), (matchValue == null) ? false : ((value = matchValue, (value === "1") ? true : (value.toLowerCase() === "true"))))), ExitCodesModule_standard, createCancellationToken());
 }
 
