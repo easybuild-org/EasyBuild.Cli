@@ -439,6 +439,50 @@ let tests =
             )
 
             test (
+                "list and keyValue show the possible values that a long choice leaves out of its placeholder",
+                fun _ ->
+                    let level =
+                        Value.choice
+                            [
+                                "trace", 0
+                                "debug", 1
+                                "info", 2
+                                "warn", 3
+                                "error", 4
+                            ]
+
+                    let levels = Value.list ',' level
+
+                    assertThat levels.Placeholder (isEqualTo "<VALUE>,...")
+
+                    assertThat
+                        levels.Note
+                        (isEqualTo (Some "each: possible values: trace, debug, info, warn, error"))
+
+                    let pair = Value.keyValue '=' Value.string level
+
+                    assertThat pair.Placeholder (isEqualTo "<KEY>=<VALUE>")
+
+                    assertThat
+                        pair.Note
+                        (isEqualTo (
+                            Some "<VALUE>: possible values: trace, debug, info, warn, error"
+                        ))
+
+                    let short =
+                        Value.list
+                            ','
+                            (Value.choice
+                                [
+                                    "fast", 0
+                                    "safe", 1
+                                ])
+
+                    assertThat short.Placeholder (isEqualTo "<fast|safe>,...")
+                    assertThat short.Note (isEqualTo None)
+            )
+
+            test (
                 "keyValue parses the key and the value with their own values",
                 fun _ ->
                     let weight = Value.keyValue ':' Value.string Value.int

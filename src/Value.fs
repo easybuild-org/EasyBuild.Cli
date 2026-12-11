@@ -275,11 +275,26 @@ module Value =
         | [], None -> []
         |> List.filter (fun candidate -> candidate.StartsWith(typed, StringComparison.Ordinal))
 
+    let private noteWithChoices (value: Value<'T>) : string option =
+        let hiddenChoices =
+            if
+                value.Choices.IsEmpty
+                || value.Placeholder = "<" + String.Join("|", value.Choices) + ">"
+            then
+                None
+            else
+                Some("possible values: " + String.Join(", ", value.Choices))
+
+        match value.Note, hiddenChoices with
+        | Some note, Some choices -> Some(note + ", " + choices)
+        | Some note, None -> Some note
+        | None, choices -> choices
+
     /// <summary>
     /// Splits one token at <c>separator</c> and parses each part with <c>item</c>.
     ///
     /// An empty token gives an empty list. Completion completes the part after the last separator.
-    /// Help shows the note of <c>item</c> as <c>each: note</c>.
+    /// Help shows the note of <c>item</c> as <c>each: note</c>, with the possible values that its placeholder leaves out.
     /// </summary>
     /// <param name="separator">The character between the parts.</param>
     /// <param name="item">The value of each part.</param>
@@ -335,7 +350,7 @@ module Value =
                     None
                 else
                     Some complete
-            Note = item.Note |> Option.map (fun note -> "each: " + note)
+            Note = noteWithChoices item |> Option.map (fun note -> "each: " + note)
             Mistakes = item.Mistakes
         }
 
@@ -344,7 +359,7 @@ module Value =
     ///
     /// The placeholder joins the placeholders of the two parts, for example <c>&lt;KEY&gt;=&lt;INTEGER&gt;</c>.
     /// A key of <c>Value.string</c> shows <c>&lt;KEY&gt;</c>.
-    /// Completion completes the key, then the value after the separator. Help shows the notes of the two parts.
+    /// Completion completes the key, then the value after the separator. Help shows the notes of the two parts, with the possible values that their placeholders leave out.
     /// </summary>
     /// <param name="separator">The character between the key and the value.</param>
     /// <param name="key">The value of the key.</param>
@@ -383,8 +398,8 @@ module Value =
 
         let note =
             [
-                key.Note |> Option.map (fun note -> $"{keyPlaceholder}: {note}")
-                value.Note |> Option.map (fun note -> $"{value.Placeholder}: {note}")
+                noteWithChoices key |> Option.map (fun note -> $"{keyPlaceholder}: {note}")
+                noteWithChoices value |> Option.map (fun note -> $"{value.Placeholder}: {note}")
             ]
             |> List.choose id
 
