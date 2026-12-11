@@ -320,5 +320,103 @@ let tests =
                                 "my-app build: <COUNT>: the minimum 5 is larger than the maximum 2"
                             ])
             )
+
+            test (
+                "a flag defaulting to true without negation is reported",
+                fun _ ->
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "build"
+                                    (Flag.create "--color" |> Flag.defaultTo true |> Args.map ignore)
+                            ]
+
+                    assertThat
+                        (Cli.verify cli)
+                        (isEqualTo
+                            [
+                                {
+                                    Path = [ "build" ]
+                                    Kind = CliProblemKind.UnnegatableDefaultTrue "--color"
+                                }
+                            ])
+
+                    assertThat
+                        (Cli.verify cli |> List.map (CliProblem.message "my-app"))
+                        (isEqualTo
+                            [
+                                "my-app build: flag --color defaults to true without Flag.withNegation, so the user cannot turn it off"
+                            ])
+            )
+
+            test (
+                "a negatable flag defaulting to true passes verify",
+                fun _ ->
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "build"
+                                    (Flag.create "--color"
+                                     |> Flag.withNegation
+                                     |> Flag.defaultTo true
+                                     |> Args.map ignore)
+                            ]
+
+                    assertThat (Cli.verify cli) (isEqualTo [])
+            )
+
+            test (
+                "a flag defaulting to false without negation passes verify",
+                fun _ ->
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "build"
+                                    (Flag.create "--color"
+                                     |> Flag.defaultTo false
+                                     |> Args.map ignore)
+                            ]
+
+                    assertThat (Cli.verify cli) (isEqualTo [])
+            )
+
+            test (
+                "a flag defaulting to true with an environment variable or a configuration key passes verify",
+                fun _ ->
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "build"
+                                    (both
+                                        (Flag.create "--color"
+                                         |> Flag.withEnvironmentVariable "MY_APP_COLOR"
+                                         |> Flag.defaultTo true
+                                         |> Args.map ignore)
+                                        (Flag.create "--cache"
+                                         |> Flag.withConfigurationKey "cache"
+                                         |> Flag.defaultTo true
+                                         |> Args.map ignore))
+                            ]
+
+                    assertThat (Cli.verify cli) (isEqualTo [])
+            )
+
+            test (
+                "a global flag defaulting to true without negation is reported once",
+                fun _ ->
+                    let cli =
+                        withCommands [ command "build" (flag "--watch") ]
+                        |> Cli.withGlobals (
+                            Flag.create "--color" |> Flag.defaultTo true |> Args.map ignore
+                        )
+
+                    assertThat
+                        (kinds cli)
+                        (isEqualTo [ CliProblemKind.UnnegatableDefaultTrue "--color" ])
+            )
         ]
     )

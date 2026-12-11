@@ -167,7 +167,7 @@ End the definition of a flag with one of these functions:
 | Function | Result | Value |
 | --- | --- | --- |
 | `Flag.bool{:fsharp}` | `bool` | `true{:fsharp}` if the flag is there |
-| `Flag.defaultTo true{:fsharp}` | `bool` | `true{:fsharp}` unless the user turns it off |
+| `Flag.defaultTo true{:fsharp}` | `bool` | `true{:fsharp}` unless the user turns it off with `--no-` (`Flag.withNegation{:fsharp}`), the environment variable or the configuration key |
 | `Flag.count{:fsharp}` | `int` | How many times the flag is there |
 | [`Flag.rest "<ARGS>"{:fsharp}`](#forwarding-a-command-line) | `string list option` | Everything after the flag |
 
