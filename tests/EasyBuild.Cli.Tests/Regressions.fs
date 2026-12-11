@@ -488,7 +488,7 @@ let tests =
                                 "bash"
                             ]
                             cli)
-                        (isEqualTo (Ok(CliResult.ShowCompletionScript("bash", "app"))))
+                        (isEqualTo (Ok(CliResult.ShowCompletionScript(Shell.Bash, "app"))))
             )
 
             test (
@@ -1691,7 +1691,7 @@ let tests =
                 "compinit finds the zsh script in fpath",
                 fun _ ->
                     let firstLine (name: string) =
-                        (Completion.script "zsh" name).Split('\n').[0]
+                        (Completion.script Shell.Zsh name).Split('\n').[0]
 
                     assertThat (firstLine "my-app") (isEqualTo "#compdef my-app")
                     assertThat (firstLine "./build.sh") (isEqualTo "#compdef build.sh")
@@ -2327,7 +2327,7 @@ let tests =
                 "completion scripts of similar names do not share a function",
                 fun _ ->
                     let firstLine (name: string) =
-                        (Completion.script "bash" name).Split('\n').[0]
+                        (Completion.script Shell.Bash name).Split('\n').[0]
 
                     assertThat (firstLine "my-app" = firstLine "my.app") (isEqualTo false)
             )
@@ -2478,13 +2478,7 @@ let tests =
             test (
                 "the completion script of a relative path checks for the marker",
                 fun _ ->
-                    for shell in
-                        [
-                            "bash"
-                            "zsh"
-                            "fish"
-                            "pwsh"
-                        ] do
+                    for shell in Shell.all do
                         let hasMarker name =
                             (Completion.script shell name).Contains "easybuild-cli: completion"
 
@@ -2497,15 +2491,15 @@ let tests =
             test (
                 "the zsh and PowerShell scripts read and write quotes",
                 fun _ ->
-                    let contains (shell: string) (text: string) =
+                    let contains (shell: Shell) (text: string) =
                         (Completion.script shell "my-app").Contains text
 
                     assertThat
-                        (contains "zsh" "\"${(@Q)words[2,CURRENT-1]}\" \"${(Q)PREFIX}\"")
+                        (contains Shell.Zsh "\"${(@Q)words[2,CURRENT-1]}\" \"${(Q)PREFIX}\"")
                         (isEqualTo true)
 
                     assertThat
-                        (contains "pwsh" "EscapeSingleQuotedStringContent($text)")
+                        (contains Shell.PowerShell "EscapeSingleQuotedStringContent($text)")
                         (isEqualTo true)
             )
         ]

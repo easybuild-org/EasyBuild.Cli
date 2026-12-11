@@ -42,13 +42,12 @@ module Completion =
 
         String.Join("\n", lines @ [ directiveLine ])
 
-    let private shells: (string * Shell) list =
-        [
-            "bash", Bash.shell
-            "zsh", Zsh.shell
-            "fish", Fish.shell
-            "pwsh", PowerShell.shell
-        ]
+    let private driver (shell: Shell) : ShellDriver =
+        match shell with
+        | Shell.Bash -> Bash.driver
+        | Shell.Zsh -> Zsh.driver
+        | Shell.Fish -> Fish.driver
+        | Shell.PowerShell -> PowerShell.driver
 
     /// <summary>
     /// Gives the text to print for a completion request.
@@ -57,10 +56,11 @@ module Completion =
     /// <param name="words">The words of <c>CliResult.Complete</c>.</param>
     let answer (cli: Cli<'Globals, 'Command>) (words: string list) : string =
         let shell =
-            shells |> List.tryFind (fun (name, _) -> List.tryHead words = Some(":" + name))
+            Shell.all
+            |> List.tryFind (fun shell -> List.tryHead words = Some(":" + Shell.name shell))
 
         match shell with
-        | Some(_, shell) -> shell.Answer (complete cli) (List.tail words)
+        | Some shell -> (driver shell).Answer (complete cli) (List.tail words)
         | None -> complete cli words |> render
 
     let private isRelativePath (commandName: string) =
@@ -73,18 +73,15 @@ module Completion =
         && commandName.[1] <> ':'
 
     /// <summary>
-    /// Gives the completion script for <c>shell</c>: <c>bash</c>, <c>zsh</c>, <c>fish</c> or <c>pwsh</c>.
+    /// Gives the completion script for <c>shell</c>.
     ///
     /// The script calls <c>commandName</c> to get the candidates.
     /// When it is a relative path, the script calls it only if the file contains <c>easybuild-cli: completion</c>.
     /// </summary>
     /// <param name="shell">The shell.</param>
     /// <param name="commandName">The command name that the script calls and registers.</param>
-    let script (shell: string) (commandName: string) : string =
-        let shell =
-            match shells |> List.tryFind (fun (name, _) -> name = shell) with
-            | Some(_, shell) -> shell
-            | None -> invalidArg (nameof shell) $"Unsupported shell '{shell}'"
+    let script (shell: Shell) (commandName: string) : string =
+        let driver = driver shell
 
         // my-app and my.app must not give the same function name.
         let functionName =
@@ -101,11 +98,11 @@ module Completion =
 
         let guardLine =
             if isRelativePath commandName then
-                shell.Guard
+                driver.Guard
             else
                 ""
 
-        shell.Script
+        driver.Script
             .Replace("__GUARD__", guardLine)
             .Replace("__FUNCTION__", functionName)
             .Replace("__BASENAME__", baseName)

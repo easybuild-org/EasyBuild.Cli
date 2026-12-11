@@ -535,7 +535,7 @@ let tests =
                                 "completion"
                                 "bash"
                             ])
-                        (isEqualTo (Ok(CliResult.ShowCompletionScript("bash", "my-app"))))
+                        (isEqualTo (Ok(CliResult.ShowCompletionScript(Shell.Bash, "my-app"))))
 
                     assertThat
                         (parse
@@ -545,7 +545,15 @@ let tests =
                                 "--as"
                                 "./build.sh"
                             ])
-                        (isEqualTo (Ok(CliResult.ShowCompletionScript("fish", "./build.sh"))))
+                        (isEqualTo (Ok(CliResult.ShowCompletionScript(Shell.Fish, "./build.sh"))))
+
+                    assertThat
+                        (parse
+                            [
+                                "completion"
+                                "pwsh"
+                            ])
+                        (isEqualTo (Ok(CliResult.ShowCompletionScript(Shell.PowerShell, "my-app"))))
             )
 
             test (
@@ -602,7 +610,7 @@ let tests =
                                 "zsh"
                             ]
                             single)
-                        (isEqualTo (Ok(CliResult.ShowCompletionScript("zsh", "my-tool"))))
+                        (isEqualTo (Ok(CliResult.ShowCompletionScript(Shell.Zsh, "my-tool"))))
 
                     assertThat
                         (Cli.parse

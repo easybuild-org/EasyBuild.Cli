@@ -4,7 +4,7 @@ open System
 open EasyBuild.Cli
 
 let private answer (complete: string list -> CompletionResult) (words: string list) : string =
-    Shell.answer
+    ShellDriver.answer
         complete
         words
         ""
@@ -51,12 +51,12 @@ else
 fi
 """
 
-let shell: Shell =
+let driver: ShellDriver =
     {
         Script = script
         Guard =
             "    command grep -qF '"
-            + Shell.marker
+            + ShellDriver.marker
             + "' __COMMAND__ 2>/dev/null || { _files; return; }\n"
         Answer = answer
     }

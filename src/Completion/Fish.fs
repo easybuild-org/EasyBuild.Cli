@@ -4,7 +4,7 @@ open System
 open EasyBuild.Cli
 
 let private answer (complete: string list -> CompletionResult) (words: string list) : string =
-    Shell.answer
+    ShellDriver.answer
         complete
         words
         ""
@@ -38,12 +38,12 @@ end
 complete -c __BASENAME__ -k -f -a '(__FUNCTION__)'
 """
 
-let shell: Shell =
+let driver: ShellDriver =
     {
         Script = script
         Guard =
             "    command grep -qF '"
-            + Shell.marker
+            + ShellDriver.marker
             + "' __COMMAND__ 2>/dev/null; or begin; __fish_complete_path \"$current\"; return; end\n"
         Answer = answer
     }
