@@ -11,13 +11,13 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Compile Include="Suggest.fs" />
         <Compile Include="Value.fs" />
         <Compile Include="Types.fs" />
         <Compile Include="Advanced.fs" />
         <Compile Include="Args.fs" />
         <Compile Include="Options.fs" />
         <Compile Include="Builder.fs" />
-        <Compile Include="Suggest.fs" />
         <Compile Include="Tokenizer.fs" />
         <Compile Include="Command.fs" />
         <Compile Include="Resolve.fs" />

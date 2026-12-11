@@ -177,5 +177,23 @@ let tests =
                         assertThat enumerations (isEqualTo 1)
                     | other -> failwith $"expected errors but got %A{other}"
             )
+
+            test (
+                "an invalid choice suggests a close key in the error report",
+                fun _ ->
+                    let text =
+                        report
+                            [
+                                "build"
+                                "app.fsproj"
+                                "-c"
+                                "relase"
+                            ]
+
+                    assertThat
+                        (text.Contains
+                            "error: --configuration: 'relase' is not one of: debug, release; did you mean 'release'?")
+                        isTrue
+            )
         ]
     )

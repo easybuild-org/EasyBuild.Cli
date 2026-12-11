@@ -59,6 +59,9 @@ Cli.create "my-app"
 `Value.choice` accepts a fixed list of words, each with the value it gives you, like `--level` above. The
 help lists the words, and the shell completes them.
 
+The words are case-sensitive. If the user types a word that is not in the list, the error suggests
+the closest word when one is close enough, like `did you mean 'release'?` for `Release` or `relase`.
+
 ## Lists
 
 `Value.list` splits one value into several, like `net8,net9`. Combine it with `CliOption.many` to also

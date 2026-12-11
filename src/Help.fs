@@ -129,6 +129,10 @@ module Help =
             )
             |> String.concat ", "
 
+        let showChoices =
+            not metadata.Choices.IsEmpty
+            && metadata.Placeholder <> Some("<" + String.Join("|", metadata.Choices) + ">")
+
         let details =
             [
                 let help = describe detail metadata.Help
@@ -138,6 +142,9 @@ module Help =
 
                 if metadata.Required then
                     "[required]"
+
+                if showChoices then
+                    "[possible values: " + String.Join(", ", metadata.Choices) + "]"
 
                 match metadata.ValueNote with
                 | Some text -> $"[{text}]"

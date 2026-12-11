@@ -70,7 +70,7 @@ The help adds these notes to the descriptions:
 | `[env: MY_APP_PORT]` | `CliOption.withEnvironmentVariable{:fsharp}` |
 | `[between 1 and 64]` | `Value.between{:fsharp}` |
 | `[1 to 65535]` | `Value.withNote{:fsharp}` |
-| `[possible values: debug, release]` | An argument that uses `Value.choice{:fsharp}` |
+| `[possible values: debug, release]` | `Value.choice{:fsharp}` on an argument, or on an option whose placeholder does not list the values |
 | `[default]` | `Command.asDefault{:fsharp}` |
 | `[deprecated]` | `Command.deprecated{:fsharp}` |
 

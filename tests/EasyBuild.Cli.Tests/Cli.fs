@@ -519,7 +519,7 @@ let tests =
                                 [
                                     CliErrorKind.InvalidValue(
                                         "<ENVIRONMENT>",
-                                        "'stagin' is not one of: staging"
+                                        "'stagin' is not one of: staging; did you mean 'staging'?"
                                     )
                                     CliErrorKind.UnknownOption("--regin", Some "--region")
                                 ]
