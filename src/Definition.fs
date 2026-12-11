@@ -99,10 +99,14 @@ type CliProblemKind =
     | GlobalArgument of name: string
     /// Two positional arguments with the same name.
     | DuplicateArgument of name: string
+    /// A positional argument name that is empty or whitespace.
+    | InvalidArgumentName of name: string
     /// An option <c>--no-x</c> next to a negatable flag <c>--x</c>, which the user can then not negate.
     | UnreachableOption of name: string * negatable: string
     /// A flag with <c>Flag.defaultTo true</c> and without <c>Flag.withNegation</c>, environment variable or configuration key, which the user can never turn off.
     | UnnegatableDefaultTrue of name: string
+    /// A program name that is empty or whitespace.
+    | InvalidCliName of name: string
     /// A command name or alias that is empty, starts with <c>-</c> or contains a space.
     | InvalidCommandName of name: string
     /// Two commands with the same name or alias in one group.
@@ -130,7 +134,7 @@ type CliProblem =
 module CliProblem =
 
     /// <summary>
-    /// Gives the English message of a problem, after the CLI name and the command path.
+    /// Gives the English message of a problem, after the CLI name and the command path. A blank CLI name is left out.
     /// </summary>
     /// <param name="cliName">The program name.</param>
     /// <param name="problem">The problem.</param>
@@ -150,12 +154,16 @@ module CliProblem =
             | CliProblemKind.GlobalArgument name ->
                 $"global options cannot have the positional argument {name}"
             | CliProblemKind.DuplicateArgument name -> $"argument {name} is defined more than once"
+            | CliProblemKind.InvalidArgumentName name ->
+                $"argument name '{name}' is invalid, a name is not blank"
             | CliProblemKind.UnreachableOption(name, negatable) ->
                 $"option {name} hides the negation of {negatable}"
             | CliProblemKind.UnnegatableDefaultTrue name ->
                 $"flag {name} defaults to true without Flag.withNegation, so the user cannot turn it off"
+            | CliProblemKind.InvalidCliName name ->
+                $"program name '{name}' is invalid, a name is not blank"
             | CliProblemKind.InvalidCommandName name ->
-                $"command name '{name}' is invalid, a name is not empty, does not start with - and contains no space"
+                $"command name '{name}' is invalid, a name is not blank, does not start with - and contains no space"
             | CliProblemKind.DuplicateCommand name ->
                 $"command name or alias '{name}' is used more than once"
             | CliProblemKind.ReservedCommand name -> $"command name '{name}' is reserved by the CLI"
@@ -165,7 +173,16 @@ module CliProblem =
                 $"only one command can be the default, but {quoted} are"
             | CliProblemKind.InvalidValue(name, reason) -> $"{name}: {reason}"
 
-        String.concat " " (cliName :: problem.Path) + ": " + text
+        let prefix =
+            if System.String.IsNullOrWhiteSpace cliName then
+                String.concat " " problem.Path
+            else
+                String.concat " " (cliName :: problem.Path)
+
+        if prefix = "" then
+            text
+        else
+            prefix + ": " + text
 
 module internal CompletionCommand =
 
