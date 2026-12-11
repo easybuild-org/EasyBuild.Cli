@@ -24,6 +24,16 @@ type ArgsBuilder() =
     member _.Source(definition: FlagDefinition) : Args<bool> = Flag.bool definition
 
     /// <summary>
+    /// Gives a compiler error: an argument needs a final function (<c>Argument.required</c>,
+    /// <c>Argument.optional</c> or <c>Argument.many</c>).
+    /// </summary>
+    [<CompilerMessage("An argument needs a final function: pipe it into Argument.required, Argument.optional or Argument.many",
+                      10002,
+                      IsError = true)>]
+    member _.Source(_: ArgumentDefinition<'T>) : Args<'T> =
+        invalidOp "Argument needs a final function"
+
+    /// <summary>
     /// Transforms the result.
     /// </summary>
     /// <param name="args">The options and arguments.</param>
