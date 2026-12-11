@@ -101,6 +101,8 @@ type CliProblemKind =
     | DuplicateArgument of name: string
     /// An option <c>--no-x</c> next to a negatable flag <c>--x</c>, which the user can then not negate.
     | UnreachableOption of name: string * negatable: string
+    /// A flag with <c>Flag.defaultTo true</c> and without <c>Flag.withNegation</c>, environment variable or configuration key, which the user can never turn off.
+    | UnnegatableDefaultTrue of name: string
     /// A command name or alias that is empty, starts with <c>-</c> or contains a space.
     | InvalidCommandName of name: string
     /// Two commands with the same name or alias in one group.
@@ -150,6 +152,8 @@ module CliProblem =
             | CliProblemKind.DuplicateArgument name -> $"argument {name} is defined more than once"
             | CliProblemKind.UnreachableOption(name, negatable) ->
                 $"option {name} hides the negation of {negatable}"
+            | CliProblemKind.UnnegatableDefaultTrue name ->
+                $"flag {name} defaults to true without Flag.withNegation, so the user cannot turn it off"
             | CliProblemKind.InvalidCommandName name ->
                 $"command name '{name}' is invalid, a name is not empty, does not start with - and contains no space"
             | CliProblemKind.DuplicateCommand name ->

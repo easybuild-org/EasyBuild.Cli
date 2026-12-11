@@ -44,6 +44,7 @@ You can also call it [in your tests](testing.md#checking-the-definition).
 | `ReservedOption` | `option --help is reserved by the CLI` |
 | `InvalidOptionName` | `option name 'port' is invalid, a long name starts with -- and contains no space or =, and a short name is not -` |
 | `UnreachableOption` | `option --no-color hides the negation of --color` |
+| `UnnegatableDefaultTrue` | `flag --color defaults to true without Flag.withNegation, so the user cannot turn it off` |
 | `DuplicateArgument` | `argument <FILE> is defined more than once` |
 | `RequiredAfterOptional` | `required argument <OUTPUT> comes after an optional one` |
 | `NotLast` | `<FILES> takes the remaining values, so it must be the last argument` |

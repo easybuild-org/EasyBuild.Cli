@@ -505,6 +505,15 @@ module Cli =
                 if metadata.Short = Some 'h' then
                     report path (CliProblemKind.ReservedOption "-h")
 
+                if
+                    metadata.Placeholder.IsNone
+                    && not metadata.Negatable
+                    && metadata.EnvironmentVariable.IsNone
+                    && metadata.ConfigurationKey.IsNone
+                    && metadata.DefaultText = Some "on"
+                then
+                    report path (CliProblemKind.UnnegatableDefaultTrue metadata.Long)
+
                 for mistake in metadata.ValueMistakes do
                     report path (CliProblemKind.InvalidValue(metadata.Long, mistake))
 

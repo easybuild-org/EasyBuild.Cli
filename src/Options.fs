@@ -447,9 +447,9 @@ module Flag =
 
         let defaultText =
             if defaultState then
-                "true"
+                "on"
             else
-                "false"
+                "off"
 
         {
             Items =

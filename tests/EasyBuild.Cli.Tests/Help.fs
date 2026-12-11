@@ -373,5 +373,35 @@ let tests =
                                 "Diagnostics"
                             ])
             )
+
+            test (
+                "help shows flag defaults as on or off",
+                fun _ ->
+                    let flagCli =
+                        Cli.create "my-app"
+                        |> Cli.withArgs (
+                            args {
+                                let! color =
+                                    Flag.create "--color"
+                                    |> Flag.withHelp "Use color"
+                                    |> Flag.withNegation
+                                    |> Flag.defaultTo true
+
+                                and! cache =
+                                    Flag.create "--cache"
+                                    |> Flag.withHelp "Use cache"
+                                    |> Flag.defaultTo false
+
+                                return color, cache
+                            }
+                        )
+
+                    let longHelp = Help.page flagCli HelpDetail.Long [] |> Help.render
+                    assertThat (longHelp.Contains "Use color [default: on]") isTrue
+                    assertThat (longHelp.Contains "Use cache [default: off]") isTrue
+
+                    let shortHelp = Help.page flagCli HelpDetail.Short [] |> Help.render
+                    assertThat (shortHelp.Contains "[default:") isFalse
+            )
         ]
     )
