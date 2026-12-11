@@ -5,8 +5,8 @@ title: Errors
 If the command line is invalid, the CLI prints all the errors, with the part that caused them. If a name is
 misspelled, it suggests the closest one.
 
-The word after an unknown option can be the value of that option. The CLI then reports only the errors
-of the arguments that are true in both cases.
+When the word after an unknown option could be its value, the CLI only reports errors that are true
+either way.
 
 For example, `build --jobs lots --verbsoe` has three mistakes:
 
@@ -46,8 +46,10 @@ Each mistake has its own message:
 | --- | --- |
 | Unknown option | `unknown option '--verbsoe'` |
 | Unknown command | `unknown command 'biuld'` |
+| Missing command | `expected a command` |
 | Too many arguments | `unexpected argument 'extra'` |
 | Missing option | `missing required option --token <VALUE>` |
+| Missing option with an environment variable | `missing required option --token <VALUE> (or set MY_APP_TOKEN)` |
 | Missing argument | `missing required argument <PROJECT>` |
 | Missing value | `option --port needs a value <INTEGER>` |
 | Invalid value | `--port: 'lots' is not an integer` |

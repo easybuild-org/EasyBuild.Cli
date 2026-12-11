@@ -56,8 +56,9 @@ Cli.create "my-app"
 
 ## Choices
 
-`Value.choice` accepts a fixed list of words, each with the value it gives you, like `--level` above. The
-help lists the words, and the shell completes them.
+`Value.choice` accepts a fixed list of words, each with the value it gives you, like
+`--level` above. The help lists the words, and the shell completes them (`Value.withCompletion` is
+ignored on a choice).
 
 The words are case-sensitive. If the user types a word that is not in the list, the error suggests
 the closest word when one is close enough, like `did you mean 'release'?` for `Release` or `relase`.
@@ -198,4 +199,4 @@ These functions change how a value is presented:
 | `Value.withNote "1 to 65535"{:fsharp}` | Adds a note in brackets after the description |
 | `Value.withFormat string{:fsharp}` | Writes the default value in the help |
 | `Value.withHint ValueHint.File{:fsharp}` | Completes with files. Also `ValueHint.Directory{:fsharp}`, and `ValueHint.Any{:fsharp}` for neither. |
-| `Value.withCompletion (fun typed -> [ ... ]){:fsharp}` | Completes with your own suggestions |
+| `Value.withCompletion (fun typed -> [ ... ]){:fsharp}` | Completes with your own suggestions (ignored when `Value.choice{:fsharp}` is used) |

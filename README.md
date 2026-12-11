@@ -45,6 +45,25 @@ let main argv =
 $ greet Ada --times 2 --shout
 HELLO, ADA!
 HELLO, ADA!
+
+$ greet --help
+Usage: greet [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>
+
+Options:
+      --times <INTEGER>  [default: 1]
+      --shout
+  -h, --help             Show help
+
+$ greet Ada --shuot
+error: unknown option '--shuot'
+  greet Ada --shuot
+            ^^^^^^^ did you mean '--shout'?
+
+Usage: greet [OPTIONS] <NAME>
+Run 'greet --help' for more information.
 ```
 
 ## Documentation

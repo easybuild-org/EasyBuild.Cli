@@ -56,7 +56,7 @@ has to be in the `PATH`, under the name you gave to `Cli.create`:
 | bash | `my-app completion bash > ~/.local/share/bash-completion/completions/my-app` |
 | zsh | `mkdir -p ~/.zfunc && my-app completion zsh > ~/.zfunc/_my-app` |
 | fish | `my-app completion fish > ~/.config/fish/completions/my-app.fish` |
-| PowerShell | `my-app completion pwsh >> $PROFILE` |
+| PowerShell | `my-app completion pwsh > (Join-Path (Split-Path $PROFILE) my-app.ps1)` |
 
 bash needs the [bash-completion](https://github.com/scop/bash-completion) package.
 
@@ -68,6 +68,12 @@ fpath+=~/.zfunc
 autoload -Uz compinit && compinit
 ```
 
+PowerShell needs this line in `$PROFILE`:
+
+```text
+. (Join-Path (Split-Path $PROFILE) my-app.ps1)
+```
+
 ### Under another name
 
 Use `--as` if the program isn't called by its own name:
@@ -75,7 +81,10 @@ Use `--as` if the program isn't called by its own name:
 ::::tabs shell
 :::tab bash
 ```bash frame=terminal
-./build.sh completion bash --as ./build.sh >> ~/.bash_completion
+mkdir -p ~/.local/share/bash-completion
+./build.sh completion bash --as ./build.sh > ~/.local/share/bash-completion/build.sh.bash
+# Add once to ~/.bash_completion:
+source ~/.local/share/bash-completion/build.sh.bash
 ```
 :::
 :::tab zsh
@@ -90,7 +99,9 @@ mkdir -p ~/.zfunc && ./build.sh completion zsh --as ./build.sh > ~/.zfunc/_build
 :::
 :::tab PowerShell
 ```text frame=terminal
-.\build.bat completion pwsh --as .\build.bat >> $PROFILE
+.\build.bat completion pwsh --as .\build.bat > (Join-Path (Split-Path $PROFILE) build.bat.ps1)
+# Add once to $PROFILE:
+. (Join-Path (Split-Path $PROFILE) build.bat.ps1)
 ```
 :::
 ::::
@@ -141,8 +152,10 @@ dotnet fable completion fish --as fable > ~/.config/fish/completions/fable.fish
 :::
 :::tab PowerShell
 ```text frame=terminal
-echo 'function fable { dotnet fable @args }' >> $PROFILE
-dotnet fable completion pwsh --as fable >> $PROFILE
+dotnet fable completion pwsh --as fable > (Join-Path (Split-Path $PROFILE) fable.ps1)
+# Add once to $PROFILE:
+function fable { dotnet fable @args }
+. (Join-Path (Split-Path $PROFILE) fable.ps1)
 ```
 :::
 ::::

@@ -306,6 +306,40 @@ Cli.create "my-app"
 The user writes your own options before the program. In the second command line, `--watch` is forwarded
 to `node`.
 
+With `CliOption.rest` or `Flag.rest`, forwarding starts after that option or flag instead:
+
+```fsharp live collapse={19-26}
+open EasyBuild.Cli
+
+let watch =
+    args {
+        let! port = CliOption.create "--port" Value.int |> CliOption.defaultTo 8080
+        and! run = CliOption.create "--run" Value.string |> CliOption.rest
+        and! test = Flag.create "--test" |> Flag.rest "<ARGS>"
+
+        return
+            {|
+                Port = port
+                Run = run
+                Test = test
+            |}
+    }
+
+Cli.create "my-app"
+|> Cli.withArgs watch
+|> Terminal.show
+    [
+        "--port 3000 --run node app.js --watch"
+        "--test --filter Fast"
+        "--test"
+        "--run"
+        "--help"
+    ]
+```
+
+`CliOption.rest` returns `[]` when the option isn't given, and errors when it has no value.
+`Flag.rest` returns `None` when the flag isn't given, and `Some []` when nothing follows it.
+
 ## Environment and configuration
 
 An option that isn't on the command line can get its value from an environment variable or from your
