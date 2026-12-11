@@ -1,8 +1,8 @@
 
 import { class_type } from "fable-library-js/Reflection.js";
 import { Flag_bool, CliOption_optional } from "./Options.js";
-import { Args_succeed, Args_map2, Args_map } from "./Args.js";
 import { Exception } from "fable-library-js/Util.js";
+import { Args_succeed, Args_map2, Args_map } from "./Args.js";
 
 /**
  * The builder of the <c>args { }</c> computation expression.
@@ -41,6 +41,14 @@ export function ArgsBuilder__Source_3AE7C67C(_, definition) {
  */
 export function ArgsBuilder__Source_79AD1F02(_, definition) {
     return Flag_bool(definition);
+}
+
+/**
+ * Gives a compiler error: an argument needs a final function (<c>Argument.required</c>,
+ * <c>Argument.optional</c> or <c>Argument.many</c>).
+ */
+export function ArgsBuilder__Source_4C21D14C(_, _arg) {
+    throw new Exception("Argument needs a final function");
 }
 
 /**
