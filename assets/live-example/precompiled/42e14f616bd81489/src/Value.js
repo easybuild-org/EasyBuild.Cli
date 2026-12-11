@@ -2,12 +2,13 @@
 import { FSharpRef, toString, Record, Union } from "fable-library-js/Types.js";
 import { list_type, option_type, lambda_type, record_type, string_type, union_type } from "fable-library-js/Reflection.js";
 import { Result_Bind, Result_Map, FSharpResult$2 } from "fable-library-js/Result.js";
-import { singleton, choose, append, ofArray, cons, fold, reverse, head as head_2, tail, filter, tryFind, length as length_2, isEmpty, map, empty } from "fable-library-js/List.js";
+import { append, ofArray, cons, fold, reverse, head as head_2, tail, filter, tryFind, length as length_2, choose, singleton, isEmpty, map, empty } from "fable-library-js/List.js";
 import { split as split_1, substring, startsWith, concat, join } from "fable-library-js/String.js";
 import { isInfinity, tryParse as tryParse_4, max, min } from "fable-library-js/Double.js";
-import { defaultOf, int32ToString, compare, equals, disposeSafe, getEnumerator } from "fable-library-js/Util.js";
+import { defaultOf, int32ToString, compare, stringHash, equals, disposeSafe, getEnumerator } from "fable-library-js/Util.js";
 import { distance } from "./Suggest.js";
 import { EqualityComparer$1__Equals_5BDDA0, EqualityComparer$1_get_Default } from "fable-library-js/System.Collections.Generic.js";
+import { List_countBy } from "fable-library-js/Seq2.js";
 import { op_Subtraction, compare as compare_1, op_Multiply, op_Addition, toFloat64, op_Division, toInt64_unchecked } from "fable-library-js/BigInt.js";
 import { fromMilliseconds, milliseconds, seconds, minutes, hours, days } from "fable-library-js/TimeSpan.js";
 import { isLetter, isDigit } from "fable-library-js/Char.js";
@@ -157,6 +158,8 @@ export function Value_format(value, item) {
  * Accepts one key of a list and gives the value of that key.
  * 
  * Option help shows up to four keys in the placeholder, and shows more keys as possible values. Argument help shows them as possible values. Completion offers them.
+ * 
+ * <c>Cli.verify</c> reports an empty list or duplicate keys.
  */
 export function Value_choice(items) {
     const keys = map((tuple) => tuple[0], items);
@@ -195,6 +198,17 @@ export function Value_choice(items) {
         }
     };
     const comparer = EqualityComparer$1_get_Default();
+    const mistakes = isEmpty(items) ? singleton("the choice list is empty") : choose((tupledArg_2) => {
+        if (tupledArg_2[1] > 1) {
+            return concat("choice \'", tupledArg_2[0], "\' is defined more than once");
+        }
+        else {
+            return undefined;
+        }
+    }, List_countBy((x) => x, keys, {
+        Equals: (x_1, y) => (x_1 === y),
+        GetHashCode: (x_1) => (stringHash(x_1) | 0),
+    }));
     const bind$0040 = Value_create((isEmpty(keys) ? true : (length_2(keys) > 4)) ? "<VALUE>" : (("<" + join("|", keys)) + ">"), (raw_1) => {
         const matchValue_1 = tryFind((tupledArg) => (tupledArg[0] === raw_1), items);
         if (matchValue_1 == null) {
@@ -233,7 +247,7 @@ export function Value_choice(items) {
         else {
             return matchValue_3[0];
         }
-    }, keys, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Note, bind$0040.Mistakes);
+    }, keys, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Note, mistakes);
 }
 
 function Value_pathOf(value, typed) {

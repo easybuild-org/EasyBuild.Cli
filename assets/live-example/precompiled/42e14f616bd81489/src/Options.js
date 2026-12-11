@@ -15,7 +15,7 @@ import { tryParse } from "fable-library-js/Int32.js";
 /**
  * An option that takes a value, before a final function sets how many values it accepts.
  * 
- * The final functions are <c>CliOption.required</c>, <c>CliOption.optional</c>, <c>CliOption.defaultTo</c> and <c>CliOption.many</c>.
+ * The final functions are <c>CliOption.required</c>, <c>CliOption.optional</c>, <c>CliOption.defaultTo</c>, <c>CliOption.many</c> and <c>CliOption.rest</c>.
  */
 export class OptionDefinition$1 extends Record {
     constructor(Metadata, Value) {
@@ -32,7 +32,7 @@ export function OptionDefinition$1_$reflection(gen0) {
 /**
  * An option without a value, before a final function sets its result.
  * 
- * The final functions are <c>Flag.bool</c>, <c>Flag.defaultTo</c> and <c>Flag.count</c>.
+ * The final functions are <c>Flag.bool</c>, <c>Flag.defaultTo</c>, <c>Flag.count</c> and <c>Flag.rest</c>.
  */
 export class FlagDefinition extends Record {
     constructor(Metadata) {
@@ -103,6 +103,8 @@ export function CliOption_withHelp(help, definition) {
  * Lets the user write the option without a value, which then gives this value: <c>--pre-release</c> is the same as <c>--pre-release=beta</c>.
  * 
  * Another value only follows <c>=</c>, or the short name in the same word: <c>--pre-release=alpha</c>, <c>-palpha</c>. In <c>--pre-release alpha</c>, <c>alpha</c> is a positional value.
+ * 
+ * <c>Cli.verify</c> reports an implicit value that is not one of the keys of a <c>Value.choice</c>, or an implicit value on a <c>CliOption.rest</c> option.
  */
 export function CliOption_withImplicitValue(value, definition) {
     return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, value, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.ValueNote, metadata.ValueMistakes)), definition);

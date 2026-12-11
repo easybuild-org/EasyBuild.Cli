@@ -12,8 +12,8 @@ import { CliErrorKind, CliErrorModule_create } from "./Types.js";
 import { closest } from "./Suggest.js";
 import { exists, empty as empty_1, singleton as singleton_1, collect, append as append_1, delay, toList } from "fable-library-js/Seq.js";
 import { disposeSafe, getEnumerator, structuralHash, stringHash, safeHash, equals, comparePrimitives } from "fable-library-js/Util.js";
-import { trimEnd, split, substring, startsWith } from "fable-library-js/String.js";
-import { List_except, List_countBy } from "fable-library-js/Seq2.js";
+import { trimEnd, isNullOrWhiteSpace, join, concat, split, substring, startsWith } from "fable-library-js/String.js";
+import { List_distinct, List_except, List_countBy } from "fable-library-js/Seq2.js";
 import { task } from "fable-library-js/TaskBuilder.js";
 import { startAsPromise, cancel, createCancellationToken, isCancellationRequested } from "fable-library-js/Async.js";
 import { Report_warning, Report_deprecations, Report_create, Report_renderWith } from "./Report.js";
@@ -854,7 +854,7 @@ export function verify(cli) {
                                         while (enumerator_5["System.Collections.IEnumerator.MoveNext"]()) {
                                             const otherName = enumerator_5["System.Collections.Generic.IEnumerator`1.get_Current"]();
                                             if (name_1 === OptionMetadataModule_negation(otherName)) {
-                                                report(path_1, new CliProblemKind(/* UnreachableOption */ 8, [name_1, otherName]));
+                                                report(path_1, new CliProblemKind(/* UnreachableOption */ 9, [name_1, otherName]));
                                             }
                                         }
                                     }
@@ -880,6 +880,7 @@ export function verify(cli) {
         const enumerator_6 = getEnumerator(ownOptions);
         try {
             while (enumerator_6["System.Collections.IEnumerator.MoveNext"]()) {
+                let implicitValue;
                 const metadata_2 = enumerator_6["System.Collections.Generic.IEnumerator`1.get_Current"]();
                 const enumerator_7 = getEnumerator(OptionMetadataModule_names(metadata_2));
                 try {
@@ -903,16 +904,45 @@ export function verify(cli) {
                     report(path_1, new CliProblemKind(/* ReservedOption */ 2, ["-h"]));
                 }
                 if (((((metadata_2.Placeholder == null) && !metadata_2.Negatable) && (metadata_2.EnvironmentVariable == null)) && (metadata_2.ConfigurationKey == null)) && equals(metadata_2.DefaultText, "on")) {
-                    report(path_1, new CliProblemKind(/* UnnegatableDefaultTrue */ 9, [metadata_2.Long]));
+                    report(path_1, new CliProblemKind(/* UnnegatableDefaultTrue */ 10, [metadata_2.Long]));
                 }
-                const enumerator_8 = getEnumerator(metadata_2.ValueMistakes);
+                const enumerator_8 = getEnumerator(List_distinct(metadata_2.ValueMistakes, {
+                    Equals: (x_6, y_5) => (x_6 === y_5),
+                    GetHashCode: (x_6) => (stringHash(x_6) | 0),
+                }));
                 try {
                     while (enumerator_8["System.Collections.IEnumerator.MoveNext"]()) {
-                        report(path_1, new CliProblemKind(/* InvalidValue */ 15, [metadata_2.Long, enumerator_8["System.Collections.Generic.IEnumerator`1.get_Current"]()]));
+                        report(path_1, new CliProblemKind(/* InvalidValue */ 17, [metadata_2.Long, enumerator_8["System.Collections.Generic.IEnumerator`1.get_Current"]()]));
                     }
                 }
                 finally {
                     disposeSafe(enumerator_8);
+                }
+                const matchValue = metadata_2.ImplicitValue;
+                let matchResult, implicitValue_1;
+                if (matchValue != null) {
+                    if ((implicitValue = matchValue, !isEmpty(metadata_2.Choices) && !contains(implicitValue, metadata_2.Choices, {
+                        Equals: (x_7, y_6) => (x_7 === y_6),
+                        GetHashCode: (x_7) => (stringHash(x_7) | 0),
+                    }))) {
+                        matchResult = 0;
+                        implicitValue_1 = matchValue;
+                    }
+                    else {
+                        matchResult = 1;
+                    }
+                }
+                else {
+                    matchResult = 1;
+                }
+                switch (matchResult) {
+                    case 0: {
+                        report(path_1, new CliProblemKind(/* InvalidValue */ 17, [metadata_2.Long, concat("implicit value: \'", implicitValue_1, "\' is not one of: ", join(", ", metadata_2.Choices))]));
+                        break;
+                    }
+                }
+                if ((metadata_2.ImplicitValue != null) && (metadata_2.RestName != null)) {
+                    report(path_1, new CliProblemKind(/* InvalidValue */ 17, [metadata_2.Long, "a rest option cannot have an implicit value"]));
                 }
             }
         }
@@ -928,36 +958,36 @@ export function verify(cli) {
             checkLast:
             while (true) {
                 const positionals_1 = positionals_1_mut;
-                let matchResult, metadata_3, rest, name_3, rest_1, rest_2;
+                let matchResult_1, metadata_3, rest, name_3, rest_1, rest_2;
                 if (!isEmpty(positionals_1)) {
                     if (isEmpty(tail(positionals_1))) {
-                        matchResult = 0;
+                        matchResult_1 = 0;
                     }
                     else {
                         switch (head(positionals_1).tag) {
                             case 1: {
-                                matchResult = 1;
+                                matchResult_1 = 1;
                                 metadata_3 = head(positionals_1).fields[0];
                                 rest = tail(positionals_1);
                                 break;
                             }
                             case 2: {
-                                matchResult = 2;
+                                matchResult_1 = 2;
                                 name_3 = head(positionals_1).fields[0];
                                 rest_1 = tail(positionals_1);
                                 break;
                             }
                             default: {
-                                matchResult = 3;
+                                matchResult_1 = 3;
                                 rest_2 = tail(positionals_1);
                             }
                         }
                     }
                 }
                 else {
-                    matchResult = 0;
+                    matchResult_1 = 0;
                 }
-                switch (matchResult) {
+                switch (matchResult_1) {
                     case 0: {
                         break;
                     }
@@ -1033,7 +1063,7 @@ export function verify(cli) {
             }
         }, seenOptional, items_1);
         checkOrder(false, items);
-        const enumerator_9 = getEnumerator(duplicates(choose((_arg_4) => {
+        const positionalNames = choose((_arg_4) => {
             switch (_arg_4.tag) {
                 case 1:
                     return _arg_4.fields[0].Name;
@@ -1042,136 +1072,161 @@ export function verify(cli) {
                 default:
                     return undefined;
             }
-        }, ItemModule_flatten(items_2))));
+        }, ItemModule_flatten(items_2));
+        const enumerator_9 = getEnumerator(List_distinct(positionalNames, {
+            Equals: (x_8, y_7) => (x_8 === y_7),
+            GetHashCode: (x_8) => (stringHash(x_8) | 0),
+        }));
         try {
             while (enumerator_9["System.Collections.IEnumerator.MoveNext"]()) {
-                report(path_3, new CliProblemKind(/* DuplicateArgument */ 7, [enumerator_9["System.Collections.Generic.IEnumerator`1.get_Current"]()]));
+                const name_5 = enumerator_9["System.Collections.Generic.IEnumerator`1.get_Current"]();
+                if (isNullOrWhiteSpace(name_5)) {
+                    report(path_3, new CliProblemKind(/* InvalidArgumentName */ 8, [name_5]));
+                }
             }
         }
         finally {
             disposeSafe(enumerator_9);
         }
-        const enumerator_10 = getEnumerator(ItemModule_arguments(items_2));
+        const enumerator_10 = getEnumerator(duplicates(positionalNames));
         try {
             while (enumerator_10["System.Collections.IEnumerator.MoveNext"]()) {
-                const argument = enumerator_10["System.Collections.Generic.IEnumerator`1.get_Current"]();
-                const enumerator_11 = getEnumerator(argument.ValueMistakes);
-                try {
-                    while (enumerator_11["System.Collections.IEnumerator.MoveNext"]()) {
-                        report(path_3, new CliProblemKind(/* InvalidValue */ 15, [argument.Name, enumerator_11["System.Collections.Generic.IEnumerator`1.get_Current"]()]));
-                    }
-                }
-                finally {
-                    disposeSafe(enumerator_11);
+                const name_6 = enumerator_10["System.Collections.Generic.IEnumerator`1.get_Current"]();
+                if (!isNullOrWhiteSpace(name_6)) {
+                    report(path_3, new CliProblemKind(/* DuplicateArgument */ 7, [name_6]));
                 }
             }
         }
         finally {
             disposeSafe(enumerator_10);
         }
-    };
-    const checkGroup = (path_4, commands) => {
-        const names_1 = collect_1((command) => cons(command.Name, command.Aliases), commands);
-        const enumerator_12 = getEnumerator(names_1);
+        const enumerator_11 = getEnumerator(ItemModule_arguments(items_2));
         try {
-            while (enumerator_12["System.Collections.IEnumerator.MoveNext"]()) {
-                const name_6 = enumerator_12["System.Collections.Generic.IEnumerator`1.get_Current"]();
-                if (((name_6 === "") ? true : startsWith(name_6, "-", 4)) ? true : (name_6.indexOf(" ") >= 0)) {
-                    report(path_4, new CliProblemKind(/* InvalidCommandName */ 10, [name_6]));
+            while (enumerator_11["System.Collections.IEnumerator.MoveNext"]()) {
+                const argument = enumerator_11["System.Collections.Generic.IEnumerator`1.get_Current"]();
+                const enumerator_12 = getEnumerator(List_distinct(argument.ValueMistakes, {
+                    Equals: (x_9, y_8) => (x_9 === y_8),
+                    GetHashCode: (x_9) => (stringHash(x_9) | 0),
+                }));
+                try {
+                    while (enumerator_12["System.Collections.IEnumerator.MoveNext"]()) {
+                        report(path_3, new CliProblemKind(/* InvalidValue */ 17, [argument.Name, enumerator_12["System.Collections.Generic.IEnumerator`1.get_Current"]()]));
+                    }
+                }
+                finally {
+                    disposeSafe(enumerator_12);
                 }
             }
         }
         finally {
-            disposeSafe(enumerator_12);
+            disposeSafe(enumerator_11);
         }
-        const enumerator_13 = getEnumerator(duplicates(names_1));
+    };
+    const checkGroup = (path_4, commands) => {
+        const names_1 = collect_1((command) => cons(command.Name, command.Aliases), commands);
+        const enumerator_13 = getEnumerator(names_1);
         try {
             while (enumerator_13["System.Collections.IEnumerator.MoveNext"]()) {
-                report(path_4, new CliProblemKind(/* DuplicateCommand */ 11, [enumerator_13["System.Collections.Generic.IEnumerator`1.get_Current"]()]));
+                const name_7 = enumerator_13["System.Collections.Generic.IEnumerator`1.get_Current"]();
+                if ((isNullOrWhiteSpace(name_7) ? true : startsWith(name_7, "-", 4)) ? true : (name_7.indexOf(" ") >= 0)) {
+                    report(path_4, new CliProblemKind(/* InvalidCommandName */ 12, [name_7]));
+                }
             }
         }
         finally {
             disposeSafe(enumerator_13);
         }
-        const matchValue = filter((_arg_5) => _arg_5.IsDefault, commands);
-        let matchResult_1, defaults;
-        if (!isEmpty(matchValue)) {
-            if (!isEmpty(tail(matchValue))) {
-                matchResult_1 = 0;
-                defaults = matchValue;
+        const enumerator_14 = getEnumerator(duplicates(names_1));
+        try {
+            while (enumerator_14["System.Collections.IEnumerator.MoveNext"]()) {
+                report(path_4, new CliProblemKind(/* DuplicateCommand */ 13, [enumerator_14["System.Collections.Generic.IEnumerator`1.get_Current"]()]));
+            }
+        }
+        finally {
+            disposeSafe(enumerator_14);
+        }
+        const matchValue_1 = filter((_arg_5) => _arg_5.IsDefault, commands);
+        let matchResult_2, defaults;
+        if (!isEmpty(matchValue_1)) {
+            if (!isEmpty(tail(matchValue_1))) {
+                matchResult_2 = 0;
+                defaults = matchValue_1;
             }
             else {
-                matchResult_1 = 1;
+                matchResult_2 = 1;
             }
         }
         else {
-            matchResult_1 = 1;
+            matchResult_2 = 1;
         }
-        switch (matchResult_1) {
+        switch (matchResult_2) {
             case 0: {
-                report(path_4, new CliProblemKind(/* MultipleDefaultCommands */ 14, [map((_arg_6) => _arg_6.Name, defaults)]));
+                report(path_4, new CliProblemKind(/* MultipleDefaultCommands */ 16, [map((_arg_6) => _arg_6.Name, defaults)]));
                 break;
             }
         }
         if (isEmpty(path_4)) {
-            const enumerator_14 = getEnumerator(names_1);
+            const enumerator_15 = getEnumerator(names_1);
             try {
-                while (enumerator_14["System.Collections.IEnumerator.MoveNext"]()) {
-                    const name_8 = enumerator_14["System.Collections.Generic.IEnumerator`1.get_Current"]();
-                    if (((name_8 === "completion") ? true : (name_8 === "__complete")) ? true : (cli.HelpCommand && (name_8 === "help"))) {
-                        report(path_4, new CliProblemKind(/* ReservedCommand */ 12, [name_8]));
+                while (enumerator_15["System.Collections.IEnumerator.MoveNext"]()) {
+                    const name_9 = enumerator_15["System.Collections.Generic.IEnumerator`1.get_Current"]();
+                    if (((name_9 === "completion") ? true : (name_9 === "__complete")) ? true : (cli.HelpCommand && (name_9 === "help"))) {
+                        report(path_4, new CliProblemKind(/* ReservedCommand */ 14, [name_9]));
                     }
                 }
             }
             finally {
-                disposeSafe(enumerator_14);
+                disposeSafe(enumerator_15);
             }
         }
-        const enumerator_15 = getEnumerator(commands);
+        const enumerator_16 = getEnumerator(commands);
         try {
-            while (enumerator_15["System.Collections.IEnumerator.MoveNext"]()) {
-                const command_1 = enumerator_15["System.Collections.Generic.IEnumerator`1.get_Current"]();
+            while (enumerator_16["System.Collections.IEnumerator.MoveNext"]()) {
+                const command_1 = enumerator_16["System.Collections.Generic.IEnumerator`1.get_Current"]();
                 const commandPath = append(path_4, singleton(command_1.Name));
-                const matchValue_1 = command_1.Node;
-                if (matchValue_1.tag === 1) {
-                    if (isEmpty(matchValue_1.fields[0])) {
+                const matchValue_2 = command_1.Node;
+                if (matchValue_2.tag === 1) {
+                    if (isEmpty(matchValue_2.fields[0])) {
                         report(commandPath, CliProblemKind.EmptyGroup);
                     }
                     else {
-                        checkGroup(commandPath, matchValue_1.fields[0]);
+                        checkGroup(commandPath, matchValue_2.fields[0]);
                     }
                 }
                 else {
-                    checkLeaf(commandPath, matchValue_1.fields[0].Items, false);
+                    checkLeaf(commandPath, matchValue_2.fields[0].Items, false);
                 }
             }
         }
         finally {
-            disposeSafe(enumerator_15);
+            disposeSafe(enumerator_16);
         }
     };
+    if (isNullOrWhiteSpace(cli.Name)) {
+        report(empty(), new CliProblemKind(/* InvalidCliName */ 11, [cli.Name]));
+    }
     checkNames(empty(), globalOptions, empty(), cli.Version != null);
-    const enumerator_16 = getEnumerator(ItemModule_arguments(cli.Globals.Items));
+    const enumerator_17 = getEnumerator(ItemModule_arguments(cli.Globals.Items));
     try {
-        while (enumerator_16["System.Collections.IEnumerator.MoveNext"]()) {
-            report(empty(), new CliProblemKind(/* GlobalArgument */ 6, [enumerator_16["System.Collections.Generic.IEnumerator`1.get_Current"]().Name]));
+        while (enumerator_17["System.Collections.IEnumerator.MoveNext"]()) {
+            report(empty(), new CliProblemKind(/* GlobalArgument */ 6, [enumerator_17["System.Collections.Generic.IEnumerator`1.get_Current"]().Name]));
         }
     }
     finally {
-        disposeSafe(enumerator_16);
+        disposeSafe(enumerator_17);
     }
-    const matchValue_2 = ItemModule_rest(cli.Globals.Items);
-    if (matchValue_2 == null) {
-    }
-    else {
-        report(empty(), new CliProblemKind(/* GlobalArgument */ 6, [matchValue_2]));
-    }
-    const matchValue_3 = cli.Root;
-    if (matchValue_3.tag === 0) {
-        checkLeaf(empty(), matchValue_3.fields[0].Items, cli.Version != null);
+    const matchValue_3 = ItemModule_rest(cli.Globals.Items);
+    if (matchValue_3 == null) {
     }
     else {
-        checkGroup(empty(), matchValue_3.fields[0]);
+        report(empty(), new CliProblemKind(/* GlobalArgument */ 6, [matchValue_3]));
+    }
+    const matchValue_4 = cli.Root;
+    if (matchValue_4.tag === 0) {
+        checkLeaf(empty(), matchValue_4.fields[0].Items, cli.Version != null);
+    }
+    else {
+        checkGroup(empty(), matchValue_4.fields[0]);
     }
     return ofSeq(problems);
 }
