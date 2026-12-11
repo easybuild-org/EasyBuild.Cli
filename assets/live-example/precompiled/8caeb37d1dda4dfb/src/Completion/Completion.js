@@ -1,6 +1,6 @@
 
 import { complete as complete_1 } from "./Candidates.js";
-import { tail, tryHead, tryFind, singleton, append, map } from "fable-library-js/List.js";
+import { tail, tryHead, tryFind, singleton, append, map, ofSeq } from "fable-library-js/List.js";
 import { replace, split, format, startsWith, indexOfAny, join, isNullOrEmpty } from "fable-library-js/String.js";
 import { CompletionDirectiveModule_name } from "./Types.js";
 import { driver as driver_2 } from "./Zsh.js";
@@ -19,7 +19,7 @@ import { last } from "fable-library-js/Array.js";
  * The last word is the word that the user completes. It can be empty.
  */
 export function complete(cli, words) {
-    return complete_1(cli, words);
+    return complete_1(cli, ofSeq(words));
 }
 
 /**
@@ -55,12 +55,13 @@ function driver(shell) {
  * Gives the text to print for a completion request.
  */
 export function answer(cli, words) {
-    const shell_1 = tryFind((shell) => equals(tryHead(words), ":" + ShellModule_name(shell)), ShellModule_all);
+    const words_1 = ofSeq(words);
+    const shell_1 = tryFind((shell) => equals(tryHead(words_1), ":" + ShellModule_name(shell)), ShellModule_all);
     if (shell_1 == null) {
-        return render(complete(cli, words));
+        return render(complete_1(cli, words_1));
     }
     else {
-        return driver(shell_1).Answer((words_1) => complete(cli, words_1), tail(words));
+        return driver(shell_1).Answer((words_2) => complete_1(cli, words_2), tail(words_1));
     }
 }
 

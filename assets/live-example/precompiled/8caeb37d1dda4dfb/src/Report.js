@@ -3,7 +3,7 @@ import { Record } from "fable-library-js/Types.js";
 import { list_type, option_type, record_type, int32_type, string_type } from "fable-library-js/Reflection.js";
 import { Resolve_commandPath, Resolve_tokens, Resolve_resolve } from "./Resolve.js";
 import { CliErrorModule_message, CliError, CliErrorKind, ItemModule_options } from "./Types.js";
-import { ofArray, collect as collect_1, singleton, append, item as item_1, sumBy, length, map, mapIndexed, cons, take, choose } from "fable-library-js/List.js";
+import { ofArray, collect as collect_1, singleton, append, item as item_1, sumBy, length, map, ofSeq, mapIndexed, cons, take, choose } from "fable-library-js/List.js";
 import { replace, format, join, concat } from "fable-library-js/String.js";
 import { isWhiteSpace, isControl } from "fable-library-js/Char.js";
 import { empty, singleton as singleton_1, append as append_1, delay, toList, exists, collect } from "fable-library-js/Seq.js";
@@ -153,9 +153,10 @@ function Report_withoutSuggestion(error) {
  * Makes the error report of a command line.
  */
 export function Report_create(cli, arguments$, errors) {
-    const words = cons(cli.Name, map(Report_quote, arguments$));
+    const arguments$_1 = ofSeq(arguments$);
+    const words = cons(cli.Name, map(Report_quote, arguments$_1));
     const commandLine = join(" ", words);
-    const path = Report_commandPath(cli, arguments$);
+    const path = Report_commandPath(cli, arguments$_1);
     return new ErrorReport(map((error) => {
         let location_1;
         const matchValue = error.Source;
@@ -175,7 +176,7 @@ export function Report_create(cli, arguments$, errors) {
         switch (matchResult) {
             case 0: {
                 const index = index_1 | 0;
-                location_1 = (((index < 0) ? true : (index >= length(arguments$))) ? undefined : (new ErrorLocation(commandLine, sumBy((word) => ((word.length + 1) | 0), take(index + 1, words), {
+                location_1 = (((index < 0) ? true : (index >= length(arguments$_1))) ? undefined : (new ErrorLocation(commandLine, sumBy((word) => ((word.length + 1) | 0), take(index + 1, words), {
                     GetZero: () => 0,
                     Add: (x, y) => ((x + y) | 0),
                 }), max(1, item_1(index + 1, words).length))));

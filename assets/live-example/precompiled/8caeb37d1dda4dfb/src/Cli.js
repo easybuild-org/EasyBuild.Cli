@@ -1,6 +1,6 @@
 
 import { Args_map2, Args_succeed } from "./Args.js";
-import { ofSeq, fold, collect as collect_1, exists as exists_1, contains, tryFind, choose, ofArrayWithTail, cons, reverse, filter, map, sortWith, singleton, ofArray, tail, head, isEmpty, append, empty } from "fable-library-js/List.js";
+import { fold, collect as collect_1, exists as exists_1, contains, tryFind, choose, ofArrayWithTail, cons, reverse, filter, map, sortWith, singleton, ofArray, tail, head, isEmpty, append, ofSeq, empty } from "fable-library-js/List.js";
 import { Node$1 } from "./Command.js";
 import { CliProblemModule_message, CliProblemKind, CliProblem, CompletionCommand_args, CliResult$2, ShellModule_all, HelpDetail, Cli$2 } from "./Definition.js";
 import { isShortHelp, tokenize, optionTakingValue, restOption, isOption as isOption_1 } from "./Tokenizer.js";
@@ -127,7 +127,7 @@ export const shells = ShellModule_all;
 export function parse(environment, arguments$, cli) {
     let resolution, path_6, pending_4, matchValue_14, path_1, stopAtFirstPositional_1, option_7, args, rest_9, options_3, matchValue_9, patternInput, loop, tokenized, errors_5, blamed, options_1, both;
     const globalOptions = ItemModule_options(cli.Globals.Items);
-    const tokens = Resolve_tokens(arguments$);
+    const tokens = Resolve_tokens(ofSeq(arguments$));
     const combine = (errors, result) => {
         let matchResult, value, errors_1, runErrors, errors_2;
         if (isEmpty(errors)) {
@@ -487,7 +487,7 @@ export function parse(environment, arguments$, cli) {
                 return undefined;
         }
     }, errors_5))), (both = Args_map2((globals, command) => [globals, command], cli.Globals, args), Result_Map((tupledArg) => (new CliResult$2(/* Parsed */ 0, [tupledArg[0], tupledArg[1]])), combine(errors_5, Result_MapError((list_5) => filter((error_2) => {
-        if (!exists((source) => contains(source, tokenized.Uncertain, {
+        if (!exists((source_1) => contains(source_1, tokenized.Uncertain, {
             Equals: equals,
             GetHashCode: (x) => (safeHash(x) | 0),
         }), toArray(error_2.Source))) {
@@ -756,7 +756,7 @@ export function parse(environment, arguments$, cli) {
                 return undefined;
         }
     }, errors_5))), (both = Args_map2((globals, command) => [globals, command], cli.Globals, args), Result_Map((tupledArg) => (new CliResult$2(/* Parsed */ 0, [tupledArg[0], tupledArg[1]])), combine(errors_5, Result_MapError((list_5) => filter((error_2) => {
-        if (!exists((source) => contains(source, tokenized.Uncertain, {
+        if (!exists((source_1) => contains(source_1, tokenized.Uncertain, {
             Equals: equals,
             GetHashCode: (x) => (safeHash(x) | 0),
         }), toArray(error_2.Source))) {
@@ -1184,7 +1184,7 @@ export function runWith(runtime, arguments$, handler, cli) {
     const builder$0040 = task();
     return builder$0040.Run(builder$0040.Delay(() => {
         const codes = runtime.ExitCodes;
-        const arguments$_1 = ofArray(arguments$);
+        const arguments$_1 = ofSeq(arguments$);
         const cancelled = () => isCancellationRequested(runtime.CancellationToken);
         return builder$0040.TryWith(builder$0040.Delay(() => {
             const problems = runtime.Verify ? verify(cli) : empty();
