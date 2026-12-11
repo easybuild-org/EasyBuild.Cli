@@ -71,6 +71,75 @@ let tests =
             )
 
             test (
+                "choice suggests a close key on typos and case mismatches",
+                fun _ ->
+                    assertThat
+                        (configuration.Parse "relase")
+                        (isEqualTo (
+                            Error "'relase' is not one of: debug, release; did you mean 'release'?"
+                        ))
+
+                    assertThat
+                        (configuration.Parse "Release")
+                        (isEqualTo (
+                            Error "'Release' is not one of: debug, release; did you mean 'release'?"
+                        ))
+
+                    assertThat
+                        (configuration.Parse "RELEASE")
+                        (isEqualTo (
+                            Error "'RELEASE' is not one of: debug, release; did you mean 'release'?"
+                        ))
+
+                    assertThat
+                        (configuration.Parse "RELASE")
+                        (isEqualTo (
+                            Error "'RELASE' is not one of: debug, release; did you mean 'release'?"
+                        ))
+
+                    let shortChoices =
+                        Value.choice
+                            [
+                                "js", "js"
+                                "py", "py"
+                            ]
+
+                    assertThat
+                        (shortChoices.Parse "JS")
+                        (isEqualTo (Error "'JS' is not one of: js, py; did you mean 'js'?"))
+
+                    let singleCharChoices =
+                        Value.choice
+                            [
+                                "a", 1
+                                "b", 2
+                            ]
+
+                    assertThat
+                        (singleCharChoices.Parse "")
+                        (isEqualTo (Error "'' is not one of: a, b"))
+
+                    let shells =
+                        Value.choice
+                            [
+                                "bash", "bash"
+                                "zsh", "zsh"
+                                "fish", "fish"
+                                "pwsh", "pwsh"
+                            ]
+
+                    assertThat
+                        (shells.Parse "tcsh")
+                        (isEqualTo (Error "'tcsh' is not one of: bash, zsh, fish, pwsh"))
+
+                    assertThat
+                        (shells.Parse "bas")
+                        (isEqualTo (
+                            Error "'bas' is not one of: bash, zsh, fish, pwsh; did you mean 'bash'?"
+                        ))
+            )
+
+            test (
                 "choice lists its keys as choices and in its placeholder",
                 fun _ ->
                     assertThat
@@ -82,6 +151,48 @@ let tests =
                             ])
 
                     assertThat configuration.Placeholder (isEqualTo "<debug|release>")
+            )
+
+            test (
+                "choice caps its placeholder at four items",
+                fun _ ->
+                    let four =
+                        Value.choice
+                            [
+                                "trace", 0
+                                "debug", 1
+                                "info", 2
+                                "warn", 3
+                            ]
+
+                    assertThat four.Placeholder (isEqualTo "<trace|debug|info|warn>")
+
+                    let five =
+                        Value.choice
+                            [
+                                "trace", 0
+                                "debug", 1
+                                "info", 2
+                                "warn", 3
+                                "error", 4
+                            ]
+
+                    assertThat five.Placeholder (isEqualTo "<VALUE>")
+
+                    assertThat
+                        five.Choices
+                        (isEqualTo
+                            [
+                                "trace"
+                                "debug"
+                                "info"
+                                "warn"
+                                "error"
+                            ])
+
+                    let empty: Value<int> = Value.choice []
+                    assertThat empty.Placeholder (isEqualTo "<VALUE>")
+                    assertThat empty.Choices (isEqualTo [])
             )
 
             test (

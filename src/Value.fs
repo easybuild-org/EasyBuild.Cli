@@ -34,7 +34,7 @@ type Value<'T> =
         Parse: string -> Result<'T, string>
         /// Writes a value back as text. Help uses it to show a default value.
         Format: ('T -> string) option
-        /// The accepted texts, when the list is closed. Completion offers them, and argument help shows them as possible values.
+        /// The accepted texts, when the list is closed. Completion offers them, and help shows them as possible values when the placeholder does not list them.
         Choices: string list
         /// The kind of path that completion offers.
         Hint: ValueHint
@@ -175,17 +175,63 @@ module Value =
     /// <summary>
     /// Accepts one key of a list and gives the value of that key.
     ///
-    /// Option help shows the keys in the placeholder. Argument help shows them as possible values. Completion offers them.
+    /// Option help shows up to four keys in the placeholder, and shows more keys as possible values. Argument help shows them as possible values. Completion offers them.
     /// </summary>
     /// <param name="items">The keys and their values.</param>
     let choice (items: (string * 'T) list) : Value<'T> =
         let keys = items |> List.map fst
         let keyList = String.Join(", ", keys)
 
+        let closestUnique (pairs: (string * string) list) (input: string) =
+            let maximumDistance = min 2 (max 1 (input.Length / 2))
+            let mutable best = None
+            let mutable bestDistance = maximumDistance + 1
+            let mutable ambiguous = false
+
+            for comparable, original in pairs do
+                if abs (comparable.Length - input.Length) <= bestDistance then
+                    let candidateDistance = Suggest.distance input comparable
+
+                    if candidateDistance < bestDistance then
+                        best <- Some original
+                        bestDistance <- candidateDistance
+                        ambiguous <- false
+                    elif
+                        candidateDistance = bestDistance && best.IsSome && best <> Some original
+                    then
+                        ambiguous <- true
+
+            if ambiguous then
+                None
+            else
+                best
+
+        let suggest (raw: string) =
+            if raw = "" then
+                None
+            else
+                let lower = raw.ToLowerInvariant()
+
+                match keys |> List.filter (fun key -> key.ToLowerInvariant() = lower) with
+                | [ key ] -> Some key
+                | _ :: _ -> None
+                | [] ->
+                    let exactPairs = keys |> List.map (fun key -> key, key)
+
+                    closestUnique exactPairs raw
+                    |> Option.orElseWith (fun () ->
+                        let lowerPairs = keys |> List.map (fun key -> key.ToLowerInvariant(), key)
+                        closestUnique lowerPairs lower
+                    )
+
         let parse raw =
             match items |> List.tryFind (fun (key, _) -> key = raw) with
             | Some(_, item) -> Ok item
-            | None -> Error $"'{raw}' is not one of: {keyList}"
+            | None ->
+                match suggest raw with
+                | Some suggestion ->
+                    Error $"'{raw}' is not one of: {keyList}; did you mean '{suggestion}'?"
+                | None -> Error $"'{raw}' is not one of: {keyList}"
 
         // '=' would add an equality constraint on 'T.
         let comparer = Collections.Generic.EqualityComparer<'T>.Default
@@ -197,7 +243,13 @@ module Value =
             | Some(key, _) -> key
             | None -> string item
 
-        { create ("<" + String.Join("|", keys) + ">") parse with
+        let placeholder =
+            if keys.IsEmpty || keys.Length > 4 then
+                "<VALUE>"
+            else
+                "<" + String.Join("|", keys) + ">"
+
+        { create placeholder parse with
             Format = Some format
             Choices = keys
         }

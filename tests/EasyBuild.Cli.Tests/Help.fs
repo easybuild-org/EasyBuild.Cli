@@ -403,5 +403,88 @@ let tests =
                     let shortHelp = Help.page flagCli HelpDetail.Short [] |> Help.render
                     assertThat (shortHelp.Contains "[default:") isFalse
             )
+
+            test (
+                "help shows possible values for an option with more than four choices",
+                fun _ ->
+                    let levels =
+                        Value.choice
+                            [
+                                "trace", "trace"
+                                "debug", "debug"
+                                "info", "info"
+                                "warn", "warn"
+                                "error", "error"
+                            ]
+
+                    let logCli =
+                        Cli.create "log"
+                        |> Cli.withArgs (
+                            CliOption.create "--level" levels
+                            |> CliOption.withShort 'l'
+                            |> CliOption.withHelp "Log level"
+                            |> CliOption.defaultTo "info"
+                        )
+
+                    let longText = Help.page logCli HelpDetail.Long [] |> Help.render
+                    let shortText = Help.page logCli HelpDetail.Short [] |> Help.render
+
+                    assertThat
+                        (longText.Contains
+                            "  -l, --level <VALUE>  Log level [possible values: trace, debug, info, warn, error] [default: info]")
+                        isTrue
+
+                    assertThat
+                        (shortText.Contains
+                            "  -l, --level <VALUE>  Log level [possible values: trace, debug, info, warn, error]")
+                        isTrue
+
+                    assertThat (shortText.Contains "[default:") isFalse
+            )
+
+            test (
+                "help shows possible values when a choice option overrides its placeholder and avoids duplicating inline choices",
+                fun _ ->
+                    let customCli =
+                        Cli.create "build"
+                        |> Cli.withArgs (
+                            args {
+                                let! config =
+                                    CliOption.create
+                                        "--config"
+                                        (Value.choice
+                                            [
+                                                "debug", "debug"
+                                                "release", "release"
+                                            ]
+                                         |> Value.withPlaceholder "<CONFIG>")
+                                    |> CliOption.withHelp "Build configuration"
+                                    |> CliOption.optional
+
+                                and! mode =
+                                    CliOption.create
+                                        "--mode"
+                                        (Value.choice
+                                            [
+                                                "fast", "fast"
+                                                "safe", "safe"
+                                            ])
+                                    |> CliOption.withHelp "Run mode"
+                                    |> CliOption.optional
+
+                                return config, mode
+                            }
+                        )
+
+                    let text = Help.page customCli HelpDetail.Long [] |> Help.render
+
+                    assertThat
+                        (text.Contains
+                            "--config <CONFIG>   Build configuration [possible values: debug, release]")
+                        isTrue
+
+                    assertThat (text.Contains "--mode <fast|safe>  Run mode") isTrue
+                    assertThat (text.Contains "[possible values: fast, safe]") isFalse
+            )
         ]
     )
