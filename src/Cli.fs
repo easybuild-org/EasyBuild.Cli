@@ -247,7 +247,12 @@ module Cli =
                 | None -> None
 
             // --help wins over usage errors.
-            match scanOptions options stopAtFirstPositional builtIn rest with
+            match
+                scanOptions options stopAtFirstPositional builtIn pending
+                |> Option.orElseWith (fun () ->
+                    scanOptions options stopAtFirstPositional builtIn rest
+                )
+            with
             | Some result -> Ok result
             | None ->
                 let pending, misplaced = withoutMisplaced options pending

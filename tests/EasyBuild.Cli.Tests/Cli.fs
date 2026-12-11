@@ -303,6 +303,171 @@ let tests =
                                 "-h"
                             ])
                         (isEqualTo (Ok(CliResult.ShowHelp([ "build" ], HelpDetail.Short))))
+
+                    assertThat
+                        (parse [ "-vh" ])
+                        (isEqualTo (Ok(CliResult.ShowHelp([], HelpDetail.Short))))
+
+                    assertThat
+                        (parse [ "-hv" ])
+                        (isEqualTo (Ok(CliResult.ShowHelp([], HelpDetail.Short))))
+
+                    assertThat
+                        (parse [ "-hCout" ])
+                        (isEqualTo (Ok(CliResult.ShowHelp([], HelpDetail.Short))))
+
+                    assertThat
+                        (parse
+                            [
+                                "test"
+                                "js"
+                                "-hw"
+                            ])
+                        (isEqualTo (
+                            Ok(
+                                CliResult.ShowHelp(
+                                    [
+                                        "test"
+                                        "javascript"
+                                    ],
+                                    HelpDetail.Short
+                                )
+                            )
+                        ))
+            )
+
+            test (
+                "-h bundled with a command option before the command name shows the command help",
+                fun _ ->
+                    let javascriptHelp =
+                        Ok(
+                            CliResult.ShowHelp(
+                                [
+                                    "test"
+                                    "javascript"
+                                ],
+                                HelpDetail.Short
+                            )
+                        )
+
+                    assertThat
+                        (parse
+                            [
+                                "-hw"
+                                "test"
+                                "js"
+                            ])
+                        (isEqualTo javascriptHelp)
+
+                    assertThat
+                        (parse
+                            [
+                                "-wh"
+                                "test"
+                                "js"
+                            ])
+                        (isEqualTo javascriptHelp)
+            )
+
+            test (
+                "help after the command name wins over a command option written before it",
+                fun _ ->
+                    let serve =
+                        args {
+                            let! _ =
+                                CliOption.create "--port" Value.int
+                                |> CliOption.withShort 'p'
+                                |> CliOption.optional
+
+                            and! _ =
+                                Flag.create "--exec" |> Flag.withShort 'x' |> Flag.rest "<COMMAND>"
+
+                            return ()
+                        }
+
+                    let withServe =
+                        Cli.create "app" |> Cli.withCommands [ Command.create "serve" serve ]
+
+                    let parseServe arguments =
+                        Cli.parse noEnvironment arguments withServe
+
+                    assertThat
+                        (parseServe
+                            [
+                                "--port"
+                                "serve"
+                                "-h"
+                            ])
+                        (isEqualTo (Ok(CliResult.ShowHelp([ "serve" ], HelpDetail.Short))))
+
+                    assertThat
+                        (parseServe
+                            [
+                                "-p"
+                                "serve"
+                                "--help"
+                            ])
+                        (isEqualTo (Ok(CliResult.ShowHelp([ "serve" ], HelpDetail.Long))))
+
+                    assertThat
+                        (parseServe
+                            [
+                                "-x"
+                                "serve"
+                                "-h"
+                            ])
+                        (isEqualTo (Ok(CliResult.ShowHelp([ "serve" ], HelpDetail.Short))))
+            )
+
+            test (
+                "-h after a rest flag is still reported",
+                fun _ ->
+                    let withRest =
+                        Cli.create "app"
+                        |> Cli.withArgs (
+                            Flag.create "--exec"
+                            |> Flag.withShort 'x'
+                            |> Flag.rest "<COMMAND>"
+                            |> Args.map ignore
+                        )
+
+                    match Cli.parse noEnvironment [ "-xh" ] withRest with
+                    | Error errors ->
+                        assertThat
+                            (errors |> List.map _.Kind)
+                            (isEqualTo [ CliErrorKind.UnknownOption("-h", None) ])
+                    | other -> failwith $"expected errors but got %A{other}"
+            )
+
+            test (
+                "-h bundled with unknown characters reports them without showing help",
+                fun _ ->
+                    assertThat
+                        (errorKinds [ "-xh" ])
+                        (isEqualTo [ CliErrorKind.UnknownOption("-x", None) ])
+
+                    assertThat
+                        (errorKinds [ "-hfoo" ])
+                        (isEqualTo
+                            [
+                                CliErrorKind.UnknownOption("-f", None)
+                                CliErrorKind.UnknownOption("-o", None)
+                                CliErrorKind.UnknownOption("-o", None)
+                            ])
+
+                    assertThat
+                        (errorKinds
+                            [
+                                "build"
+                                "app.fsproj"
+                                "-hfoo"
+                            ])
+                        (isEqualTo
+                            [
+                                CliErrorKind.UnknownOption("-f", None)
+                                CliErrorKind.UnknownOption("-o", None)
+                                CliErrorKind.UnknownOption("-o", None)
+                            ])
             )
 
             test (
