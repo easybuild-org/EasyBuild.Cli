@@ -52,6 +52,24 @@
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/</loc>
   </url>
   <url>
+    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli-advanced/</loc>
+  </url>
+  <url>
+    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli-advanced/argumentmetadata/</loc>
+  </url>
+  <url>
+    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli-advanced/item/</loc>
+  </url>
+  <url>
+    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli-advanced/optionmetadata/</loc>
+  </url>
+  <url>
+    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli-advanced/parsedvalues/</loc>
+  </url>
+  <url>
+    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli-advanced/token/</loc>
+  </url>
+  <url>
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/</loc>
   </url>
   <url>
@@ -65,9 +83,6 @@
   </url>
   <url>
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/argumentdefinition/</loc>
-  </url>
-  <url>
-    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/argumentmetadata/</loc>
   </url>
   <url>
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/cli/</loc>
@@ -142,19 +157,10 @@
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/helpsection/</loc>
   </url>
   <url>
-    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/item/</loc>
-  </url>
-  <url>
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/node/</loc>
   </url>
   <url>
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/optiondefinition/</loc>
-  </url>
-  <url>
-    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/optionmetadata/</loc>
-  </url>
-  <url>
-    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/parsedvalues/</loc>
   </url>
   <url>
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/pathcompletion/</loc>
@@ -170,9 +176,6 @@
   </url>
   <url>
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/textstyle/</loc>
-  </url>
-  <url>
-    <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/token/</loc>
   </url>
   <url>
     <loc>https://easybuild-org.github.io/EasyBuild.Cli/reference/easybuild-cli/easybuild-cli/value/</loc>
