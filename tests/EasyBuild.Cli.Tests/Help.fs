@@ -290,5 +290,88 @@ let tests =
 
                     assertThat (text.Contains "  --pre-release[=<PREFIX>]") isTrue
             )
+
+            test (
+                "Options renders before custom heading sections, and Global options before global heading sections",
+                fun _ ->
+                    let compileArgs =
+                        args {
+                            let! language =
+                                CliOption.create "--lang" Value.string
+                                |> CliOption.withHelp "Target language"
+                                |> CliOption.defaultTo "js"
+
+                            and! outputDirectory =
+                                CliOption.create "--outDir" Value.directory
+                                |> CliOption.withHelp "Output directory"
+                                |> CliOption.optional
+
+                            and! sourceMaps =
+                                Flag.create "--sourceMaps"
+                                |> Flag.withHelp "Emit source maps"
+                                |> Flag.bool
+                                |> Args.withHeading "Output"
+
+                            and! dumpSyntaxTree =
+                                Flag.create "--debugAst"
+                                |> Flag.withHelp "Dump the AST"
+                                |> Flag.bool
+                                |> Args.withHeading "Internal"
+
+                            return language, outputDirectory, sourceMaps, dumpSyntaxTree
+                        }
+
+                    let globals =
+                        args {
+                            let! verbose =
+                                Flag.create "--verbose" |> Flag.withShort 'v' |> Flag.bool
+
+                            and! trace =
+                                Flag.create "--trace" |> Flag.bool |> Args.withHeading "Diagnostics"
+
+                            return verbose, trace
+                        }
+
+                    let leafCli =
+                        Cli.create "fable" |> Cli.withGlobals globals |> Cli.withArgs compileArgs
+
+                    let leafPage = Help.page leafCli HelpDetail.Long []
+
+                    assertThat
+                        (leafPage.Sections |> List.map _.Title)
+                        (isEqualTo
+                            [
+                                "Options"
+                                "Output"
+                                "Internal"
+                                "Global options"
+                                "Diagnostics"
+                            ])
+
+                    let groupCli =
+                        Cli.create "fable"
+                        |> Cli.withGlobals globals
+                        |> Cli.withCommands
+                            [
+                                Command.create "compile" compileArgs
+                                |> Command.asDefault
+                                |> Command.map ignore
+                                Command.create "clean" (Args.succeed ())
+                            ]
+
+                    let groupPage = Help.page groupCli HelpDetail.Long []
+
+                    assertThat
+                        (groupPage.Sections |> List.map _.Title)
+                        (isEqualTo
+                            [
+                                "Commands"
+                                "Options"
+                                "Output"
+                                "Internal"
+                                "Global options"
+                                "Diagnostics"
+                            ])
+            )
         ]
     )

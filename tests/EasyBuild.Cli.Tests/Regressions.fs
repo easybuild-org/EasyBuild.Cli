@@ -1638,9 +1638,9 @@ let tests =
                         (page.Sections |> List.map _.Title)
                         (isEqualTo
                             [
+                                "Options"
                                 "Style"
                                 "Style (at most one of)"
-                                "Options"
                             ])
             )
 
@@ -1992,10 +1992,10 @@ let tests =
                         (isEqualTo
                             [
                                 "Arguments"
-                                "Options (one of)"
                                 "Options"
-                                "Global options (one of)"
+                                "Options (one of)"
                                 "Global options"
+                                "Global options (one of)"
                             ])
 
                     assertThat
