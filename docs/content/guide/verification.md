@@ -46,11 +46,13 @@ You can also call it [in your tests](testing.md#checking-the-definition).
 | `UnreachableOption` | `option --no-color hides the negation of --color` |
 | `UnnegatableDefaultTrue` | `flag --color defaults to true without Flag.withNegation, so the user cannot turn it off` |
 | `DuplicateArgument` | `argument <FILE> is defined more than once` |
+| `InvalidArgumentName` | `argument name '' is invalid, a name is not blank` |
 | `RequiredAfterOptional` | `required argument <OUTPUT> comes after an optional one` |
 | `NotLast` | `<FILES> takes the remaining values, so it must be the last argument` |
 | `GlobalArgument` | `global options cannot have the positional argument <FILE>` |
+| `InvalidCliName` | `program name '' is invalid, a name is not blank` |
 | `DuplicateCommand` | `command name or alias 'build' is used more than once` |
-| `InvalidCommandName` | `command name '-x' is invalid, a name is not empty, does not start with - and contains no space` |
+| `InvalidCommandName` | `command name '-x' is invalid, a name is not blank, does not start with - and contains no space` |
 | `ReservedCommand` | `command name 'completion' is reserved by the CLI` |
 | `EmptyGroup` | `the group has no commands` |
 | `MultipleDefaultCommands` | `only one command can be the default, but 'build', 'test' are` |

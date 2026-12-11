@@ -34,7 +34,7 @@ type Value<'T> =
         Parse: string -> Result<'T, string>
         /// Writes a value back as text. Help uses it to show a default value.
         Format: ('T -> string) option
-        /// The accepted texts, when the list is closed. Completion offers them, and help shows them as possible values when the placeholder does not list them.
+        /// The accepted texts, when the list is closed. Completion offers them, and help shows them as possible values when the placeholder does not list them. <c>Cli.verify</c> reports an implicit value that is not in this list.
         Choices: string list
         /// The kind of path that completion offers.
         Hint: ValueHint
@@ -176,6 +176,8 @@ module Value =
     /// Accepts one key of a list and gives the value of that key.
     ///
     /// Option help shows up to four keys in the placeholder, and shows more keys as possible values. Argument help shows them as possible values. Completion offers them.
+    ///
+    /// <c>Cli.verify</c> reports an empty list or duplicate keys.
     /// </summary>
     /// <param name="items">The keys and their values.</param>
     let choice (items: (string * 'T) list) : Value<'T> =
@@ -243,6 +245,19 @@ module Value =
             | Some(key, _) -> key
             | None -> string item
 
+        let mistakes =
+            if List.isEmpty items then
+                [ "the choice list is empty" ]
+            else
+                keys
+                |> List.countBy id
+                |> List.choose (fun (key, count) ->
+                    if count > 1 then
+                        Some $"choice '{key}' is defined more than once"
+                    else
+                        None
+                )
+
         let placeholder =
             if keys.IsEmpty || keys.Length > 4 then
                 "<VALUE>"
@@ -252,6 +267,7 @@ module Value =
         { create placeholder parse with
             Format = Some format
             Choices = keys
+            Mistakes = mistakes
         }
 
     let private pathOf (value: Value<'T>) (typed: string) : PathCompletion =

@@ -418,5 +418,246 @@ let tests =
                         (kinds cli)
                         (isEqualTo [ CliProblemKind.UnnegatableDefaultTrue "--color" ])
             )
+
+            test (
+                "an empty choice list is reported",
+                fun _ ->
+                    let emptyChoice: Value<int> = Value.choice []
+
+                    let cli =
+                        withCommands
+                            [
+                                both
+                                    (CliOption.create "--mode" emptyChoice
+                                     |> CliOption.optional
+                                     |> Args.map ignore)
+                                    (Argument.create "<TARGET>" (Value.list ',' emptyChoice)
+                                     |> Argument.optional
+                                     |> Args.map ignore)
+                                |> command "build"
+                            ]
+
+                    assertThat
+                        (kinds cli)
+                        (isEqualTo
+                            [
+                                CliProblemKind.InvalidValue("--mode", "the choice list is empty")
+                                CliProblemKind.InvalidValue("<TARGET>", "the choice list is empty")
+                            ])
+            )
+
+            test (
+                "duplicate keys in a choice list are reported",
+                fun _ ->
+                    let mode =
+                        Value.choice
+                            [
+                                "debug", 1
+                                "release", 2
+                                "debug", 3
+                            ]
+
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "build"
+                                    (CliOption.create "--mode" mode
+                                     |> CliOption.optional
+                                     |> Args.map ignore)
+                            ]
+
+                    assertThat
+                        (kinds cli)
+                        (isEqualTo
+                            [
+                                CliProblemKind.InvalidValue(
+                                    "--mode",
+                                    "choice 'debug' is defined more than once"
+                                )
+                            ])
+            )
+
+            test (
+                "an implicit value that is not a choice key is reported",
+                fun _ ->
+                    let level =
+                        Value.choice
+                            [
+                                "trace", 0
+                                "debug", 1
+                            ]
+
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "serve"
+                                    (args {
+                                        let! _ =
+                                            CliOption.create "--log" level
+                                            |> CliOption.withImplicitValue "verbose"
+                                            |> CliOption.optional
+
+                                        and! _ =
+                                            CliOption.create "--trace" level
+                                            |> CliOption.withImplicitValue "Trace"
+                                            |> CliOption.optional
+
+                                        and! _ =
+                                            CliOption.create "--debug" level
+                                            |> CliOption.withImplicitValue "debug"
+                                            |> CliOption.optional
+
+                                        and! _ =
+                                            CliOption.create "--port" Value.int
+                                            |> CliOption.withImplicitValue "abc"
+                                            |> CliOption.optional
+
+                                        return ()
+                                    })
+                            ]
+
+                    assertThat
+                        (kinds cli)
+                        (isEqualTo
+                            [
+                                CliProblemKind.InvalidValue(
+                                    "--log",
+                                    "implicit value: 'verbose' is not one of: trace, debug"
+                                )
+                                CliProblemKind.InvalidValue(
+                                    "--trace",
+                                    "implicit value: 'Trace' is not one of: trace, debug"
+                                )
+                            ])
+            )
+
+            test (
+                "Cli.verify does not run the value parser on the implicit value",
+                fun _ ->
+                    let mutable parses = 0
+
+                    let counting =
+                        Value.create
+                            "<COUNTED>"
+                            (fun raw ->
+                                parses <- parses + 1
+                                Ok raw
+                            )
+
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "serve"
+                                    (CliOption.create "--mode" counting
+                                     |> CliOption.withImplicitValue "fast"
+                                     |> CliOption.optional
+                                     |> Args.map ignore)
+                            ]
+
+                    assertThat (kinds cli) (isEqualTo [])
+                    assertThat parses (isEqualTo 0)
+            )
+
+            test (
+                "a mistake shared by the key and the value of keyValue is reported once",
+                fun _ ->
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "serve"
+                                    (CliOption.create
+                                        "--pair"
+                                        (Value.keyValue '=' (Value.choice []) (Value.choice []))
+                                     |> CliOption.optional
+                                     |> Args.map ignore)
+                            ]
+
+                    assertThat
+                        (kinds cli)
+                        (isEqualTo
+                            [ CliProblemKind.InvalidValue("--pair", "the choice list is empty") ])
+            )
+
+            test (
+                "a rest option with an implicit value is reported",
+                fun _ ->
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "run"
+                                    (CliOption.create "--args" Value.string
+                                     |> CliOption.withImplicitValue "default"
+                                     |> CliOption.rest
+                                     |> Args.map ignore)
+                            ]
+
+                    assertThat
+                        (kinds cli)
+                        (isEqualTo
+                            [
+                                CliProblemKind.InvalidValue(
+                                    "--args",
+                                    "a rest option cannot have an implicit value"
+                                )
+                            ])
+            )
+
+            test (
+                "an empty or whitespace CLI name is reported",
+                fun _ ->
+                    let empty = Cli.create "" |> Cli.withArgs (Args.succeed ())
+                    let blank = Cli.create "   " |> Cli.withArgs (Args.succeed ())
+
+                    assertThat (kinds empty) (isEqualTo [ CliProblemKind.InvalidCliName "" ])
+                    assertThat (kinds blank) (isEqualTo [ CliProblemKind.InvalidCliName "   " ])
+
+                    assertThat
+                        (Cli.verify empty |> List.map (CliProblem.message empty.Name))
+                        (isEqualTo [ "program name '' is invalid, a name is not blank" ])
+            )
+
+            test (
+                "an empty or whitespace argument name is reported",
+                fun _ ->
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "copy"
+                                    (both
+                                        (Argument.create "" Value.file
+                                         |> Argument.optional
+                                         |> Args.map ignore)
+                                        (Argument.create "   " Value.file
+                                         |> Argument.optional
+                                         |> Args.map ignore))
+                                command "run" (Args.rest "" |> Args.map ignore)
+                            ]
+
+                    assertThat
+                        (kinds cli)
+                        (isEqualTo
+                            [
+                                CliProblemKind.InvalidArgumentName ""
+                                CliProblemKind.InvalidArgumentName "   "
+                                CliProblemKind.InvalidArgumentName ""
+                            ])
+            )
+
+            test (
+                "a blank argument name used twice is reported once",
+                fun _ ->
+                    let blank () =
+                        Argument.create "" Value.file |> Argument.optional |> Args.map ignore
+
+                    let cli = withCommands [ command "copy" (both (blank ()) (blank ())) ]
+
+                    assertThat (kinds cli) (isEqualTo [ CliProblemKind.InvalidArgumentName "" ])
+            )
         ]
     )

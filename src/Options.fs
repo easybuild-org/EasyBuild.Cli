@@ -5,7 +5,7 @@ open EasyBuild.Cli.Advanced
 
 /// An option that takes a value, before a final function sets how many values it accepts.
 ///
-/// The final functions are <c>CliOption.required</c>, <c>CliOption.optional</c>, <c>CliOption.defaultTo</c> and <c>CliOption.many</c>.
+/// The final functions are <c>CliOption.required</c>, <c>CliOption.optional</c>, <c>CliOption.defaultTo</c>, <c>CliOption.many</c> and <c>CliOption.rest</c>.
 [<NoComparison; NoEquality>]
 type OptionDefinition<'T> =
     {
@@ -17,7 +17,7 @@ type OptionDefinition<'T> =
 
 /// An option without a value, before a final function sets its result.
 ///
-/// The final functions are <c>Flag.bool</c>, <c>Flag.defaultTo</c> and <c>Flag.count</c>.
+/// The final functions are <c>Flag.bool</c>, <c>Flag.defaultTo</c>, <c>Flag.count</c> and <c>Flag.rest</c>.
 [<NoComparison; NoEquality>]
 type FlagDefinition =
     {
@@ -141,6 +141,8 @@ module CliOption =
     /// Lets the user write the option without a value, which then gives this value: <c>--pre-release</c> is the same as <c>--pre-release=beta</c>.
     ///
     /// Another value only follows <c>=</c>, or the short name in the same word: <c>--pre-release=alpha</c>, <c>-palpha</c>. In <c>--pre-release alpha</c>, <c>alpha</c> is a positional value.
+    ///
+    /// <c>Cli.verify</c> reports an implicit value that is not one of the keys of a <c>Value.choice</c>, or an implicit value on a <c>CliOption.rest</c> option.
     /// </summary>
     /// <param name="value">The raw value, which the value of the option parses.</param>
     /// <param name="definition">The option.</param>

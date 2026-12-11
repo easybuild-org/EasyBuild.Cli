@@ -520,8 +520,31 @@ module Cli =
                 then
                     report path (CliProblemKind.UnnegatableDefaultTrue metadata.Long)
 
-                for mistake in metadata.ValueMistakes do
+                for mistake in metadata.ValueMistakes |> List.distinct do
                     report path (CliProblemKind.InvalidValue(metadata.Long, mistake))
+
+                match metadata.ImplicitValue with
+                | Some implicitValue when
+                    not metadata.Choices.IsEmpty
+                    && not (List.contains implicitValue metadata.Choices)
+                    ->
+                    let keys = String.concat ", " metadata.Choices
+
+                    report
+                        path
+                        (CliProblemKind.InvalidValue(
+                            metadata.Long,
+                            $"implicit value: '{implicitValue}' is not one of: {keys}"
+                        ))
+                | _ -> ()
+
+                if metadata.ImplicitValue.IsSome && metadata.RestName.IsSome then
+                    report
+                        path
+                        (CliProblemKind.InvalidValue(
+                            metadata.Long,
+                            "a rest option cannot have an implicit value"
+                        ))
 
         let checkPositionals path (items: Item list) =
             let positionals =
@@ -593,11 +616,16 @@ module Cli =
                     | _ -> None
                 )
 
+            for name in positionalNames |> List.distinct do
+                if String.IsNullOrWhiteSpace name then
+                    report path (CliProblemKind.InvalidArgumentName name)
+
             for name in duplicates positionalNames do
-                report path (CliProblemKind.DuplicateArgument name)
+                if not (String.IsNullOrWhiteSpace name) then
+                    report path (CliProblemKind.DuplicateArgument name)
 
             for argument in Item.arguments items do
-                for mistake in argument.ValueMistakes do
+                for mistake in argument.ValueMistakes |> List.distinct do
                     report path (CliProblemKind.InvalidValue(argument.Name, mistake))
 
         let rec checkGroup path (commands: Command<'Command> list) =
@@ -606,7 +634,7 @@ module Cli =
 
             for name in names do
                 if
-                    name = ""
+                    String.IsNullOrWhiteSpace name
                     || name.StartsWith("-", System.StringComparison.Ordinal)
                     || name.Contains " "
                 then
@@ -636,6 +664,9 @@ module Cli =
                 | Node.Leaf args -> checkLeaf commandPath args.Items false
                 | Node.Group [] -> report commandPath CliProblemKind.EmptyGroup
                 | Node.Group children -> checkGroup commandPath children
+
+        if String.IsNullOrWhiteSpace cli.Name then
+            report [] (CliProblemKind.InvalidCliName cli.Name)
 
         checkNames [] globalOptions [] cli.Version.IsSome
 
