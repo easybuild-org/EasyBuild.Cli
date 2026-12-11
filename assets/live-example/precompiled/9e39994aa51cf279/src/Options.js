@@ -265,7 +265,7 @@ function Flag_state(long, defaultState, values) {
  */
 export function Flag_defaultTo(defaultState, definition) {
     let bind$0040;
-    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, defaultState ? "true" : "false", bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => Flag_state(definition.Metadata.Long, defaultState, values));
+    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, defaultState ? "on" : "off", bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => Flag_state(definition.Metadata.Long, defaultState, values));
 }
 
 /**
