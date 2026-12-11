@@ -14,7 +14,7 @@ type Outcome =
         Error: string list
     }
 
-let runIn (runtime: CliRuntime -> CliRuntime) (arguments: string list) handler cli =
+let runIn (runtime: CliRuntime -> CliRuntime) (arguments: string seq) handler cli =
     let out = ResizeArray<string>()
     let error = ResizeArray<string>()
 
@@ -32,9 +32,7 @@ let runIn (runtime: CliRuntime -> CliRuntime) (arguments: string list) handler c
         }
 
     async {
-        let! code =
-            Cli.runWith (runtime baseRuntime) (Array.ofList arguments) handler cli
-            |> Async.AwaitTask
+        let! code = Cli.runWith (runtime baseRuntime) arguments handler cli |> Async.AwaitTask
 
         return
             {
@@ -361,6 +359,57 @@ let tests =
                             handled
 
                     assertThat outcome.Code (isEqualTo 2)
+                }
+            )
+
+            testAsync (
+                "runWith accepts string list, string array and string seq",
+                async {
+                    let check arguments =
+                        run
+                            arguments
+                            (fun _ command _ ->
+                                match command with
+                                | Help.Build("app.fsproj", "release") -> Task.FromResult 7
+                                | _ -> Task.FromResult 99
+                            )
+                            cli
+
+                    let! fromList =
+                        check
+                            [
+                                "build"
+                                "app.fsproj"
+                                "-c"
+                                "release"
+                            ]
+
+                    let! fromArray =
+                        check
+                            [|
+                                "build"
+                                "app.fsproj"
+                                "-c"
+                                "release"
+                            |]
+
+                    let mutable enumerations = 0
+
+                    let! fromSeq =
+                        check (
+                            seq {
+                                enumerations <- enumerations + 1
+                                yield "build"
+                                yield "app.fsproj"
+                                yield "-c"
+                                yield "release"
+                            }
+                        )
+
+                    assertThat fromList.Code (isEqualTo 7)
+                    assertThat fromArray.Code (isEqualTo 7)
+                    assertThat fromSeq.Code (isEqualTo 7)
+                    assertThat enumerations (isEqualTo 1)
                 }
             )
         ]

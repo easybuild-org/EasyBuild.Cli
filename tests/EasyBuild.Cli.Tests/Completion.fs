@@ -724,5 +724,47 @@ let tests =
                                 "--pre-release=beta"
                             ])
             )
+
+            test (
+                "complete and answer accept string list, string array and string seq",
+                fun _ ->
+                    let listResult = Completion.complete cli [ "te" ]
+                    let arrayResult = Completion.complete cli [| "te" |]
+                    let seqResult = Completion.complete cli (seq { "te" })
+
+                    assertThat arrayResult (isEqualTo listResult)
+                    assertThat seqResult (isEqualTo listResult)
+
+                    let listAnswer =
+                        Completion.answer
+                            cli
+                            [
+                                ":fish"
+                                "te"
+                            ]
+
+                    let arrayAnswer =
+                        Completion.answer
+                            cli
+                            [|
+                                ":fish"
+                                "te"
+                            |]
+
+                    let mutable enumerations = 0
+
+                    let seqAnswer =
+                        Completion.answer
+                            cli
+                            (seq {
+                                enumerations <- enumerations + 1
+                                yield ":fish"
+                                yield "te"
+                            })
+
+                    assertThat arrayAnswer (isEqualTo listAnswer)
+                    assertThat seqAnswer (isEqualTo listAnswer)
+                    assertThat enumerations (isEqualTo 1)
+            )
         ]
     )

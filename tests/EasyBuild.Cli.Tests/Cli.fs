@@ -663,5 +663,41 @@ let tests =
                         (Cli.parse noEnvironment [] single |> Result.mapError (List.map _.Kind))
                         (isEqualTo (Error [ CliErrorKind.MissingRequiredArgument "<FILE>" ]))
             )
+
+            test (
+                "parse accepts string list, string array and string seq",
+                fun _ ->
+                    let expected = Ok(CliResult.Parsed(noGlobals, Build "app.fsproj"))
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "build"
+                                "app.fsproj"
+                            ]
+                            cli)
+                        (isEqualTo expected)
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [|
+                                "build"
+                                "app.fsproj"
+                            |]
+                            cli)
+                        (isEqualTo expected)
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            (seq {
+                                "build"
+                                "app.fsproj"
+                            })
+                            cli)
+                        (isEqualTo expected)
+            )
         ]
     )

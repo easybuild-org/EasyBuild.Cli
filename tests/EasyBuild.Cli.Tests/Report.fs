@@ -141,5 +141,41 @@ let tests =
 
                     assertThat (Report.deprecations cli [ "build" ]) (isEqualTo [])
             )
+
+            test (
+                "create accepts string list, string array and string seq",
+                fun _ ->
+                    let listArguments =
+                        [
+                            "test"
+                            "javascrpt"
+                        ]
+
+                    let arrayArguments =
+                        [|
+                            "test"
+                            "javascrpt"
+                        |]
+
+                    let mutable enumerations = 0
+
+                    let seqArguments =
+                        seq {
+                            enumerations <- enumerations + 1
+                            yield "test"
+                            yield "javascrpt"
+                        }
+
+                    match Cli.parse (fun _ -> None) arrayArguments cli with
+                    | Error errors ->
+                        let fromList = Report.create cli listArguments errors
+                        let fromArray = Report.create cli arrayArguments errors
+                        let fromSeq = Report.create cli seqArguments errors
+
+                        assertThat fromArray (isEqualTo fromList)
+                        assertThat fromSeq (isEqualTo fromList)
+                        assertThat enumerations (isEqualTo 1)
+                    | other -> failwith $"expected errors but got %A{other}"
+            )
         ]
     )
