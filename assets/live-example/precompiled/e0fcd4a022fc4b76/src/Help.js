@@ -389,11 +389,11 @@ In ~/.zshrc, add 'fpath+=~/.zfunc' before 'compinit'`), Help_entry("fish", conca
 export function Help_page(cli, detail, path) {
     const resolution = Resolve_resolve(ItemModule_options(cli.Globals.Items), false, false, false, cli.Root, Resolve_tokens(path));
     const usagePrefix = join(" ", cons(cli.Name, Resolve_commandPath(resolution)));
-    const globalSection = append_1(Help_groupSections(detail, "Global options", cli.Globals.Items), Help_optionSection(detail, "Global options", Help_directOptions(cli.Globals.Items)));
+    const globalSection = append_1(Help_optionSection(detail, "Global options", Help_directOptions(cli.Globals.Items)), Help_groupSections(detail, "Global options", cli.Globals.Items));
     const usageWith = (items, others) => join(" ", append_1(ofArrayWithTail([usagePrefix, "[OPTIONS]"], Help_usageOf(append_1(cli.Globals.Items, items))), others));
     const ownOptions = (items_1, builtIns) => Help_section("Options", Help_optionEntries(append_1(map((metadata) => Help_optionLine(detail, metadata), Help_directOptions(items_1)), builtIns)));
     const rootBuiltIns = toList(delay(() => append(singleton_1(Help_helpLine), delay(() => ((cli.Version != null) ? singleton_1(Help_builtIn(undefined, "--version", "Show the version")) : empty_1())))));
-    const leafPage = (description, deprecated, examples, items_2, builtIns_1) => (new HelpPage(Help_pageDescription(detail, description, deprecated), usageWith(items_2, empty()), append_1(Help_argumentSection(detail, items_2), append_1(Help_groupSections(detail, "Options", items_2), append_1(ownOptions(items_2, builtIns_1), globalSection))), (detail.tag === 1) ? examples : empty()));
+    const leafPage = (description, deprecated, examples, items_2, builtIns_1) => (new HelpPage(Help_pageDescription(detail, description, deprecated), usageWith(items_2, empty()), append_1(Help_argumentSection(detail, items_2), append_1(ownOptions(items_2, builtIns_1), append_1(Help_groupSections(detail, "Options", items_2), globalSection))), (detail.tag === 1) ? examples : empty()));
     const groupPage = (description_1, deprecated_1, examples_1, commands, isRoot) => {
         const commandEntries = toList(delay(() => append(collect_1((command) => (!command.Hidden ? singleton_1(Help_entry(join(", ", cons(command.Name, command.Aliases)), Help_commandDescription(command))) : empty_1()), commands), delay(() => append((isRoot && cli.HelpCommand) ? singleton_1(Help_entry("help", "Show the help of a command")) : empty_1(), delay(() => (isRoot ? singleton_1(Help_entry("completion", Help_completionDescription)) : empty_1())))))));
         const commandUsage = usageWith(empty(), singleton("<COMMAND>"));
@@ -408,7 +408,7 @@ export function Help_page(cli, detail, path) {
             patternInput = [(usageWith(args.Items, empty()) + "\n") + commandUsage, args.Items, command_1.Examples];
         }
         const defaultItems = patternInput[1];
-        return new HelpPage(Help_pageDescription(detail, description_1, deprecated_1), patternInput[0], append_1(Help_section("Commands", commandEntries), append_1(Help_argumentSection(detail, defaultItems), append_1(Help_groupSections(detail, "Options", defaultItems), append_1(ownOptions(defaultItems, isRoot ? rootBuiltIns : singleton(Help_helpLine)), globalSection)))), (detail.tag === 1) ? append_1(examples_1, patternInput[2]) : empty());
+        return new HelpPage(Help_pageDescription(detail, description_1, deprecated_1), patternInput[0], append_1(Help_section("Commands", commandEntries), append_1(Help_argumentSection(detail, defaultItems), append_1(ownOptions(defaultItems, isRoot ? rootBuiltIns : singleton(Help_helpLine)), append_1(Help_groupSections(detail, "Options", defaultItems), globalSection)))), (detail.tag === 1) ? append_1(examples_1, patternInput[2]) : empty());
     };
     const matchValue_1 = resolution.Target;
     const matchValue_2 = resolution.Rest;
