@@ -88,12 +88,12 @@ let private answer (complete: string list -> CompletionResult) (words: string li
         line.Substring(typed.LastIndex, max 0 (line.Length - typed.LastIndex - replaced.Length))
         |> read
 
-    Shell.answer
+    ShellDriver.answer
         complete
         (List.skip (min 1 typed.Words.Length) typed.Words @ [ typed.Last ])
         kept.Last
         (fun directive candidate ->
-            let text = Shell.without kept.Last candidate.Label
+            let text = ShellDriver.without kept.Last candidate.Label
 
             match directive with
             | CompletionDirective.NoFiles -> Some(escape kept.Quote text)
@@ -132,12 +132,12 @@ __GUARD__    local IFS= directive path prefix kept line reply action=-f
 complete -F __FUNCTION__ __COMMAND__
 """
 
-let shell: Shell =
+let driver: ShellDriver =
     {
         Script = script
         Guard =
             "    command grep -qF '"
-            + Shell.marker
+            + ShellDriver.marker
             + "' __COMMAND__ 2>/dev/null || { compopt -o default 2>/dev/null; return 0; }\n"
         Answer = answer
     }

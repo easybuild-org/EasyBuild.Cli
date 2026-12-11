@@ -122,7 +122,7 @@ module Cli =
         | _ -> System.Int32.MaxValue
 
     /// The shells that the <c>completion</c> command supports.
-    let shells: string list = CompletionCommand.shells
+    let shells: Shell list = Shell.all
 
     /// <summary>
     /// Parses a command line.

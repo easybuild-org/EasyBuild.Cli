@@ -203,7 +203,7 @@ let tests =
 
                     assertThat
                         script.Out
-                        (isEqualTo [ (Completion.script "fish" "my-app").TrimEnd '\n' ])
+                        (isEqualTo [ (Completion.script Shell.Fish "my-app").TrimEnd '\n' ])
 
                     assertThat complete.Out (isEqualTo [ "test\tRun the tests\n:nofiles" ])
                 }

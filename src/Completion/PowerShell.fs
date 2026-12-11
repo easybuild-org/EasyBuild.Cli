@@ -45,12 +45,12 @@ let private answer (complete: string list -> CompletionResult) (words: string li
         else
             ""
 
-    Shell.answer
+    ShellDriver.answer
         complete
         words
         kept
         (fun _ candidate ->
-            let text = Shell.without kept candidate.Label
+            let text = ShellDriver.without kept candidate.Label
 
             let description =
                 if String.IsNullOrEmpty candidate.Description then
@@ -116,12 +116,12 @@ __GUARD__    # Parse the text before the cursor again, to leave out the words af
 }
 """
 
-let shell: Shell =
+let driver: ShellDriver =
     {
         Script = script
         Guard =
             "    if (-not (Select-String -Quiet -SimpleMatch '"
-            + Shell.marker
+            + ShellDriver.marker
             + "' -LiteralPath '__COMMAND__' -ErrorAction SilentlyContinue)) { return }\n"
         Answer = answer
     }

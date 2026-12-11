@@ -450,7 +450,7 @@ let tests =
             test (
                 "fish registers the base name of a command given as a path",
                 fun _ ->
-                    let script = Completion.script "fish" "./build.sh"
+                    let script = Completion.script Shell.Fish "./build.sh"
 
                     assertThat (script.Contains "complete -c build.sh -k -f") isTrue
             )
@@ -653,7 +653,9 @@ let tests =
                     |> List.iter check
 
                     for shell in Cli.shells do
-                        assertThat ((Completion.answer cli [ ":" + shell ]).StartsWith ":") isTrue
+                        assertThat
+                            ((Completion.answer cli [ ":" + Shell.name shell ]).StartsWith ":")
+                            isTrue
             )
 
             test (
@@ -661,8 +663,25 @@ let tests =
                 fun _ ->
                     for shell in Cli.shells do
                         assertThat
-                            ((Completion.script shell "my-app").Contains("__complete :" + shell))
+                            ((Completion.script shell "my-app")
+                                .Contains("__complete :" + Shell.name shell))
                             isTrue
+            )
+
+            test (
+                "Shell.all and Cli.shells list every supported shell with its CLI name",
+                fun _ ->
+                    assertThat Cli.shells (isEqualTo Shell.all)
+
+                    assertThat
+                        (Shell.all |> List.map Shell.name)
+                        (isEqualTo
+                            [
+                                "bash"
+                                "zsh"
+                                "fish"
+                                "pwsh"
+                            ])
             )
 
             test (

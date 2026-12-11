@@ -30,6 +30,42 @@ type HelpDetail =
     /// The full descriptions, the environment variables, the defaults and the examples. <c>--help</c> shows it.
     | Long
 
+/// A shell that the library generates completion scripts for.
+[<RequireQualifiedAccess>]
+type Shell =
+    /// Bash (<c>bash</c>).
+    | Bash
+    /// Zsh (<c>zsh</c>).
+    | Zsh
+    /// Fish (<c>fish</c>).
+    | Fish
+    /// PowerShell (<c>pwsh</c>).
+    | PowerShell
+
+/// Functions for supported shells.
+[<RequireQualifiedAccess>]
+module Shell =
+
+    /// All shells supported by the <c>completion</c> command.
+    let all: Shell list =
+        [
+            Shell.Bash
+            Shell.Zsh
+            Shell.Fish
+            Shell.PowerShell
+        ]
+
+    /// <summary>
+    /// Gives the command-line name of a shell (<c>bash</c>, <c>zsh</c>, <c>fish</c>, or <c>pwsh</c>).
+    /// </summary>
+    /// <param name="shell">The shell.</param>
+    let name (shell: Shell) : string =
+        match shell with
+        | Shell.Bash -> "bash"
+        | Shell.Zsh -> "zsh"
+        | Shell.Fish -> "fish"
+        | Shell.PowerShell -> "pwsh"
+
 /// What the command line asks for.
 [<RequireQualifiedAccess>]
 type CliResult<'Globals, 'Command> =
@@ -40,7 +76,7 @@ type CliResult<'Globals, 'Command> =
     /// Show the version.
     | ShowVersion of version: string
     /// Show the completion script for <c>shell</c>. The script registers the completion under <c>commandName</c>.
-    | ShowCompletionScript of shell: string * commandName: string
+    | ShowCompletionScript of shell: Shell * commandName: string
     /// Give completion candidates for the words. The shell script sends this request.
     | Complete of words: string list
 
@@ -129,20 +165,12 @@ module CliProblem =
 
 module internal CompletionCommand =
 
-    let shells: string list =
-        [
-            "bash"
-            "zsh"
-            "fish"
-            "pwsh"
-        ]
-
-    let args: Args<string * string option> =
+    let args: Args<Shell * string option> =
         args {
             let! shell =
                 Argument.create
                     "<SHELL>"
-                    (Value.choice (shells |> List.map (fun shell -> shell, shell)))
+                    (Value.choice (Shell.all |> List.map (fun shell -> Shell.name shell, shell)))
                 |> Argument.withHelp "Shell to print the completion script for"
                 |> Argument.required
 

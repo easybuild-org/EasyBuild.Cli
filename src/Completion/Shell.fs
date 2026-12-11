@@ -5,18 +5,18 @@ open EasyBuild.Cli
 
 /// The completion of one shell.
 [<NoComparison; NoEquality>]
-type internal Shell =
+type internal ShellDriver =
     {
         /// The completion script, with placeholders for the names.
         Script: string
-        /// The line of the script that looks for <c>Shell.marker</c> in the file.
+        /// The line of the script that looks for <c>ShellDriver.marker</c> in the file.
         Guard: string
         /// Gives the text that the script reads, from the words that it sends.
         Answer: (string list -> CompletionResult) -> string list -> string
     }
 
 [<RequireQualifiedAccess>]
-module internal Shell =
+module internal ShellDriver =
 
     /// A relative path names another program in each directory, so the scripts run it only when the file contains this text.
     [<Literal>]
