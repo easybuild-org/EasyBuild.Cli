@@ -221,49 +221,42 @@ export function findRestOption(options_mut, tokens_mut) {
 }
 
 /**
- * True for <c>-h</c>, also after flags: <c>-vh</c>.
+ * True for <c>-h</c>, also bundled with known short options: <c>-vh</c>, <c>-hv</c>, <c>-hp80</c>.
  */
 export function isShortHelp(options, text) {
-    const shorts = (index_mut) => {
+    const shorts = (index_mut, seenHelp_mut) => {
         shorts:
         while (true) {
-            const index = index_mut;
+            const index = index_mut, seenHelp = seenHelp_mut;
             let metadata_1;
             if (index >= text.length) {
-                return false;
+                return seenHelp;
             }
             else if (text[index] === "h") {
-                return true;
+                index_mut = (index + 1);
+                seenHelp_mut = true;
+                continue shorts;
             }
             else {
                 const matchValue = tryFind((metadata) => OptionMetadataModule_hasShort(text[index], metadata), options);
-                let matchResult, metadata_2;
-                if (matchValue != null) {
-                    if ((metadata_1 = matchValue, (metadata_1.Placeholder == null) && (metadata_1.RestName == null))) {
-                        matchResult = 0;
-                        metadata_2 = matchValue;
-                    }
-                    else {
-                        matchResult = 1;
-                    }
+                if (matchValue == null) {
+                    return false;
+                }
+                else if ((metadata_1 = matchValue, (metadata_1.Placeholder == null) && (metadata_1.RestName == null))) {
+                    const metadata_2 = matchValue;
+                    index_mut = (index + 1);
+                    seenHelp_mut = seenHelp;
+                    continue shorts;
                 }
                 else {
-                    matchResult = 1;
-                }
-                switch (matchResult) {
-                    case 0: {
-                        index_mut = (index + 1);
-                        continue shorts;
-                    }
-                    default:
-                        return false;
+                    return seenHelp;
                 }
             }
             break;
         }
     };
     if (isOption(text) && !startsWith(text, "--", 4)) {
-        return shorts(1);
+        return shorts(1, false);
     }
     else {
         return false;
@@ -616,10 +609,11 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                 }
                 else if ((token_6 = head(tokens_1), startsWith(token_6.Text, "-", 4) && (token_6.Text.length > 1))) {
                     const text = head(tokens_1).Text;
-                    const shorts = (index_1_mut, restFlag_mut, rest_8_mut) => {
+                    const shorts = (index_2_mut, restFlag_mut, rest_8_mut) => {
                         shorts:
                         while (true) {
-                            const index_1 = index_1_mut, restFlag = restFlag_mut, rest_8 = rest_8_mut;
+                            const index_2 = index_2_mut, restFlag = restFlag_mut, rest_8 = rest_8_mut;
+                            let scan;
                             const finish = (rest_9) => {
                                 if (restFlag == null) {
                                     return rest_9;
@@ -628,49 +622,84 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                                     return takenBy(restFlag, head(tokens_1), rest_9);
                                 }
                             };
-                            if (index_1 >= text.length) {
+                            if (index_2 >= text.length) {
                                 return finish(rest_8);
                             }
                             else {
-                                const matchValue_7 = find(byShort, text[index_1]);
-                                if (matchValue_7 == null) {
-                                    fail(new CliErrorKind(/* UnknownOption */ 0, ["-" + text[index_1], undefined]), head(tokens_1));
-                                    if (index_1 === (text.length - 1)) {
-                                        markUncertain(rest_8);
+                                const matchValue_8 = find(byShort, text[index_2]);
+                                if (matchValue_8 == null) {
+                                    if ((text[index_2] === "h") && ((scan = ((index_1_mut) => {
+                                        scan:
+                                        while (true) {
+                                            const index_1 = index_1_mut;
+                                            if (index_1 >= text.length) {
+                                                return false;
+                                            }
+                                            else if (text[index_1] === "h") {
+                                                index_1_mut = (index_1 + 1);
+                                                continue scan;
+                                            }
+                                            else {
+                                                const matchValue_7 = find(byShort, text[index_1]);
+                                                if (matchValue_7 == null) {
+                                                    return true;
+                                                }
+                                                else if (matchValue_7.Placeholder == null) {
+                                                    const metadata_17 = matchValue_7;
+                                                    index_1_mut = (index_1 + 1);
+                                                    continue scan;
+                                                }
+                                                else {
+                                                    return false;
+                                                }
+                                            }
+                                            break;
+                                        }
+                                    }), scan(1)))) {
+                                        index_2_mut = (index_2 + 1);
+                                        restFlag_mut = restFlag;
+                                        rest_8_mut = rest_8;
+                                        continue shorts;
                                     }
-                                    index_1_mut = (index_1 + 1);
-                                    restFlag_mut = restFlag;
+                                    else {
+                                        fail(new CliErrorKind(/* UnknownOption */ 0, ["-" + text[index_2], undefined]), head(tokens_1));
+                                        if (index_2 === (text.length - 1)) {
+                                            markUncertain(rest_8);
+                                        }
+                                        index_2_mut = (index_2 + 1);
+                                        restFlag_mut = restFlag;
+                                        rest_8_mut = rest_8;
+                                        continue shorts;
+                                    }
+                                }
+                                else if (matchValue_8.Placeholder == null) {
+                                    const metadata_22 = matchValue_8;
+                                    add(metadata_22.Long, new Token("true", head(tokens_1).Source, head(tokens_1).OptionSource));
+                                    index_2_mut = (index_2 + 1);
+                                    restFlag_mut = ((metadata_22.RestName != null) ? metadata_22 : restFlag);
                                     rest_8_mut = rest_8;
                                     continue shorts;
                                 }
-                                else if (matchValue_7.Placeholder == null) {
-                                    const metadata_20 = matchValue_7;
-                                    add(metadata_20.Long, new Token("true", head(tokens_1).Source, head(tokens_1).OptionSource));
-                                    index_1_mut = (index_1 + 1);
-                                    restFlag_mut = ((metadata_20.RestName != null) ? metadata_20 : restFlag);
-                                    rest_8_mut = rest_8;
-                                    continue shorts;
+                                else if ((index_2 + 1) < text.length) {
+                                    const metadata_23 = matchValue_8;
+                                    add(metadata_23.Long, new Token(substring(text, index_2 + 1), head(tokens_1).Source, head(tokens_1).OptionSource));
+                                    return finish(takenBy(metadata_23, head(tokens_1), rest_8));
                                 }
-                                else if ((index_1 + 1) < text.length) {
-                                    const metadata_21 = matchValue_7;
-                                    add(metadata_21.Long, new Token(substring(text, index_1 + 1), head(tokens_1).Source, head(tokens_1).OptionSource));
-                                    return finish(takenBy(metadata_21, head(tokens_1), rest_8));
-                                }
-                                else if (matchValue_7.ImplicitValue != null) {
-                                    const metadata_22 = matchValue_7;
-                                    add(metadata_22.Long, new Token(value_3(metadata_22.ImplicitValue), head(tokens_1).Source, head(tokens_1).OptionSource));
-                                    return finish(takenBy(metadata_22, head(tokens_1), rest_8));
+                                else if (matchValue_8.ImplicitValue != null) {
+                                    const metadata_24 = matchValue_8;
+                                    add(metadata_24.Long, new Token(value_3(metadata_24.ImplicitValue), head(tokens_1).Source, head(tokens_1).OptionSource));
+                                    return finish(takenBy(metadata_24, head(tokens_1), rest_8));
                                 }
                                 else {
-                                    const metadata_23 = matchValue_7;
+                                    const metadata_25 = matchValue_8;
                                     if (isEmpty(rest_8)) {
-                                        missingValue("-" + text[index_1], metadata_23, head(tokens_1));
+                                        missingValue("-" + text[index_2], metadata_25, head(tokens_1));
                                         return empty();
                                     }
                                     else {
                                         const next_3 = head(rest_8);
-                                        add(metadata_23.Long, new Token(next_3.Text, next_3.Source, head(tokens_1).Source));
-                                        return finish(takenBy(metadata_23, head(tokens_1), tail(rest_8)));
+                                        add(metadata_25.Long, new Token(next_3.Text, next_3.Source, head(tokens_1).Source));
+                                        return finish(takenBy(metadata_25, head(tokens_1), tail(rest_8)));
                                     }
                                 }
                             }
@@ -779,13 +808,13 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
     const enumerator_6 = getEnumerator(options);
     try {
         while (enumerator_6["System.Collections.IEnumerator.MoveNext"]()) {
-            const metadata_24 = enumerator_6["System.Collections.Generic.IEnumerator`1.get_Current"]();
-            const matchValue_10 = metadata_24.EnvironmentVariable;
+            const metadata_26 = enumerator_6["System.Collections.Generic.IEnumerator`1.get_Current"]();
+            const matchValue_11 = metadata_26.EnvironmentVariable;
             let matchResult_4, name_6;
-            if (matchValue_10 != null) {
-                if (!values.has(metadata_24.Long)) {
+            if (matchValue_11 != null) {
+                if (!values.has(metadata_26.Long)) {
                     matchResult_4 = 0;
-                    name_6 = matchValue_10;
+                    name_6 = matchValue_11;
                 }
                 else {
                     matchResult_4 = 1;
@@ -796,21 +825,21 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
             }
             switch (matchResult_4) {
                 case 0: {
-                    const matchValue_11 = environment(name_6);
-                    if (matchValue_11 == null) {
+                    const matchValue_12 = environment(name_6);
+                    if (matchValue_12 == null) {
                     }
                     else {
-                        add(metadata_24.Long, new Token(matchValue_11, new Source(/* EnvironmentVariable */ 1, [name_6]), new Source(/* EnvironmentVariable */ 1, [name_6])));
+                        add(metadata_26.Long, new Token(matchValue_12, new Source(/* EnvironmentVariable */ 1, [name_6]), new Source(/* EnvironmentVariable */ 1, [name_6])));
                     }
                     break;
                 }
             }
-            const matchValue_12 = metadata_24.ConfigurationKey;
+            const matchValue_13 = metadata_26.ConfigurationKey;
             let matchResult_5, key_3;
-            if (matchValue_12 != null) {
-                if (!values.has(metadata_24.Long)) {
+            if (matchValue_13 != null) {
+                if (!values.has(metadata_26.Long)) {
                     matchResult_5 = 0;
-                    key_3 = matchValue_12;
+                    key_3 = matchValue_13;
                 }
                 else {
                     matchResult_5 = 1;
@@ -821,11 +850,11 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
             }
             switch (matchResult_5) {
                 case 0: {
-                    const matchValue_13 = configuration(key_3);
-                    if (matchValue_13 == null) {
+                    const matchValue_14 = configuration(key_3);
+                    if (matchValue_14 == null) {
                     }
                     else {
-                        add(metadata_24.Long, new Token(matchValue_13, new Source(/* Configuration */ 2, [key_3]), new Source(/* Configuration */ 2, [key_3])));
+                        add(metadata_26.Long, new Token(matchValue_14, new Source(/* Configuration */ 2, [key_3]), new Source(/* Configuration */ 2, [key_3])));
                     }
                     break;
                 }

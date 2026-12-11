@@ -126,7 +126,7 @@ export const shells = ShellModule_all;
  * An <c>Error</c> contains all the usage errors, in the order of the command line.
  */
 export function parse(environment, arguments$, cli) {
-    let resolution, path_6, pending_4, matchValue_14, path_1, stopAtFirstPositional_1, option_7, args, rest_9, options_3, matchValue_9, patternInput, loop, tokenized, errors_5, blamed, options_1, both;
+    let resolution, path_6, pending_4, matchValue_14, path_1, stopAtFirstPositional_1, option_9, args, pending_1, rest_9, options_3, builtIn, matchValue_9, option_5, patternInput, loop, tokenized, errors_5, blamed, options_1, both;
     const globalOptions = ItemModule_options(cli.Globals.Items);
     const tokens = Resolve_tokens(ofSeq(arguments$));
     const combine = (errors, result) => {
@@ -356,7 +356,7 @@ export function parse(environment, arguments$, cli) {
             default:
                 return new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* UnexpectedArgument */ 7, [token_20.Text]), token_20.Source))]);
         }
-    }) : ((matchValue_14.tag === 1) ? ((matchValue_14.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_6, defaultArg(helpDetail(matchValue_14.fields[1].fields[0].Text), HelpDetail.Short)])])) : ((matchValue_14.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue_14.fields[1].fields[0].Source))])) : ((matchValue_14.fields[1].tag === 3) ? unknownCommand(path_6, matchValue_14.fields[0], matchValue_14.fields[1].fields[0]) : afterPending(path_6, pending_4, () => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_6, HelpDetail.Short])])))))) : ((matchValue_14.tag === 0) ? ((path_1 = path_6, (stopAtFirstPositional_1 = defaultArg((option_7 = matchValue_14.fields[0], (option_7 != null) ? option_7.StopAtFirstPositional : undefined), false), (args = matchValue_14.fields[1], (rest_9 = resolution.Rest, (options_3 = append(globalOptions, ItemModule_options(args.Items)), (matchValue_9 = scanOptions(options_3, stopAtFirstPositional_1, (text) => {
+    }) : ((matchValue_14.tag === 1) ? ((matchValue_14.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_6, defaultArg(helpDetail(matchValue_14.fields[1].fields[0].Text), HelpDetail.Short)])])) : ((matchValue_14.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue_14.fields[1].fields[0].Source))])) : ((matchValue_14.fields[1].tag === 3) ? unknownCommand(path_6, matchValue_14.fields[0], matchValue_14.fields[1].fields[0]) : afterPending(path_6, pending_4, () => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_6, HelpDetail.Short])])))))) : ((matchValue_14.tag === 0) ? ((path_1 = path_6, (stopAtFirstPositional_1 = defaultArg((option_9 = matchValue_14.fields[0], (option_9 != null) ? option_9.StopAtFirstPositional : undefined), false), (args = matchValue_14.fields[1], (pending_1 = pending_4, (rest_9 = resolution.Rest, (options_3 = append(globalOptions, ItemModule_options(args.Items)), (builtIn = ((text) => {
         const matchValue_8 = helpDetail(text);
         if (matchValue_8 == null) {
             if (isShortHelp(options_3, text)) {
@@ -372,7 +372,7 @@ export function parse(environment, arguments$, cli) {
         else {
             return new CliResult$2(/* ShowHelp */ 1, [path_1, matchValue_8]);
         }
-    }, rest_9), (matchValue_9 == null) ? ((patternInput = ((loop = ((kept_mut, errors_4_mut, tokens_2_mut) => {
+    }), (matchValue_9 = ((option_5 = scanOptions(options_3, stopAtFirstPositional_1, builtIn, pending_1), (option_5 != null) ? option_5 : scanOptions(options_3, stopAtFirstPositional_1, builtIn, rest_9))), (matchValue_9 == null) ? ((patternInput = ((loop = ((kept_mut, errors_4_mut, tokens_2_mut) => {
         loop:
         while (true) {
             const kept = kept_mut, errors_4 = errors_4_mut, tokens_2 = tokens_2_mut;
@@ -428,7 +428,7 @@ export function parse(environment, arguments$, cli) {
             }
             break;
         }
-    }), loop(empty(), empty(), pending_4))), (tokenized = tokenize(environment, cli.Configuration, stopAtFirstPositional_1, builtInOptions(path_1), append(cli.Globals.Items, args.Items), append(patternInput[0], rest_9)), (errors_5 = append(patternInput[1], tokenized.Errors), (blamed = ((options_1 = options_3, choose((error) => {
+    }), loop(empty(), empty(), pending_1))), (tokenized = tokenize(environment, cli.Configuration, stopAtFirstPositional_1, builtInOptions(path_1), append(cli.Globals.Items, args.Items), append(patternInput[0], rest_9)), (errors_5 = append(patternInput[1], tokenized.Errors), (blamed = ((options_1 = options_3, choose((error) => {
         const matchValue_4 = error.Kind;
         let matchResult_4, name, name_1;
         switch (matchValue_4.tag) {
@@ -513,7 +513,7 @@ export function parse(environment, arguments$, cli) {
         else {
             return false;
         }
-    }, list_5), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9]))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [value_5(cli.Version)])]))))))))))) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path_6 = resolution.Path, (pending_4 = resolution.Pending, (matchValue_14 = resolution.Target, (matchValue_14.tag === 2) ? afterPending(path_6, pending_4, () => {
+    }, list_5), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9]))))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [value_5(cli.Version)])]))))))))))) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path_6 = resolution.Path, (pending_4 = resolution.Pending, (matchValue_14 = resolution.Target, (matchValue_14.tag === 2) ? afterPending(path_6, pending_4, () => {
         const rest_10 = resolution.Rest;
         const matchValue_12 = scanOptions(ItemModule_options(CompletionCommand_args.Items), false, helpDetail, rest_10);
         if (matchValue_12 == null) {
@@ -625,7 +625,7 @@ export function parse(environment, arguments$, cli) {
             default:
                 return new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* UnexpectedArgument */ 7, [token_20.Text]), token_20.Source))]);
         }
-    }) : ((matchValue_14.tag === 1) ? ((matchValue_14.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_6, defaultArg(helpDetail(matchValue_14.fields[1].fields[0].Text), HelpDetail.Short)])])) : ((matchValue_14.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue_14.fields[1].fields[0].Source))])) : ((matchValue_14.fields[1].tag === 3) ? unknownCommand(path_6, matchValue_14.fields[0], matchValue_14.fields[1].fields[0]) : afterPending(path_6, pending_4, () => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_6, HelpDetail.Short])])))))) : ((matchValue_14.tag === 0) ? ((path_1 = path_6, (stopAtFirstPositional_1 = defaultArg((option_7 = matchValue_14.fields[0], (option_7 != null) ? option_7.StopAtFirstPositional : undefined), false), (args = matchValue_14.fields[1], (rest_9 = resolution.Rest, (options_3 = append(globalOptions, ItemModule_options(args.Items)), (matchValue_9 = scanOptions(options_3, stopAtFirstPositional_1, (text) => {
+    }) : ((matchValue_14.tag === 1) ? ((matchValue_14.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_6, defaultArg(helpDetail(matchValue_14.fields[1].fields[0].Text), HelpDetail.Short)])])) : ((matchValue_14.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue_14.fields[1].fields[0].Source))])) : ((matchValue_14.fields[1].tag === 3) ? unknownCommand(path_6, matchValue_14.fields[0], matchValue_14.fields[1].fields[0]) : afterPending(path_6, pending_4, () => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_6, HelpDetail.Short])])))))) : ((matchValue_14.tag === 0) ? ((path_1 = path_6, (stopAtFirstPositional_1 = defaultArg((option_9 = matchValue_14.fields[0], (option_9 != null) ? option_9.StopAtFirstPositional : undefined), false), (args = matchValue_14.fields[1], (pending_1 = pending_4, (rest_9 = resolution.Rest, (options_3 = append(globalOptions, ItemModule_options(args.Items)), (builtIn = ((text) => {
         const matchValue_8 = helpDetail(text);
         if (matchValue_8 == null) {
             if (isShortHelp(options_3, text)) {
@@ -641,7 +641,7 @@ export function parse(environment, arguments$, cli) {
         else {
             return new CliResult$2(/* ShowHelp */ 1, [path_1, matchValue_8]);
         }
-    }, rest_9), (matchValue_9 == null) ? ((patternInput = ((loop = ((kept_mut_1, errors_4_mut_1, tokens_2_mut_1) => {
+    }), (matchValue_9 = ((option_5 = scanOptions(options_3, stopAtFirstPositional_1, builtIn, pending_1), (option_5 != null) ? option_5 : scanOptions(options_3, stopAtFirstPositional_1, builtIn, rest_9))), (matchValue_9 == null) ? ((patternInput = ((loop = ((kept_mut_1, errors_4_mut_1, tokens_2_mut_1) => {
         loop:
         while (true) {
             const kept = kept_mut_1, errors_4 = errors_4_mut_1, tokens_2 = tokens_2_mut_1;
@@ -697,7 +697,7 @@ export function parse(environment, arguments$, cli) {
             }
             break;
         }
-    }), loop(empty(), empty(), pending_4))), (tokenized = tokenize(environment, cli.Configuration, stopAtFirstPositional_1, builtInOptions(path_1), append(cli.Globals.Items, args.Items), append(patternInput[0], rest_9)), (errors_5 = append(patternInput[1], tokenized.Errors), (blamed = ((options_1 = options_3, choose((error) => {
+    }), loop(empty(), empty(), pending_1))), (tokenized = tokenize(environment, cli.Configuration, stopAtFirstPositional_1, builtInOptions(path_1), append(cli.Globals.Items, args.Items), append(patternInput[0], rest_9)), (errors_5 = append(patternInput[1], tokenized.Errors), (blamed = ((options_1 = options_3, choose((error) => {
         const matchValue_4 = error.Kind;
         let matchResult_7, name, name_1;
         switch (matchValue_4.tag) {
@@ -782,7 +782,7 @@ export function parse(environment, arguments$, cli) {
         else {
             return false;
         }
-    }, list_5), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9]))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [value_5(cli.Version)])])))))))))));
+    }, list_5), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9]))))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [value_5(cli.Version)])])))))))))));
 }
 
 /**
