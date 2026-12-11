@@ -2,6 +2,7 @@ namespace EasyBuild.Cli
 
 open System
 open Scriptorium
+open EasyBuild.Cli.Advanced
 
 /// The functions that decorate parts of help and error output, for example with colors.
 type TextStyle =

@@ -3,6 +3,7 @@ module internal EasyBuild.Cli.Tokenizer
 
 open System
 open System.Collections.Generic
+open EasyBuild.Cli.Advanced
 
 let private takesNextToken (metadata: OptionMetadata) =
     metadata.Placeholder.IsSome && metadata.ImplicitValue.IsNone

@@ -1,5 +1,7 @@
 namespace EasyBuild.Cli
 
+open EasyBuild.Cli.Advanced
+
 [<RequireQualifiedAccess>]
 type internal GroupStop =
     /// The command line ends before a command name.

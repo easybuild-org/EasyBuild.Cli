@@ -4,6 +4,7 @@ open System
 open System.Threading
 open System.Threading.Tasks
 open Fable.Core
+open EasyBuild.Cli.Advanced
 
 /// Functions to define, parse, check and run a CLI.
 [<RequireQualifiedAccess>]

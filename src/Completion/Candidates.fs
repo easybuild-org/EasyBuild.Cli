@@ -1,6 +1,7 @@
 module internal EasyBuild.Cli.Candidates
 
 open System
+open EasyBuild.Cli.Advanced
 
 let private candidate (label: string) (description: string) : CompletionCandidate =
     {

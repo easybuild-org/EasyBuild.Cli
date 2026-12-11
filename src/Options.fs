@@ -1,6 +1,7 @@
 namespace EasyBuild.Cli
 
 open Parsing
+open EasyBuild.Cli.Advanced
 
 /// An option that takes a value, before a final function sets how many values it accepts.
 ///
