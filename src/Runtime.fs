@@ -2,7 +2,6 @@ namespace EasyBuild.Cli
 
 open System
 open System.Threading
-open Scriptorium
 open Fable.Core
 open Fable.Core.JsInterop
 open System.Diagnostics
@@ -60,20 +59,9 @@ type CliRuntime =
         CancellationToken: CancellationToken
     }
 
-/// Runtimes and styles.
+/// Runtimes.
 [<RequireQualifiedAccess>]
 module CliRuntime =
-
-    /// Writes headings, labels, errors, warnings and hints with ANSI colors.
-    let colored: TextStyle =
-        {
-            Heading = Ink.underline >> Ink.bold
-            Label = Ink.bold
-            Error = Ink.red >> Ink.bold
-            Warning = Ink.yellow >> Ink.bold
-            Pointer = Ink.red
-            Hint = Ink.green
-        }
 
     let private environment (name: string) =
         Environment.GetEnvironmentVariable name |> Option.ofObj
@@ -145,12 +133,12 @@ module CliRuntime =
             Error = fun text -> Console.Error.WriteLine text
             OutStyle =
                 if colorsEnabled (isOutputRedirected ()) then
-                    colored
+                    TextStyle.colored
                 else
                     TextStyle.plain
             ErrorStyle =
                 if colorsEnabled (isErrorRedirected ()) then
-                    colored
+                    TextStyle.colored
                 else
                     TextStyle.plain
             Width = width ()

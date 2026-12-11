@@ -237,7 +237,7 @@ let tests =
                         runIn
                             (fun runtime ->
                                 { runtime with
-                                    ErrorStyle = CliRuntime.colored
+                                    ErrorStyle = TextStyle.colored
                                 }
                             )
                             [ "biuld" ]

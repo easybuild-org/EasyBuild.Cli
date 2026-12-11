@@ -98,4 +98,4 @@ Help.page cli HelpDetail.Short [ "test"; "dotnet" ]
 | Style | Colors |
 | --- | --- |
 | `TextStyle.plain{:fsharp}` | None |
-| `CliRuntime.colored{:fsharp}` | The same as in the terminal |
+| `TextStyle.colored{:fsharp}` | The same as in the terminal |
