@@ -14,8 +14,8 @@ module Completion =
     /// </summary>
     /// <param name="cli">The CLI.</param>
     /// <param name="words">The words after the program name. The last word is the word that the user completes.</param>
-    let complete (cli: Cli<'Globals, 'Command>) (words: string list) : CompletionResult =
-        Candidates.complete cli words
+    let complete (cli: Cli<'Globals, 'Command>) (words: string seq) : CompletionResult =
+        Candidates.complete cli (List.ofSeq words)
 
     /// <summary>
     /// Writes a completion result for the script of a shell that the library does not support.
@@ -54,14 +54,16 @@ module Completion =
     /// </summary>
     /// <param name="cli">The CLI.</param>
     /// <param name="words">The words of <c>CliResult.Complete</c>.</param>
-    let answer (cli: Cli<'Globals, 'Command>) (words: string list) : string =
+    let answer (cli: Cli<'Globals, 'Command>) (words: string seq) : string =
+        let words = List.ofSeq words
+
         let shell =
             Shell.all
             |> List.tryFind (fun shell -> List.tryHead words = Some(":" + Shell.name shell))
 
         match shell with
-        | Some shell -> (driver shell).Answer (complete cli) (List.tail words)
-        | None -> complete cli words |> render
+        | Some shell -> (driver shell).Answer (Candidates.complete cli) (List.tail words)
+        | None -> Candidates.complete cli words |> render
 
     let private isRelativePath (commandName: string) =
         commandName.IndexOfAny

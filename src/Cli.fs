@@ -135,13 +135,13 @@ module Cli =
     /// <param name="cli">The CLI.</param>
     let parse
         (environment: string -> string option)
-        (arguments: string list)
+        (arguments: string seq)
         (cli: Cli<'Globals, 'Command>)
         : Result<CliResult<'Globals, 'Command>, CliError list>
         =
         let globalOptions = Item.options cli.Globals.Items
 
-        let tokens = Resolve.tokens arguments
+        let tokens = arguments |> List.ofSeq |> Resolve.tokens
 
         let combine (errors: CliError list) (result: Result<'Value, CliError list>) =
             match errors, result with
@@ -657,14 +657,14 @@ module Cli =
     /// <param name="cli">The CLI.</param>
     let runWith
         (runtime: CliRuntime)
-        (arguments: string array)
+        (arguments: string seq)
         (handler: 'Globals -> 'Command -> CancellationToken -> Task<int>)
         (cli: Cli<'Globals, 'Command>)
         : Task<int>
         =
         task {
             let codes = runtime.ExitCodes
-            let arguments = List.ofArray arguments
+            let arguments = List.ofSeq arguments
 
             let cancelled () =
                 runtime.CancellationToken.IsCancellationRequested
@@ -742,7 +742,7 @@ module Cli =
 
     let private runInProcess
         (observesCancellation: bool)
-        (arguments: string array)
+        (arguments: string seq)
         (handler: 'Globals -> 'Command -> CancellationToken -> Task<int>)
         (cli: Cli<'Globals, 'Command>)
         : int
@@ -797,7 +797,7 @@ module Cli =
     /// <param name="handler">The function that runs the parsed command and gives its exit code. It receives the token that Ctrl+C cancels.</param>
     /// <param name="cli">The CLI.</param>
     let runTask
-        (arguments: string array)
+        (arguments: string seq)
         (handler: 'Globals -> 'Command -> CancellationToken -> Task<int>)
         (cli: Cli<'Globals, 'Command>)
         : int
@@ -814,7 +814,7 @@ module Cli =
     /// <param name="handler">The function that runs the parsed command and gives its exit code.</param>
     /// <param name="cli">The CLI.</param>
     let run
-        (arguments: string array)
+        (arguments: string seq)
         (handler: 'Globals -> 'Command -> int)
         (cli: Cli<'Globals, 'Command>)
         : int
@@ -835,7 +835,7 @@ module Cli =
     /// <param name="handler">The function that runs the parsed command and gives its exit code.</param>
     /// <param name="cli">The CLI.</param>
     let runAsync
-        (arguments: string array)
+        (arguments: string seq)
         (handler: 'Globals -> 'Command -> Async<int>)
         (cli: Cli<'Globals, 'Command>)
         : int
@@ -866,7 +866,7 @@ module Cli =
     /// <param name="arguments">The arguments after the program name.</param>
     /// <param name="cli">The CLI. Each command gives its handler.</param>
     let runHandlers
-        (arguments: string array)
+        (arguments: string seq)
         (cli: Cli<'Globals, 'Globals -> CancellationToken -> Task<int>>)
         : int
         =

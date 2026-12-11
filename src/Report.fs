@@ -110,10 +110,11 @@ module Report =
     /// <param name="errors">The errors that <c>Cli.parse</c> gives.</param>
     let create
         (cli: Cli<'Globals, 'Command>)
-        (arguments: string list)
+        (arguments: string seq)
         (errors: CliError list)
         : ErrorReport
         =
+        let arguments = List.ofSeq arguments
         // The program name is the first word, so argument N is words[N + 1].
         let words = cli.Name :: (arguments |> List.map quote)
         let commandLine = String.Join(" ", words)
