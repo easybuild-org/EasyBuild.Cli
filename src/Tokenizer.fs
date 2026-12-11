@@ -77,25 +77,26 @@ let rec findRestOption (options: OptionMetadata list) (tokens: string list) =
         | None, Some _, _ :: afterValue -> findRestOption options afterValue
         | None, _, _ -> findRestOption options rest
 
-/// True for <c>-h</c>, also after flags: <c>-vh</c>.
+/// True for <c>-h</c>, also bundled with known short options: <c>-vh</c>, <c>-hv</c>, <c>-hp80</c>.
 let isShortHelp (options: OptionMetadata list) (text: string) : bool =
-    let rec shorts (index: int) =
+    let rec shorts (index: int) (seenHelp: bool) =
         if index >= text.Length then
-            false
+            seenHelp
         elif text.[index] = 'h' then
-            true
+            shorts (index + 1) true
         else
             match
                 options
                 |> List.tryFind (fun metadata -> OptionMetadata.hasShort text.[index] metadata)
             with
             | Some metadata when metadata.Placeholder.IsNone && metadata.RestName.IsNone ->
-                shorts (index + 1)
-            | _ -> false
+                shorts (index + 1) seenHelp
+            | Some _ -> seenHelp
+            | None -> false
 
     isOption text
     && not (text.StartsWith("--", StringComparison.Ordinal))
-    && shorts 1
+    && shorts 1 false
 
 /// True when the token contains only these options: <c>--port=80</c>, <c>--no-color</c>, <c>-vp80</c>.
 let isOptionOf (options: OptionMetadata list) (text: string) : bool =
@@ -299,6 +300,20 @@ let tokenize
             ->
             let text = token.Text
 
+            let hasUnknownShort () =
+                let rec scan (index: int) =
+                    if index >= text.Length then
+                        false
+                    elif text.[index] = 'h' then
+                        scan (index + 1)
+                    else
+                        match find byShort text.[index] with
+                        | Some metadata when metadata.Placeholder.IsNone -> scan (index + 1)
+                        | Some _ -> false
+                        | None -> true
+
+                scan 1
+
             // Gives the tokens that the loop must still read. The last rest flag of the token takes them.
             let rec shorts
                 (index: int)
@@ -362,6 +377,9 @@ let tokenize
                         | [] ->
                             missingValue ("-" + string text.[index]) metadata token
                             []
+                    // h in -hx, the built-in help next to an unknown short option
+                    | None when text.[index] = 'h' && hasUnknownShort () ->
+                        shorts (index + 1) restFlag rest
                     | None ->
                         fail (CliErrorKind.UnknownOption("-" + string text.[index], None)) token
 

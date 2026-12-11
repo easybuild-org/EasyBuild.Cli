@@ -421,5 +421,32 @@ let tests =
                                 "beta"
                             ])
             )
+
+            test (
+                "isShortHelp matches -h bundled with known short options",
+                fun _ ->
+                    let restFlag =
+                        Flag.create "--run" |> Flag.withShort 'r' |> Flag.rest "<ARGS>" |> _.Items
+
+                    let options = Item.options (items @ restFlag)
+
+                    assertThat (Tokenizer.isShortHelp options "-h") (isEqualTo true)
+                    assertThat (Tokenizer.isShortHelp options "-vh") (isEqualTo true)
+                    assertThat (Tokenizer.isShortHelp options "-hv") (isEqualTo true)
+                    assertThat (Tokenizer.isShortHelp options "-vhw") (isEqualTo true)
+                    assertThat (Tokenizer.isShortHelp options "-hh") (isEqualTo true)
+                    assertThat (Tokenizer.isShortHelp options "-hc") (isEqualTo true)
+                    assertThat (Tokenizer.isShortHelp options "-hj2") (isEqualTo true)
+                    assertThat (Tokenizer.isShortHelp options "-hr") (isEqualTo true)
+
+                    assertThat (Tokenizer.isShortHelp options "-hfoo") (isEqualTo false)
+                    assertThat (Tokenizer.isShortHelp options "-xh") (isEqualTo false)
+                    assertThat (Tokenizer.isShortHelp options "-v") (isEqualTo false)
+                    assertThat (Tokenizer.isShortHelp options "-ch") (isEqualTo false)
+                    assertThat (Tokenizer.isShortHelp options "-rh") (isEqualTo false)
+                    assertThat (Tokenizer.isShortHelp options "-") (isEqualTo false)
+                    assertThat (Tokenizer.isShortHelp options "--") (isEqualTo false)
+                    assertThat (Tokenizer.isShortHelp options "--help") (isEqualTo false)
+            )
         ]
     )
