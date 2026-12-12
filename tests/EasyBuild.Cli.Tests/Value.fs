@@ -3,6 +3,7 @@ module EasyBuild.Cli.Tests.Value
 open System
 open EasyBuild.Cli
 open Scriptorium.Nib.Assertion
+open EasyBuild.Cli.Tests.Snapshots
 open type Scriptorium.Quill.Test
 
 type Port = Port of int
@@ -594,7 +595,7 @@ let tests =
 
             test (
                 "a custom value parses, formats and documents itself",
-                fun _ ->
+                fun context ->
                     assertThat (parse port "8080") (isEqualTo (Ok(Port 8080)))
                     assertThat (parse port "0") (isEqualTo (Error "'0' is not a port"))
 
@@ -604,22 +605,19 @@ let tests =
                         |> CliOption.defaultTo (Port 8080)
                         |> optionHelp
 
-                    assertThat
-                        (help.Contains
-                            "--port <PORT>  Port to listen on [1 to 65535] [default: 8080]")
-                        isTrue
+                    snapshot context help
             )
 
             test (
                 "the help of a value is shown next to an argument",
-                fun _ ->
+                fun context ->
                     let help =
                         Argument.create "<JOBS>" (Value.between 1 64 Value.int)
                         |> Argument.withHelp "Parallel jobs"
                         |> Argument.required
                         |> optionHelp
 
-                    assertThat (help.Contains "<JOBS>  Parallel jobs [between 1 and 64]") isTrue
+                    snapshot context help
             )
         ]
     )

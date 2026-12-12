@@ -2,7 +2,7 @@ module EasyBuild.Cli.Tests.Help
 
 open EasyBuild.Cli
 open Scriptorium.Nib.Assertion
-open Scriptorium.Nib.Snapshot
+open EasyBuild.Cli.Tests.Snapshots
 open type Scriptorium.Quill.Test
 
 type Target =
@@ -118,9 +118,6 @@ let render path =
 let renderShort path =
     Help.page cli HelpDetail.Short path |> Help.render
 
-let snapshot (context: Scriptorium.Quill.TestContext) (text: string) =
-    context.snapshotWith (id, text)
-
 let networkCli =
     Cli.create "server"
     |> Cli.withArgs (
@@ -142,7 +139,7 @@ let networkCli =
     )
 
 let tests =
-    testSequenced (
+    testList (
         "Help",
         [
             test ("long help of the root", fun context -> snapshot context (render []))
@@ -182,7 +179,7 @@ let tests =
 
             test (
                 "help leaves out an empty default",
-                fun _ ->
+                fun context ->
                     let text =
                         Cli.create "upload"
                         |> Cli.withArgs (
@@ -200,6 +197,7 @@ let tests =
                         |> fun cli -> Help.page cli HelpDetail.Long [] |> Help.render
 
                     assertThat (text.Contains "[default") isFalse
+                    snapshot context text
             )
 
             test (
@@ -272,7 +270,7 @@ let tests =
 
             test (
                 "help shows that an option with an implicit value can be written without it",
-                fun _ ->
+                fun context ->
                     let text =
                         Cli.create "release"
                         |> Cli.withArgs (
@@ -284,11 +282,7 @@ let tests =
                         )
                         |> fun cli -> Help.page cli HelpDetail.Long [] |> Help.render
 
-                    assertThat
-                        (text.Contains "Usage: release [OPTIONS] --pre-release[=<PREFIX>]")
-                        isTrue
-
-                    assertThat (text.Contains "  --pre-release[=<PREFIX>]") isTrue
+                    snapshot context text
             )
 
             test (
@@ -376,7 +370,7 @@ let tests =
 
             test (
                 "help shows flag defaults as on or off",
-                fun _ ->
+                fun context ->
                     let flagCli =
                         Cli.create "my-app"
                         |> Cli.withArgs (
@@ -396,17 +390,19 @@ let tests =
                             }
                         )
 
-                    let longHelp = Help.page flagCli HelpDetail.Long [] |> Help.render
-                    assertThat (longHelp.Contains "Use color [default: on]") isTrue
-                    assertThat (longHelp.Contains "Use cache [default: off]") isTrue
+                    snapshotNamed
+                        context
+                        "long"
+                        (Help.page flagCli HelpDetail.Long [] |> Help.render)
 
                     let shortHelp = Help.page flagCli HelpDetail.Short [] |> Help.render
                     assertThat (shortHelp.Contains "[default:") isFalse
+                    snapshotNamed context "short" shortHelp
             )
 
             test (
                 "help shows possible values for an option with more than four choices",
-                fun _ ->
+                fun context ->
                     let levels =
                         Value.choice
                             [
@@ -426,25 +422,19 @@ let tests =
                             |> CliOption.defaultTo "info"
                         )
 
-                    let longText = Help.page logCli HelpDetail.Long [] |> Help.render
+                    snapshotNamed
+                        context
+                        "long"
+                        (Help.page logCli HelpDetail.Long [] |> Help.render)
+
                     let shortText = Help.page logCli HelpDetail.Short [] |> Help.render
-
-                    assertThat
-                        (longText.Contains
-                            "  -l, --level <VALUE>  Log level [possible values: trace, debug, info, warn, error] [default: info]")
-                        isTrue
-
-                    assertThat
-                        (shortText.Contains
-                            "  -l, --level <VALUE>  Log level [possible values: trace, debug, info, warn, error]")
-                        isTrue
-
                     assertThat (shortText.Contains "[default:") isFalse
+                    snapshotNamed context "short" shortText
             )
 
             test (
                 "help shows possible values when a choice option overrides its placeholder and avoids duplicating inline choices",
-                fun _ ->
+                fun context ->
                     let customCli =
                         Cli.create "build"
                         |> Cli.withArgs (
@@ -477,14 +467,8 @@ let tests =
                         )
 
                     let text = Help.page customCli HelpDetail.Long [] |> Help.render
-
-                    assertThat
-                        (text.Contains
-                            "--config <CONFIG>   Build configuration [possible values: debug, release]")
-                        isTrue
-
-                    assertThat (text.Contains "--mode <fast|safe>  Run mode") isTrue
                     assertThat (text.Contains "[possible values: fast, safe]") isFalse
+                    snapshot context text
             )
         ]
     )

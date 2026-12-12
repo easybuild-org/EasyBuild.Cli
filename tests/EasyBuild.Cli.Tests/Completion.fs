@@ -2,6 +2,7 @@ module EasyBuild.Cli.Tests.Completion
 
 open EasyBuild.Cli
 open Scriptorium.Nib.Assertion
+open EasyBuild.Cli.Tests.Snapshots
 open type Scriptorium.Quill.Test
 
 type Target =
@@ -345,7 +346,7 @@ let tests =
 
             test (
                 "render prints one candidate per line, then the directive",
-                fun _ ->
+                fun context ->
                     let rendered =
                         Completion.render
                             {
@@ -364,12 +365,12 @@ let tests =
                                 PathPrefix = ""
                             }
 
-                    assertThat rendered (isEqualTo "test\tRun the tests\nrelease\n:files")
+                    snapshot context rendered
             )
 
             test (
                 "render adds the path prefix to the directive",
-                fun _ ->
+                fun context ->
                     let rendered =
                         Completion.render
                             {
@@ -378,7 +379,7 @@ let tests =
                                 PathPrefix = "a.txt,"
                             }
 
-                    assertThat rendered (isEqualTo ":files\ta.txt,")
+                    snapshot context rendered
             )
 
             test (
@@ -457,17 +458,17 @@ let tests =
 
             test (
                 "a script registers the command name and calls __complete",
-                fun _ ->
+                fun context ->
                     for shell in Cli.shells do
-                        let script = Completion.script shell "./build.sh"
-
-                        assertThat (script.Contains "./build.sh") isTrue
-                        assertThat (script.Contains "__complete") isTrue
+                        snapshotNamed
+                            context
+                            (Shell.name shell)
+                            (Completion.script shell "./build.sh")
             )
 
             test (
                 "bash gets text that is ready to insert",
-                fun _ ->
+                fun context ->
                     let odd =
                         [
                             "two words"
@@ -495,29 +496,27 @@ let tests =
                                 replaced
                             ]
 
-                    let check (line, replaced, expected) =
-                        let lines = (answer line replaced).Split '\n' |> List.ofArray
-                        assertThat lines.Head (isEqualTo ":nofiles")
-                        assertThat (lines |> List.skip 4) (isEqualTo [ expected ])
+                    let check (line, replaced) =
+                        snapshotNamed context $"{line} [{replaced}]" (answer line replaced)
 
                     [
-                        "my-app --na", "--na", "--name"
-                        "my-app --name tw", "tw", "two\\ words"
-                        "my-app --name two\\ w", "two\\ w", "two\\ words"
-                        "my-app --name \"tw", "tw", "two words"
-                        "my-app --name 'two w", "two w", "two words"
-                        "my-app --name=tw", "tw", "two\\ words"
-                        "my-app --name=\"tw", "tw", "two words"
-                        "my-app --name i", "i", "it\\'s"
-                        "my-app --name \"i", "i", "it's"
-                        "my-app --name 'i", "i", "it'\\''s"
-                        "my-app --name \\$", "\\$", "\\$\\(touch\\ file\\)"
-                        "my-app --name \"\\$", "\\$", "\\$(touch file)"
-                        "my-app --name '$", "$", "$(touch file)"
-                        "my-app --name a:", "", "b"
-                        "my-app --name a:", "a:", "a:b"
-                        "my-app --name b", "b", "back\\\\slash"
-                        "my-app --name \"\" --name  \"x y\" --name tw", "tw", "two\\ words"
+                        "my-app --na", "--na"
+                        "my-app --name tw", "tw"
+                        "my-app --name two\\ w", "two\\ w"
+                        "my-app --name \"tw", "tw"
+                        "my-app --name 'two w", "two w"
+                        "my-app --name=tw", "tw"
+                        "my-app --name=\"tw", "tw"
+                        "my-app --name i", "i"
+                        "my-app --name \"i", "i"
+                        "my-app --name 'i", "i"
+                        "my-app --name \\$", "\\$"
+                        "my-app --name \"\\$", "\\$"
+                        "my-app --name '$", "$"
+                        "my-app --name a:", ""
+                        "my-app --name a:", "a:"
+                        "my-app --name b", "b"
+                        "my-app --name \"\" --name  \"x y\" --name tw", "tw"
                     ]
                     |> List.iter check
 
@@ -534,7 +533,7 @@ let tests =
 
             test (
                 "bash gets the path to complete and the text around it",
-                fun _ ->
+                fun context ->
                     let cli =
                         Cli.create "my-app"
                         |> Cli.withArgs (
@@ -550,14 +549,12 @@ let tests =
                                 replaced
                             ]
 
-                    assertThat
-                        (answer "my-app --files=a.txt,my\\ f" "a.txt,my\\ f")
-                        (isEqualTo ":files\nmy f\n--files=a.txt,\n--files=")
+                    snapshot context (answer "my-app --files=a.txt,my\\ f" "a.txt,my\\ f")
             )
 
             test (
                 "each shell gets its own format",
-                fun _ ->
+                fun context ->
                     let cli =
                         Cli.create "my-app"
                         |> Cli.withArgs (
@@ -576,86 +573,79 @@ let tests =
                             |> CliOption.many
                         )
 
-                    let check (words, expected) =
-                        assertThat (Completion.answer cli words) (isEqualTo expected)
+                    let check words =
+                        snapshotNamed
+                            context
+                            (String.concat " " words)
+                            (Completion.answer cli words)
 
                     [
                         [
                             ":zsh"
                             "--na"
-                        ],
-                        ":nofiles\n--na\n\n\n---name:A name"
+                        ]
                         [
                             ":zsh"
                             "--name"
                             "a"
-                        ],
-                        ":nofiles\na\n\n\n-a\\:b"
+                        ]
                         [
                             ":zsh"
                             "--name"
                             "x"
-                        ],
-                        ":nofiles\nx\n\n\n+x\\\\="
+                        ]
                         [
                             ":fish"
                             "--na"
-                        ],
-                        ":nofiles\n--na\n\n\n--name\tA name"
+                        ]
                         [
                             ":fish"
                             "--name"
                             "tw"
-                        ],
-                        ":nofiles\ntw\n\n\ntwo words"
+                        ]
                         [
                             ":pwsh"
                             "new"
                             "--name"
                             "a:b"
-                        ],
-                        ":nofiles\n\n\n\n--name\t--name\tA name\n--help\t--help\tShow help"
+                        ]
                         [
                             ":pwsh"
                             "text"
                             "--na"
-                        ],
-                        ":nofiles\n--na\n\n\n--name\t--name\tA name"
+                        ]
                         [
                             ":pwsh"
                             "text"
                             "--name"
                             "tw"
-                        ],
-                        ":nofiles\ntw\n\n\n'two words'\ttwo words\ttwo words"
+                        ]
                         [
                             ":pwsh"
                             "text"
                             "--name"
                             "i"
-                        ],
-                        ":nofiles\ni\n\n\n'it''s'\tit's\tit's"
+                        ]
                         [
                             ":pwsh"
                             "list"
                             "--name"
                             "a:b,a"
-                        ],
-                        ":nofiles\na:b,a\n\na:b,\na:b\ta:b,a:b\ta:b,a:b"
+                        ]
                         [
                             ":pwsh"
                             "list"
                             "--name"
                             "a:b,t"
-                        ],
-                        ":nofiles\na:b,t\n\na:b,"
+                        ]
                     ]
                     |> List.iter check
 
                     for shell in Cli.shells do
-                        assertThat
-                            ((Completion.answer cli [ ":" + Shell.name shell ]).StartsWith ":")
-                            isTrue
+                        snapshotNamed
+                            context
+                            $"{Shell.name shell} without words"
+                            (Completion.answer cli [ ":" + Shell.name shell ])
             )
 
             test (

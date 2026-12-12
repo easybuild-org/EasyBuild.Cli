@@ -2,7 +2,7 @@ module EasyBuild.Cli.Tests.Report
 
 open EasyBuild.Cli
 open Scriptorium.Nib.Assertion
-open Scriptorium.Nib.Snapshot
+open EasyBuild.Cli.Tests.Snapshots
 open type Scriptorium.Quill.Test
 
 let cli = Help.cli
@@ -14,11 +14,8 @@ let reportWith (environment: string -> string option) (arguments: string list) =
 
 let report arguments = reportWith (fun _ -> None) arguments
 
-let snapshot (context: Scriptorium.Quill.TestContext) (text: string) =
-    context.snapshotWith (id, text)
-
 let tests =
-    testSequenced (
+    testList (
         "Report",
         [
             test (
@@ -180,7 +177,7 @@ let tests =
 
             test (
                 "an invalid choice suggests a close key in the error report",
-                fun _ ->
+                fun context ->
                     let text =
                         report
                             [
@@ -190,10 +187,7 @@ let tests =
                                 "relase"
                             ]
 
-                    assertThat
-                        (text.Contains
-                            "error: --configuration: 'relase' is not one of: debug, release; did you mean 'release'?")
-                        isTrue
+                    snapshot context text
             )
         ]
     )
