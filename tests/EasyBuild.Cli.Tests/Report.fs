@@ -195,5 +195,181 @@ let tests =
                             "error: --configuration: 'relase' is not one of: debug, release; did you mean 'release'?")
                         isTrue
             )
+
+            test (
+                "deprecations name each deprecated option or flag given on the command line",
+                fun _ ->
+                    let app =
+                        Cli.create "my-app"
+                        |> Cli.withGlobals (
+                            Flag.create "--old-global"
+                            |> Flag.withShort 'g'
+                            |> Flag.deprecated "Use '--global' instead"
+                            |> Flag.bool
+                        )
+                        |> Cli.withCommands
+                            [
+                                args {
+                                    let! _ =
+                                        CliOption.create "--old-opt" Value.string
+                                        |> CliOption.withShort 'o'
+                                        |> CliOption.withAlias "--legacy-opt"
+                                        |> CliOption.deprecated "Use '--new-opt' instead"
+                                        |> CliOption.defaultTo "default"
+
+                                    and! _ =
+                                        Flag.create "--old-flag"
+                                        |> Flag.withShort 'f'
+                                        |> Flag.withNegation
+                                        |> Flag.deprecated "Use '--new-flag' instead"
+                                        |> Flag.count
+
+                                    and! _ =
+                                        CliOption.create "--name" Value.string |> CliOption.optional
+
+                                    and! _ = Args.rest "<ARGS>"
+                                    return ()
+                                }
+                                |> Command.create "build"
+
+                                args {
+                                    let! _ =
+                                        Flag.create "--old-flag"
+                                        |> Flag.deprecated "Use '--new-flag' instead"
+                                        |> Flag.bool
+
+                                    and! _ =
+                                        Argument.create "<SCRIPT>" Value.string |> Argument.required
+
+                                    and! _ = Args.rest "<ARGS>"
+                                    return ()
+                                }
+                                |> Command.create "run"
+                                |> Command.stopParsingAtFirstPositional
+
+                                Flag.create "--old-flag"
+                                |> Flag.deprecated "Use '--new-flag' instead"
+                                |> Flag.bool
+                                |> Args.map ignore
+                                |> Command.create "legacy"
+                                |> Command.deprecated "Use 'build' instead"
+                            ]
+
+                    assertThat (Report.deprecations app [ "build" ]) (isEqualTo [])
+
+                    assertThat
+                        (Report.deprecations
+                            app
+                            [
+                                "build"
+                                "--old-opt"
+                                "x"
+                            ])
+                        (isEqualTo [ "'--old-opt' is deprecated: Use '--new-opt' instead" ])
+
+                    assertThat
+                        (Report.deprecations
+                            app
+                            [
+                                "build"
+                                "--legacy-opt=x"
+                            ])
+                        (isEqualTo [ "'--old-opt' is deprecated: Use '--new-opt' instead" ])
+
+                    assertThat
+                        (Report.deprecations
+                            app
+                            [
+                                "build"
+                                "-fo"
+                                "x"
+                            ])
+                        (isEqualTo
+                            [
+                                "'--old-opt' is deprecated: Use '--new-opt' instead"
+                                "'--old-flag' is deprecated: Use '--new-flag' instead"
+                            ])
+
+                    assertThat
+                        (Report.deprecations
+                            app
+                            [
+                                "build"
+                                "--no-old-flag"
+                            ])
+                        (isEqualTo [ "'--old-flag' is deprecated: Use '--new-flag' instead" ])
+
+                    assertThat
+                        (Report.deprecations
+                            app
+                            [
+                                "build"
+                                "-ff"
+                            ])
+                        (isEqualTo [ "'--old-flag' is deprecated: Use '--new-flag' instead" ])
+
+                    assertThat
+                        (Report.deprecations
+                            app
+                            [
+                                "-g"
+                                "build"
+                            ])
+                        (isEqualTo [ "'--old-global' is deprecated: Use '--global' instead" ])
+
+                    assertThat
+                        (Report.deprecations
+                            app
+                            [
+                                "build"
+                                "--old-global"
+                            ])
+                        (isEqualTo [ "'--old-global' is deprecated: Use '--global' instead" ])
+
+                    assertThat
+                        (Report.deprecations
+                            app
+                            [
+                                "legacy"
+                                "--old-flag"
+                            ])
+                        (isEqualTo
+                            [
+                                "'my-app legacy' is deprecated: Use 'build' instead"
+                                "'--old-flag' is deprecated: Use '--new-flag' instead"
+                            ])
+
+                    assertThat
+                        (Report.deprecations
+                            app
+                            [
+                                "build"
+                                "--"
+                                "--old-opt"
+                                "--old-flag"
+                                "--old-global"
+                            ])
+                        (isEqualTo [])
+
+                    assertThat
+                        (Report.deprecations
+                            app
+                            [
+                                "build"
+                                "--name"
+                                "--old-flag"
+                            ])
+                        (isEqualTo [])
+
+                    assertThat
+                        (Report.deprecations
+                            app
+                            [
+                                "run"
+                                "script.fsx"
+                                "--old-flag"
+                            ])
+                        (isEqualTo [])
+            )
         ]
     )

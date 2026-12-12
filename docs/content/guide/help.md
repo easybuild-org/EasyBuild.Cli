@@ -72,7 +72,7 @@ The help adds these notes to the descriptions:
 | `[1 to 65535]` | `Value.withNote{:fsharp}` |
 | `[possible values: debug, release]` | `Value.choice{:fsharp}` on an argument, or on an option whose placeholder does not list the values |
 | `[default]` | `Command.asDefault{:fsharp}` |
-| `[deprecated]` | `Command.deprecated{:fsharp}` |
+| `[deprecated]` | `Command.deprecated{:fsharp}`, `CliOption.deprecated{:fsharp}`, `Flag.deprecated{:fsharp}` |
 
 ## Sections
 

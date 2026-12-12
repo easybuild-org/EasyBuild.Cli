@@ -864,5 +864,71 @@ let tests =
                             cli)
                         (isEqualTo expected)
             )
+
+            test (
+                "CliOption.withPlaceholder updates MissingRequiredOption and misplaced MissingOptionValue",
+                fun _ ->
+                    let server =
+                        Cli.create "server"
+                        |> Cli.withCommands
+                            [
+                                CliOption.create "--port" Value.int
+                                |> CliOption.withPlaceholder "<PORT>"
+                                |> CliOption.required
+                                |> Command.create "start"
+                            ]
+
+                    assertThat
+                        (Cli.parse noEnvironment [ "start" ] server
+                         |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (
+                            Error [ CliErrorKind.MissingRequiredOption("--port", "<PORT>", None) ]
+                        ))
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "--port"
+                                "start"
+                            ]
+                            server
+                         |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (Error [ CliErrorKind.MissingOptionValue("--port", "<PORT>") ]))
+            )
+
+            test (
+                "hidden options and flags parse normally and are never suggested",
+                fun _ ->
+                    let app =
+                        Cli.create "app"
+                        |> Cli.withArgs (
+                            args {
+                                let! secret =
+                                    CliOption.create "--secret" Value.string
+                                    |> CliOption.hidden
+                                    |> CliOption.optional
+
+                                and! trace = Flag.create "--trace" |> Flag.hidden |> Flag.bool
+                                return secret, trace
+                            }
+                        )
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "--secret"
+                                "xyz"
+                                "--trace"
+                            ]
+                            app)
+                        (isEqualTo (Ok(CliResult.Parsed((), (Some "xyz", true)))))
+
+                    assertThat
+                        (Cli.parse noEnvironment [ "--trcae" ] app
+                         |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (Error [ CliErrorKind.UnknownOption("--trcae", None) ]))
+            )
         ]
     )

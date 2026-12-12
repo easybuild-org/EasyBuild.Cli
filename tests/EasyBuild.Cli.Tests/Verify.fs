@@ -675,5 +675,35 @@ let tests =
 
                     assertThat (kinds cli) (isEqualTo [ CliProblemKind.InvalidArgumentName "" ])
             )
+
+            test (
+                "hidden options and flags still participate in verification",
+                fun _ ->
+                    let cli =
+                        withCommands
+                            [
+                                command
+                                    "build"
+                                    (both
+                                        (CliOption.create "--secret" Value.string
+                                         |> CliOption.withShort 's'
+                                         |> CliOption.hidden
+                                         |> CliOption.optional
+                                         |> Args.map ignore)
+                                        (Flag.create "--secret"
+                                         |> Flag.withShort 's'
+                                         |> Flag.hidden
+                                         |> Flag.bool
+                                         |> Args.map ignore))
+                            ]
+
+                    assertThat
+                        (kinds cli)
+                        (isEqualTo
+                            [
+                                CliProblemKind.DuplicateOption "--secret"
+                                CliProblemKind.DuplicateShortOption 's'
+                            ])
+            )
         ]
     )

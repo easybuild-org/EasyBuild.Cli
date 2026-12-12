@@ -486,5 +486,151 @@ let tests =
                     assertThat (text.Contains "--mode <fast|safe>  Run mode") isTrue
                     assertThat (text.Contains "[possible values: fast, safe]") isFalse
             )
+
+            test (
+                "CliOption.withPlaceholder updates help, usage, rest and keeps defaultTo",
+                fun _ ->
+                    let text =
+                        Cli.create "server"
+                        |> Cli.withArgs (
+                            args {
+                                let! port =
+                                    CliOption.create "--port" Value.int
+                                    |> CliOption.withPlaceholder "<PORT>"
+                                    |> CliOption.required
+
+                                and! host =
+                                    CliOption.create "--host" Value.string
+                                    |> CliOption.withPlaceholder "<HOST>"
+                                    |> CliOption.defaultTo "localhost"
+
+                                and! exec =
+                                    CliOption.create "--exec" Value.string
+                                    |> CliOption.withPlaceholder "<CMD>"
+                                    |> CliOption.rest
+
+                                return port, host, exec
+                            }
+                        )
+                        |> fun cli -> Help.page cli HelpDetail.Long [] |> Help.render
+
+                    assertThat (text.Contains "Usage: server [OPTIONS] --port <PORT>") isTrue
+                    assertThat (text.Contains "--port <PORT>") isTrue
+                    assertThat (text.Contains "--host <HOST>") isTrue
+                    assertThat (text.Contains "[default: localhost]") isTrue
+                    assertThat (text.Contains "--exec <CMD>...") isTrue
+            )
+
+            test (
+                "hidden options and flags are omitted from help and usage, and empty sections disappear",
+                fun _ ->
+                    let hiddenCli =
+                        Cli.create "tool"
+                        |> Cli.withGlobals (
+                            Flag.create "--secret-global"
+                            |> Flag.withShort 's'
+                            |> Flag.hidden
+                            |> Flag.bool
+                        )
+                        |> Cli.withArgs (
+                            args {
+                                let! visible =
+                                    CliOption.create "--port" Value.int
+                                    |> CliOption.withHelp "Port"
+                                    |> CliOption.optional
+
+                                and! hiddenRequired =
+                                    CliOption.create "--token" Value.string
+                                    |> CliOption.withPlaceholder "<TOKEN>"
+                                    |> CliOption.hidden
+                                    |> CliOption.required
+
+                                and! hiddenFlag = Flag.create "--debug" |> Flag.hidden |> Flag.bool
+
+                                and! hiddenSection =
+                                    CliOption.create "--internal" Value.string
+                                    |> CliOption.hidden
+                                    |> CliOption.optional
+                                    |> Args.withHeading "Internal"
+
+                                and! hiddenGroup =
+                                    Args.optional (
+                                        Flag.create "--legacy" |> Flag.hidden |> Flag.bool
+                                    )
+
+                                and! speed =
+                                    Args.oneOf
+                                        [
+                                            Flag.create "--fast"
+                                            |> Flag.bool
+                                            |> Args.map (fun _ -> "fast")
+
+                                            Flag.create "--slow"
+                                            |> Flag.hidden
+                                            |> Flag.bool
+                                            |> Args.map (fun _ -> "slow")
+                                        ]
+
+                                return
+                                    visible,
+                                    hiddenRequired,
+                                    hiddenFlag,
+                                    hiddenSection,
+                                    hiddenGroup,
+                                    speed
+                            }
+                        )
+
+                    let page = Help.page hiddenCli HelpDetail.Long []
+                    let text = Help.render page
+
+                    assertThat page.Usage (isEqualTo "tool [OPTIONS]")
+                    assertThat (text.Contains "--port") isTrue
+                    assertThat (text.Contains "--token") isFalse
+                    assertThat (text.Contains "--debug") isFalse
+                    assertThat (text.Contains "--secret-global") isFalse
+                    assertThat (text.Contains "Global options:") isFalse
+                    assertThat (text.Contains "--internal") isFalse
+                    assertThat (text.Contains "Internal:") isFalse
+                    assertThat (text.Contains "--legacy") isFalse
+                    assertThat (text.Contains "all or none") isFalse
+                    assertThat (text.Contains "Options (one of):") isTrue
+                    assertThat (text.Contains "--fast") isTrue
+                    assertThat (text.Contains "--slow") isFalse
+            )
+
+            test (
+                "deprecated options and flags are marked [deprecated] in short and long help",
+                fun _ ->
+                    let deprecatedCli =
+                        Cli.create "tool"
+                        |> Cli.withArgs (
+                            args {
+                                let! oldPort =
+                                    CliOption.create "--old-port" Value.int
+                                    |> CliOption.withHelp "Legacy port"
+                                    |> CliOption.deprecated "Use '--port' instead"
+                                    |> CliOption.defaultTo 8080
+
+                                and! oldFlag =
+                                    Flag.create "--quiet-old"
+                                    |> Flag.deprecated "Use '--quiet' instead"
+                                    |> Flag.bool
+
+                                return oldPort, oldFlag
+                            }
+                        )
+
+                    let longText = Help.page deprecatedCli HelpDetail.Long [] |> Help.render
+                    let shortText = Help.page deprecatedCli HelpDetail.Short [] |> Help.render
+
+                    assertThat (longText.Contains "[deprecated] Legacy port [default: 8080]") isTrue
+
+                    assertThat (shortText.Contains "[deprecated] Legacy port") isTrue
+                    assertThat (shortText.Contains "[default: 8080]") isFalse
+                    assertThat (longText.Contains "--quiet-old") isTrue
+                    assertThat (longText.Contains "  [deprecated]") isTrue
+                    assertThat (shortText.Contains "  [deprecated]") isTrue
+            )
         ]
     )

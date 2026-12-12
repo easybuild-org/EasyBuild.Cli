@@ -766,5 +766,69 @@ let tests =
                     assertThat seqAnswer (isEqualTo listAnswer)
                     assertThat enumerations (isEqualTo 1)
             )
+
+            test (
+                "hidden options and flags are omitted from completion candidates",
+                fun _ ->
+                    let withHidden =
+                        Cli.create "my-app"
+                        |> Cli.withGlobals (
+                            Flag.create "--trace"
+                            |> Flag.withAlias "--debug-trace"
+                            |> Flag.withNegation
+                            |> Flag.hidden
+                            |> Flag.bool
+                        )
+                        |> Cli.withArgs (
+                            args {
+                                let! visible =
+                                    CliOption.create "--port" Value.int |> CliOption.optional
+
+                                and! secret =
+                                    CliOption.create
+                                        "--secret"
+                                        (Value.choice
+                                            [
+                                                "alpha", "alpha"
+                                                "beta", "beta"
+                                            ])
+                                    |> CliOption.withAlias "--token"
+                                    |> CliOption.hidden
+                                    |> CliOption.optional
+
+                                return visible, secret
+                            }
+                        )
+
+                    assertThat
+                        (Completion.complete withHidden [ "-" ] |> labels)
+                        (isEqualTo
+                            [
+                                "--port"
+                                "--help"
+                            ])
+
+                    assertThat (Completion.complete withHidden [ "--s" ] |> labels) (isEqualTo [])
+
+                    assertThat
+                        (Completion.complete withHidden [ "--no-t" ] |> labels)
+                        (isEqualTo [])
+
+                    assertThat (Completion.complete withHidden [ "--tok" ] |> labels) (isEqualTo [])
+
+                    assertThat
+                        (Completion.complete
+                            withHidden
+                            [
+                                "--secret"
+                                ""
+                            ]
+                         |> labels)
+                        (isEqualTo
+                            [
+                                "alpha"
+                                "beta"
+                            ])
+            )
         ]
     )

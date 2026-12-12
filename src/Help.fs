@@ -135,6 +135,9 @@ module Help =
 
         let details =
             [
+                if metadata.Deprecated.IsSome then
+                    "[deprecated]"
+
                 let help = describe detail metadata.Help
 
                 if not (String.IsNullOrEmpty help) then
@@ -186,7 +189,11 @@ module Help =
         )
 
     let private optionSection (detail: HelpDetail) (title: string) (options: OptionMetadata list) =
-        options |> List.map (optionLine detail) |> optionEntries |> section title
+        options
+        |> List.filter (fun metadata -> not metadata.Hidden)
+        |> List.map (optionLine detail)
+        |> optionEntries
+        |> section title
 
     /// The options that are not in a group. Only these can be required on their own.
     let rec private alwaysPresent (items: Item list) : OptionMetadata list =
@@ -225,12 +232,13 @@ module Help =
     let private usageOf (items: Item list) =
         [
             for metadata in alwaysPresent items do
-                match metadata.Required, metadata.Placeholder with
-                | true, Some placeholder when metadata.ImplicitValue.IsSome ->
-                    $"{metadata.Long}[={placeholder}]"
-                | true, Some placeholder -> metadata.Long + " " + placeholder
-                | true, None -> metadata.Long
-                | false, _ -> ()
+                if not metadata.Hidden then
+                    match metadata.Required, metadata.Placeholder with
+                    | true, Some placeholder when metadata.ImplicitValue.IsSome ->
+                        $"{metadata.Long}[={placeholder}]"
+                    | true, Some placeholder -> metadata.Long + " " + placeholder
+                    | true, None -> metadata.Long
+                    | false, _ -> ()
             for argument in usageArguments items do
                 match argument.Required, argument.Repeatable with
                 | true, true -> argument.Name + "..."
@@ -269,7 +277,7 @@ module Help =
         items
         |> List.choose (
             function
-            | Item.Option metadata -> Some metadata
+            | Item.Option metadata when not metadata.Hidden -> Some metadata
             | _ -> None
         )
 
