@@ -164,6 +164,111 @@ let tests =
             )
 
             test (
+                "Argument.defaultTo counts as optional and Argument.atLeastOne counts as required",
+                fun _ ->
+                    let requiredAfterDefault =
+                        withCommands
+                            [
+                                command
+                                    "copy"
+                                    (both
+                                        (Argument.create "<SOURCE>" Value.file
+                                         |> Argument.defaultTo "src"
+                                         |> Args.map ignore)
+                                        (Argument.create "<TARGET>" Value.file
+                                         |> Argument.required
+                                         |> Args.map ignore))
+                            ]
+
+                    let atLeastOneAfterOptional =
+                        withCommands
+                            [
+                                command
+                                    "copy"
+                                    (both
+                                        (Argument.create "<TARGET>" Value.directory
+                                         |> Argument.optional
+                                         |> Args.map ignore)
+                                        (Argument.create "<FILES>" Value.file
+                                         |> Argument.atLeastOne
+                                         |> Args.map ignore))
+                            ]
+
+                    let atLeastOneAfterDefault =
+                        withCommands
+                            [
+                                command
+                                    "copy"
+                                    (both
+                                        (Argument.create "<TARGET>" Value.directory
+                                         |> Argument.defaultTo "dist"
+                                         |> Args.map ignore)
+                                        (Argument.create "<FILES>" Value.file
+                                         |> Argument.atLeastOne
+                                         |> Args.map ignore))
+                            ]
+
+                    assertThat
+                        (kinds requiredAfterDefault)
+                        (isEqualTo [ CliProblemKind.RequiredAfterOptional "<TARGET>" ])
+
+                    assertThat
+                        (kinds atLeastOneAfterOptional)
+                        (isEqualTo [ CliProblemKind.RequiredAfterOptional "<FILES>" ])
+
+                    assertThat
+                        (kinds atLeastOneAfterDefault)
+                        (isEqualTo [ CliProblemKind.RequiredAfterOptional "<FILES>" ])
+            )
+
+            test (
+                "Argument.atLeastOne must be the last argument and valid combinations pass",
+                fun _ ->
+                    let atLeastOneNotLast =
+                        withCommands
+                            [
+                                command
+                                    "copy"
+                                    (both
+                                        (Argument.create "<FILES>" Value.file
+                                         |> Argument.atLeastOne
+                                         |> Args.map ignore)
+                                        (Argument.create "<TARGET>" Value.directory
+                                         |> Argument.optional
+                                         |> Args.map ignore))
+                            ]
+
+                    let valid =
+                        withCommands
+                            [
+                                command
+                                    "copy"
+                                    (both
+                                        (Argument.create "<TARGET>" Value.directory
+                                         |> Argument.required
+                                         |> Args.map ignore)
+                                        (Argument.create "<FILES>" Value.file
+                                         |> Argument.atLeastOne
+                                         |> Args.map ignore))
+                                command
+                                    "build"
+                                    (both
+                                        (Argument.create "<PROJECT>" Value.file
+                                         |> Argument.required
+                                         |> Args.map ignore)
+                                        (Argument.create "<CONFIG>" Value.string
+                                         |> Argument.defaultTo "debug"
+                                         |> Args.map ignore))
+                            ]
+
+                    assertThat
+                        (kinds atLeastOneNotLast)
+                        (isEqualTo [ CliProblemKind.NotLast "<FILES>" ])
+
+                    assertThat (kinds valid) (isEqualTo [])
+            )
+
+            test (
                 "a repeatable argument or a rest that is not last is reported",
                 fun _ ->
                     let cli =

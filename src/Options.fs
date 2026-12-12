@@ -5,7 +5,7 @@ open EasyBuild.Cli.Advanced
 
 /// An option that takes a value, before a final function sets how many values it accepts.
 ///
-/// The final functions are <c>CliOption.required</c>, <c>CliOption.optional</c>, <c>CliOption.defaultTo</c>, <c>CliOption.many</c> and <c>CliOption.rest</c>.
+/// The final functions are <c>CliOption.required</c>, <c>CliOption.optional</c>, <c>CliOption.defaultTo</c>, <c>CliOption.many</c>, <c>CliOption.atLeastOne</c> and <c>CliOption.rest</c>.
 [<NoComparison; NoEquality>]
 type OptionDefinition<'T> =
     {
@@ -27,7 +27,7 @@ type FlagDefinition =
 
 /// A positional argument, before a final function sets how many values it accepts.
 ///
-/// The final functions are <c>Argument.required</c>, <c>Argument.optional</c> and <c>Argument.many</c>.
+/// The final functions are <c>Argument.required</c>, <c>Argument.optional</c>, <c>Argument.defaultTo</c>, <c>Argument.many</c> and <c>Argument.atLeastOne</c>.
 [<NoComparison; NoEquality>]
 type ArgumentDefinition<'T> =
     {
@@ -283,6 +283,39 @@ module CliOption =
                         }
                 ]
             Run = fun values -> parseAll definition.Value long (tokensOf long values)
+        }
+
+    /// <summary>
+    /// Accepts the option one or more times, and gives all the values in order. A missing value is a usage error.
+    /// </summary>
+    /// <param name="definition">The option.</param>
+    let atLeastOne (definition: OptionDefinition<'T>) : Args<'T list> =
+        let long = definition.Metadata.Long
+
+        {
+            Items =
+                [
+                    Item.Option
+                        { definition.Metadata with
+                            Required = true
+                            Repeatable = true
+                        }
+                ]
+            Run =
+                fun values ->
+                    match tokensOf long values with
+                    | [] ->
+                        Error
+                            [
+                                CliError.create
+                                    (CliErrorKind.MissingRequiredOption(
+                                        long,
+                                        definition.Value.Placeholder,
+                                        definition.Metadata.EnvironmentVariable
+                                    ))
+                                    None
+                            ]
+                    | tokens -> parseAll definition.Value long tokens
         }
 
     /// <summary>
@@ -580,6 +613,7 @@ module Argument =
                     Complete = value.Complete
                     Required = false
                     Repeatable = false
+                    DefaultText = None
                     ValueNote = value.Note
                     ValueMistakes = value.Mistakes
                 }
@@ -631,10 +665,29 @@ module Argument =
             Items = [ Item.Argument definition.Metadata ]
             Run =
                 fun values ->
-                    // The tokenizer gives an argument at most one token, except Argument.many.
+                    // The tokenizer gives an argument at most one token, except Argument.many and Argument.atLeastOne.
                     match tokensOf name values with
                     | [ token ] -> parseToken definition.Value name token |> Result.map Some
                     | _ -> Ok None
+        }
+
+    /// <summary>
+    /// Accepts zero or one value, and gives <c>defaultValue</c> when there is none. Help shows the default.
+    /// </summary>
+    /// <param name="defaultValue">The value when no value is given.</param>
+    /// <param name="definition">The argument.</param>
+    let defaultTo (defaultValue: 'T) (definition: ArgumentDefinition<'T>) : Args<'T> =
+        let name = definition.Metadata.Name
+
+        {
+            Items =
+                [
+                    Item.Argument
+                        { definition.Metadata with
+                            DefaultText = Some(Value.format definition.Value defaultValue)
+                        }
+                ]
+            Run = fun values -> parseSingle definition.Value name values (fun () -> Ok defaultValue)
         }
 
     /// <summary>
@@ -653,4 +706,28 @@ module Argument =
                         }
                 ]
             Run = fun values -> parseAll definition.Value name (tokensOf name values)
+        }
+
+    /// <summary>
+    /// Takes all the remaining positional values, with at least one. It must be the last argument.
+    /// </summary>
+    /// <param name="definition">The argument.</param>
+    let atLeastOne (definition: ArgumentDefinition<'T>) : Args<'T list> =
+        let name = definition.Metadata.Name
+
+        {
+            Items =
+                [
+                    Item.Argument
+                        { definition.Metadata with
+                            Required = true
+                            Repeatable = true
+                        }
+                ]
+            Run =
+                fun values ->
+                    match tokensOf name values with
+                    | [] ->
+                        Error [ CliError.create (CliErrorKind.MissingRequiredArgument name) None ]
+                    | tokens -> parseAll definition.Value name tokens
         }

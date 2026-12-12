@@ -96,6 +96,8 @@ type ArgumentMetadata =
         Required: bool
         /// True when the argument takes all the remaining positional values.
         Repeatable: bool
+        /// The default value, as help shows it.
+        DefaultText: string option
         /// The note of the value. See <c>Value.withNote</c>.
         ValueNote: string option
         /// The mistakes in the definition of the value. See <c>Value.between</c>.

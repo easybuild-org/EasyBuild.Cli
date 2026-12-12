@@ -432,7 +432,7 @@ let tokenize
                 for token in extra do
                     if isSurelyExtra token then
                         fail (CliErrorKind.UnexpectedArgument token.Text) token
-        // Argument.many takes all the values that remain, so no later argument gets one.
+        // A repeatable argument takes all the values that remain, so no later argument gets one.
         | definition :: _, all when definition.Repeatable ->
             for token in all do
                 add definition.Name token

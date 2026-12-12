@@ -864,5 +864,157 @@ let tests =
                             cli)
                         (isEqualTo expected)
             )
+
+            test (
+                "Argument.defaultTo parses a positional value or falls back to its default",
+                fun _ ->
+                    let app =
+                        Cli.create "build"
+                        |> Cli.withArgs (
+                            Argument.create "<CONFIG>" Value.string |> Argument.defaultTo "debug"
+                        )
+
+                    assertThat
+                        (Cli.parse noEnvironment [] app)
+                        (isEqualTo (Ok(CliResult.Parsed((), "debug"))))
+
+                    assertThat
+                        (Cli.parse noEnvironment [ "release" ] app)
+                        (isEqualTo (Ok(CliResult.Parsed((), "release"))))
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "release"
+                                "extra"
+                            ]
+                            app
+                         |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (Error [ CliErrorKind.UnexpectedArgument "extra" ]))
+            )
+
+            test (
+                "Argument.atLeastOne parses one or more trailing positional arguments",
+                fun _ ->
+                    let app =
+                        Cli.create "copy"
+                        |> Cli.withArgs (
+                            args {
+                                let! target =
+                                    Argument.create "<TARGET>" Value.directory |> Argument.required
+
+                                and! files =
+                                    Argument.create "<FILES>" Value.file |> Argument.atLeastOne
+
+                                return target, files
+                            }
+                        )
+
+                    assertThat
+                        (Cli.parse noEnvironment [ "dist" ] app |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (Error [ CliErrorKind.MissingRequiredArgument "<FILES>" ]))
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "dist"
+                                "a.txt"
+                                "b.txt"
+                            ]
+                            app)
+                        (isEqualTo (
+                            Ok(
+                                CliResult.Parsed(
+                                    (),
+                                    ("dist",
+                                     [
+                                         "a.txt"
+                                         "b.txt"
+                                     ])
+                                )
+                            )
+                        ))
+            )
+
+            test (
+                "CliOption.atLeastOne requires at least one value and accepts repeats or environment fallback",
+                fun _ ->
+                    let app =
+                        Cli.create "compile"
+                        |> Cli.withArgs (
+                            CliOption.create
+                                "--define"
+                                (Value.string |> Value.withPlaceholder "<SYMBOL>")
+                            |> CliOption.withShort 'D'
+                            |> CliOption.withEnvironmentVariable "DEFINES"
+                            |> CliOption.atLeastOne
+                        )
+
+                    assertThat
+                        (Cli.parse noEnvironment [] app |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (
+                            Error
+                                [
+                                    CliErrorKind.MissingRequiredOption(
+                                        "--define",
+                                        "<SYMBOL>",
+                                        Some "DEFINES"
+                                    )
+                                ]
+                        ))
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "--define"
+                                "DEBUG"
+                                "-D"
+                                "TRACE"
+                            ]
+                            app)
+                        (isEqualTo (
+                            Ok(
+                                CliResult.Parsed(
+                                    (),
+                                    [
+                                        "DEBUG"
+                                        "TRACE"
+                                    ]
+                                )
+                            )
+                        ))
+
+                    assertThat
+                        (Cli.parse
+                            (function
+                            | "DEFINES" -> Some "RELEASE"
+                            | _ -> None)
+                            []
+                            app)
+                        (isEqualTo (Ok(CliResult.Parsed((), [ "RELEASE" ]))))
+
+                    assertThat
+                        (Cli.parse noEnvironment [ "--define" ] app
+                         |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (
+                            Error [ CliErrorKind.MissingOptionValue("--define", "<SYMBOL>") ]
+                        ))
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "--defien"
+                                "DEBUG"
+                            ]
+                            app
+                         |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (
+                            Error [ CliErrorKind.UnknownOption("--defien", Some "--define") ]
+                        ))
+            )
         ]
     )
