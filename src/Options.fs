@@ -61,6 +61,8 @@ module internal DefaultMetadata =
             DefaultState = None
             ValueNote = None
             ValueMistakes = []
+            Hidden = false
+            Deprecated = None
         }
 
 /// Functions to define options that take a value.
@@ -134,6 +136,51 @@ module CliOption =
             (fun metadata ->
                 { metadata with
                     Help = help
+                }
+            )
+            definition
+
+    /// <summary>
+    /// Sets the name of the value in help and error messages, for example <c>&lt;PORT&gt;</c>.
+    /// </summary>
+    /// <param name="placeholder">The name of the value in help.</param>
+    /// <param name="definition">The option.</param>
+    let withPlaceholder
+        (placeholder: string)
+        (definition: OptionDefinition<'T>)
+        : OptionDefinition<'T>
+        =
+        {
+            Metadata =
+                { definition.Metadata with
+                    Placeholder = Some placeholder
+                }
+            Value = Value.withPlaceholder placeholder definition.Value
+        }
+
+    /// <summary>
+    /// Removes the option from help and completion. The option continues to work.
+    /// </summary>
+    /// <param name="definition">The option.</param>
+    let hidden (definition: OptionDefinition<'T>) : OptionDefinition<'T> =
+        update
+            (fun metadata ->
+                { metadata with
+                    Hidden = true
+                }
+            )
+            definition
+
+    /// <summary>
+    /// Shows a warning with <c>message</c> when the user passes the option. Help marks the option <c>[deprecated]</c>.
+    /// </summary>
+    /// <param name="message">The text after the warning, for example <c>Use '--output' instead</c>.</param>
+    /// <param name="definition">The option.</param>
+    let deprecated (message: string) (definition: OptionDefinition<'T>) : OptionDefinition<'T> =
+        update
+            (fun metadata ->
+                { metadata with
+                    Deprecated = Some message
                 }
             )
             definition
@@ -366,6 +413,33 @@ module Flag =
             (fun metadata ->
                 { metadata with
                     Help = help
+                }
+            )
+            definition
+
+    /// <summary>
+    /// Removes the flag from help and completion. The flag continues to work.
+    /// </summary>
+    /// <param name="definition">The flag.</param>
+    let hidden (definition: FlagDefinition) : FlagDefinition =
+        update
+            (fun metadata ->
+                { metadata with
+                    Hidden = true
+                }
+            )
+            definition
+
+    /// <summary>
+    /// Shows a warning with <c>message</c> when the user passes the flag. Help marks the flag <c>[deprecated]</c>.
+    /// </summary>
+    /// <param name="message">The text after the warning, for example <c>Use '--silent' instead</c>.</param>
+    /// <param name="definition">The flag.</param>
+    let deprecated (message: string) (definition: FlagDefinition) : FlagDefinition =
+        update
+            (fun metadata ->
+                { metadata with
+                    Deprecated = Some message
                 }
             )
             definition

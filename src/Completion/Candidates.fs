@@ -227,7 +227,10 @@ let private optionCandidates
     =
     let fromOptions =
         options
-        |> List.filter (fun metadata -> metadata.Repeatable || not (used.Contains metadata.Long))
+        |> List.filter (fun metadata ->
+            not metadata.Hidden
+            && (metadata.Repeatable || not (used.Contains metadata.Long))
+        )
         |> List.collect (fun metadata ->
             // The first name that matches: an alias is offered only when the main name does not match.
             let matching (names: string list) =

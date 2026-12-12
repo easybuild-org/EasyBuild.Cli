@@ -62,9 +62,12 @@ Add details to the definition of an option with these modifiers:
 | `CliOption.withShort 'p'{:fsharp}` | Accepts `-p` too |
 | `CliOption.withAlias "--listen"{:fsharp}` | Accepts another long name |
 | `CliOption.withHelp "Port to listen on"{:fsharp}` | Sets the description shown in the help |
+| `CliOption.withPlaceholder "<PORT>"{:fsharp}` | Sets the name of the value in the help and in error messages |
 | `CliOption.withImplicitValue "beta"{:fsharp}` | Accepts the option without a value, which then gives `beta` |
 | `CliOption.withEnvironmentVariable "MY_APP_PORT"{:fsharp}` | Falls back to an [environment variable](#environment-and-configuration) |
 | `CliOption.withConfigurationKey "port"{:fsharp}` | Falls back to your [configuration](#environment-and-configuration) |
+| `CliOption.hidden{:fsharp}` | Leaves the option out of the help and the completion. The user can still pass it. |
+| `CliOption.deprecated "Use '--listen' instead"{:fsharp}` | Prints a warning when the option is on the command line |
 
 ### Final functions
 
@@ -89,7 +92,8 @@ twice is an error.
 open EasyBuild.Cli
 
 let preRelease =
-    CliOption.create "--pre-release" (Value.string |> Value.withPlaceholder "<PREFIX>")
+    CliOption.create "--pre-release" Value.string
+    |> CliOption.withPlaceholder "<PREFIX>"
     |> CliOption.withShort 'p'
     |> CliOption.withHelp "Make a pre-release version"
     |> CliOption.withImplicitValue "beta"
@@ -159,6 +163,8 @@ Add details to the definition of a flag with these modifiers:
 | `Flag.withHelp "Watch the files"{:fsharp}` | Sets the description shown in the help |
 | `Flag.withEnvironmentVariable "MY_APP_WATCH"{:fsharp}` | Falls back to an [environment variable](#environment-and-configuration) |
 | `Flag.withConfigurationKey "watch"{:fsharp}` | Falls back to your [configuration](#environment-and-configuration) |
+| `Flag.hidden{:fsharp}` | Leaves the flag out of the help and the completion. The user can still pass it. |
+| `Flag.deprecated "Use '--silent' instead"{:fsharp}` | Prints a warning when the flag is on the command line |
 
 ### Final functions
 

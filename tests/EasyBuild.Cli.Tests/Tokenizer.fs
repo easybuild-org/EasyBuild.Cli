@@ -448,5 +448,77 @@ let tests =
                     assertThat (Tokenizer.isShortHelp options "--") (isEqualTo false)
                     assertThat (Tokenizer.isShortHelp options "--help") (isEqualTo false)
             )
+
+            test (
+                "CliOption.withPlaceholder updates MissingOptionValue",
+                fun _ ->
+                    let items =
+                        CliOption.create "--port" Value.int
+                        |> CliOption.withPlaceholder "<PORT>"
+                        |> CliOption.optional
+                        |> _.Items
+
+                    assertThat
+                        (tokenizeWith noEnvironment false items [ "--port" ]
+                         |> errors
+                         |> List.map _.Kind)
+                        (isEqualTo [ CliErrorKind.MissingOptionValue("--port", "<PORT>") ])
+            )
+
+            test (
+                "hidden options and flags parse normally and are not suggested on typos",
+                fun _ ->
+                    let items =
+                        args {
+                            let! secret =
+                                CliOption.create "--secret" Value.string
+                                |> CliOption.withShort 's'
+                                |> CliOption.withAlias "--token"
+                                |> CliOption.hidden
+                                |> CliOption.optional
+
+                            and! trace =
+                                Flag.create "--trace"
+                                |> Flag.withNegation
+                                |> Flag.hidden
+                                |> Flag.bool
+
+                            return secret, trace
+                        }
+                        |> _.Items
+
+                    let parsed =
+                        tokenizeWith
+                            noEnvironment
+                            false
+                            items
+                            [
+                                "--secret"
+                                "abc"
+                                "--no-trace"
+                            ]
+
+                    assertThat (texts "--secret" parsed) (isEqualTo [ "abc" ])
+                    assertThat (texts "--trace" parsed) (isEqualTo [ "false" ])
+                    assertThat (errors parsed) (isEqualTo [])
+
+                    assertThat
+                        (tokenizeWith noEnvironment false items [ "--secert" ]
+                         |> errors
+                         |> List.map _.Kind)
+                        (isEqualTo [ CliErrorKind.UnknownOption("--secert", None) ])
+
+                    assertThat
+                        (tokenizeWith noEnvironment false items [ "--tokne" ]
+                         |> errors
+                         |> List.map _.Kind)
+                        (isEqualTo [ CliErrorKind.UnknownOption("--tokne", None) ])
+
+                    assertThat
+                        (tokenizeWith noEnvironment false items [ "--no-trcae" ]
+                         |> errors
+                         |> List.map _.Kind)
+                        (isEqualTo [ CliErrorKind.UnknownOption("--no-trcae", None) ])
+            )
         ]
     )

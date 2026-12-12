@@ -412,5 +412,94 @@ let tests =
                     assertThat enumerations (isEqualTo 1)
                 }
             )
+
+            testAsync (
+                "a deprecated option or flag prints a warning to stderr, then runs",
+                async {
+                    let app =
+                        Cli.create "my-app"
+                        |> Cli.withArgs (
+                            args {
+                                let! oldPort =
+                                    CliOption.create "--old-port" Value.int
+                                    |> CliOption.withEnvironmentVariable "OLD_PORT"
+                                    |> CliOption.deprecated "Use '--port' instead"
+                                    |> CliOption.optional
+
+                                and! oldFlag =
+                                    Flag.create "--old-flag"
+                                    |> Flag.deprecated "Use '--new-flag' instead"
+                                    |> Flag.bool
+
+                                return oldPort, oldFlag
+                            }
+                        )
+
+                    let! withArgs =
+                        run
+                            [
+                                "--old-port"
+                                "8080"
+                                "--old-flag"
+                            ]
+                            (fun () (port, flag) _ ->
+                                Task.FromResult(
+                                    if port = Some 8080 && flag then
+                                        0
+                                    else
+                                        99
+                                )
+                            )
+                            app
+
+                    assertThat withArgs.Code (isEqualTo 0)
+
+                    assertThat
+                        withArgs.Error
+                        (isEqualTo
+                            [
+                                "warning: '--old-port' is deprecated: Use '--port' instead"
+                                "warning: '--old-flag' is deprecated: Use '--new-flag' instead"
+                            ])
+
+                    let! fromEnv =
+                        runIn
+                            (fun runtime ->
+                                { runtime with
+                                    Environment =
+                                        fun name ->
+                                            if name = "OLD_PORT" then
+                                                Some "9090"
+                                            else
+                                                None
+                                }
+                            )
+                            []
+                            (fun () (port, _) _ ->
+                                Task.FromResult(
+                                    if port = Some 9090 then
+                                        0
+                                    else
+                                        99
+                                )
+                            )
+                            app
+
+                    assertThat fromEnv.Code (isEqualTo 0)
+                    assertThat fromEnv.Error (isEqualTo [])
+
+                    let! help =
+                        run
+                            [
+                                "--old-flag"
+                                "--help"
+                            ]
+                            (fun () _ _ -> Task.FromResult 99)
+                            app
+
+                    assertThat help.Code (isEqualTo 0)
+                    assertThat help.Error (isEqualTo [])
+                }
+            )
         ]
     )
