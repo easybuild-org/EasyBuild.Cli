@@ -1,0 +1,410 @@
+=== Completion > a script registers the command name and calls __complete > bash ===
+__2e__2f_build_2e_sh_completion() {
+    command grep -qF 'easybuild-cli: completion' ./build.sh 2>/dev/null || { compopt -o default 2>/dev/null; return 0; }
+    local IFS= directive path prefix kept line reply action=-f
+    COMPREPLY=()
+    {
+        read -r directive
+        read -r path
+        read -r prefix
+        read -r kept
+        while read -r line; do COMPREPLY+=("$line"); done
+    } < <(./build.sh __complete :bash "${COMP_LINE:0:COMP_POINT}" "$2" 2>/dev/null | command tr -d '\r')
+    if [[ "$directive" == :[!n]* ]]; then
+        if [[ "$directive" == ":directories" ]]; then action=-d; fi
+        while read -r line; do
+            reply="$prefix$line"
+            reply="${reply#"$kept"}"
+            # bash adds the / only when the reply is the path.
+            if [[ -d "$line" && "$reply" != "$line" ]]; then reply="$reply/"; fi
+            COMPREPLY+=("$reply")
+        done < <(compgen "$action" -- "$path")
+        # bash 3 has no compopt.
+        if ! compopt -o filenames 2>/dev/null; then
+            for line in "${!COMPREPLY[@]}"; do printf -v "COMPREPLY[line]" '%q' "${COMPREPLY[line]}"; done
+        fi
+    fi
+    if [[ ${#COMPREPLY[@]} -eq 1 && "${COMPREPLY[0]}" == *[/=:@,] ]]; then compopt -o nospace 2>/dev/null; fi
+    return 0
+}
+complete -F __2e__2f_build_2e_sh_completion ./build.sh
+
+=== end-snapshot ===
+
+=== Completion > a script registers the command name and calls __complete > fish ===
+function __2e__2f_build_2e_sh_completion
+    set -l tokens (commandline -opc)
+    set -l current (commandline -oct)
+    command grep -qF 'easybuild-cli: completion' ./build.sh 2>/dev/null; or begin; __fish_complete_path "$current"; return; end
+    type -q ./build.sh; or return
+    set -l lines (./build.sh __complete :fish $tokens[2..-1] "$current" 2>/dev/null)
+    set -l paths
+    switch "$lines[1]"
+        case :files :default
+            set paths (__fish_complete_path "$lines[2]")
+        case :directories
+            set paths (__fish_complete_directories "$lines[2]")
+    end
+    if set -q lines[5]
+        printf '%s\n' $lines[5..-1]
+    end
+    if set -q paths[1]
+        printf '%s\n' "$lines[3]"$paths
+    end
+end
+complete -c build.sh -k -f -a '(__2e__2f_build_2e_sh_completion)'
+
+=== end-snapshot ===
+
+=== Completion > a script registers the command name and calls __complete > pwsh ===
+Register-ArgumentCompleter -Native -CommandName './build.sh' -ScriptBlock {
+    param($wordToComplete, $commandAst, $cursorPosition)
+    if (-not (Select-String -Quiet -SimpleMatch 'easybuild-cli: completion' -LiteralPath './build.sh' -ErrorAction SilentlyContinue)) { return }
+    # Parse the text before the cursor again, to leave out the words after it.
+    $start = $commandAst.Extent.StartOffset
+    $typed = $commandAst.Extent.StartScriptPosition.GetFullScript()
+    $typed = $typed.Substring($start, [Math]::Min($cursorPosition, $typed.Length) - $start)
+    $script = [System.Management.Automation.Language.Parser]::ParseInput($typed, [ref]$null, [ref]$null)
+    $command = $script.Find({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true)
+    if (-not $command) { return }
+    $last = $command.CommandElements[-1]
+    $isString = { param($node) $node -is [System.Management.Automation.Language.StringConstantExpressionAst] -or $node -is [System.Management.Automation.Language.ExpandableStringExpressionAst] }
+    $words = @($command.CommandElements | Select-Object -Skip 1 | ForEach-Object { if (& $isString $_) { $_.Value } else { $_.Extent.Text } })
+    $isNew = $last.Extent.EndOffset -lt $typed.Length -or $words.Length -eq 0
+    $kind = if ($isNew) { 'new' } elseif (& $isString $last) { 'text' } else { 'list' }
+    $output = @(& './build.sh' __complete :pwsh $kind @words 2>$null)
+    if ($output.Length -lt 4) { return }
+    $directive, $path, $prefix, $kept = $output[0..3]
+    $results = @(
+        foreach ($line in @($output | Select-Object -Skip 4)) {
+            $text, $label, $description = $line -split "`t", 3
+            [System.Management.Automation.CompletionResult]::new($text, $label, 'ParameterValue', $description)
+        }
+        if ($directive -ne ':nofiles') {
+            foreach ($file in [System.Management.Automation.CompletionCompleters]::CompleteFilename($path)) {
+                if ($directive -eq ':directories' -and $file.ResultType -ne 'ProviderContainer') { continue }
+                $text = $file.CompletionText
+                if ($prefix -or $kept) {
+                    if ($text.StartsWith("'")) { $text = $text.Substring(1, $text.Length - 2).Replace("''", "'") }
+                    $text = $prefix + $text
+                    if ($text.StartsWith($kept, [StringComparison]::Ordinal)) { $text = $text.Substring($kept.Length) }
+                    if ($text -notmatch '^[\w./\\:=+-][\w./\\:=+@%~-]*$') {
+                        # PowerShell splits a list that has quotes.
+                        if ($kept) { continue }
+                        $text = "'" + [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($text) + "'"
+                    }
+                }
+                [System.Management.Automation.CompletionResult]::new($text, $file.ListItemText, $file.ResultType, $file.ToolTip)
+            }
+        }
+    )
+    # PowerShell completes files when there is no result.
+    if ($results.Length -eq 0) { '' } else { $results }
+}
+
+=== end-snapshot ===
+
+=== Completion > a script registers the command name and calls __complete > zsh ===
+#compdef build.sh
+__2e__2f_build_2e_sh_completion() {
+    command grep -qF 'easybuild-cli: completion' ./build.sh 2>/dev/null || { _files; return; }
+    local -a lines complete partial
+    local line prefix
+    lines=("${(@f)$(./build.sh __complete :zsh "${(@Q)words[2,CURRENT-1]}" "${(Q)PREFIX}" 2>/dev/null | command tr -d '\r')}")
+    prefix="${lines[3]}"
+    for line in "${(@)lines[5,-1]}"; do
+        if [[ "$line" == +* ]]; then partial+=("${line#?}"); else complete+=("${line#?}"); fi
+    done
+    (( ${#complete} )) && _describe 'values' complete
+    (( ${#partial} )) && _describe 'values' partial -S ''
+    if [[ -n "$prefix" ]]; then compset -P "${(b)prefix}" || compset -P "${(b)${(q)prefix}}"; fi
+    case "${lines[1]}" in
+        :files|:default) _files ;;
+        :directories) _files -/ ;;
+    esac
+}
+# compstate exists when compinit loads this file from fpath, and not when the file is sourced.
+if (( ${+compstate} )); then
+    __2e__2f_build_2e_sh_completion "$@"
+else
+    compdef __2e__2f_build_2e_sh_completion build.sh
+fi
+
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --na [--na] ===
+:nofiles
+--na
+
+
+--name
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name "" --name  "x y" --name tw [tw] ===
+:nofiles
+tw
+
+
+two\ words
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name "\$ [\$] ===
+:nofiles
+$
+
+
+\$(touch file)
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name "i [i] ===
+:nofiles
+i
+
+
+it's
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name "tw [tw] ===
+:nofiles
+tw
+
+
+two words
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name '$ [$] ===
+:nofiles
+$
+
+
+$(touch file)
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name 'i [i] ===
+:nofiles
+i
+
+
+it'\''s
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name 'two w [two w] ===
+:nofiles
+two w
+
+
+two words
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name \$ [\$] ===
+:nofiles
+$
+
+
+\$\(touch\ file\)
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name a: [] ===
+:nofiles
+a:
+
+a:
+b
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name a: [a:] ===
+:nofiles
+a:
+
+
+a:b
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name b [b] ===
+:nofiles
+b
+
+
+back\\slash
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name i [i] ===
+:nofiles
+i
+
+
+it\'s
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name tw [tw] ===
+:nofiles
+tw
+
+
+two\ words
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name two\ w [two\ w] ===
+:nofiles
+two w
+
+
+two\ words
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name="tw [tw] ===
+:nofiles
+--name=tw
+
+--name=
+two words
+=== end-snapshot ===
+
+=== Completion > bash gets text that is ready to insert > my-app --name=tw [tw] ===
+:nofiles
+--name=tw
+
+--name=
+two\ words
+=== end-snapshot ===
+
+=== Completion > bash gets the path to complete and the text around it ===
+:files
+my f
+--files=a.txt,
+--files=
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > :fish --na ===
+:nofiles
+--na
+
+
+--name	A name
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > :fish --name tw ===
+:nofiles
+tw
+
+
+two words
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > :pwsh list --name a:b,a ===
+:nofiles
+a:b,a
+
+a:b,
+a:b	a:b,a:b	a:b,a:b
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > :pwsh list --name a:b,t ===
+:nofiles
+a:b,t
+
+a:b,
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > :pwsh new --name a:b ===
+:nofiles
+
+
+
+--name	--name	A name
+--help	--help	Show help
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > :pwsh text --na ===
+:nofiles
+--na
+
+
+--name	--name	A name
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > :pwsh text --name i ===
+:nofiles
+i
+
+
+'it''s'	it's	it's
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > :pwsh text --name tw ===
+:nofiles
+tw
+
+
+'two words'	two words	two words
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > :zsh --na ===
+:nofiles
+--na
+
+
+---name:A name
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > :zsh --name a ===
+:nofiles
+a
+
+
+-a\:b
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > :zsh --name x ===
+:nofiles
+x
+
+
++x\\=
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > bash without words ===
+:nofiles
+
+
+
+--name
+--help
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > fish without words ===
+:nofiles
+
+
+
+--name	A name
+--help	Show help
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > pwsh without words ===
+:nofiles
+
+
+
+--name	--name	A name
+--help	--help	Show help
+=== end-snapshot ===
+
+=== Completion > each shell gets its own format > zsh without words ===
+:nofiles
+
+
+
+---name:A name
+---help:Show help
+=== end-snapshot ===
+
+=== Completion > render adds the path prefix to the directive ===
+:files	a.txt,
+=== end-snapshot ===
+
+=== Completion > render prints one candidate per line, then the directive ===
+test	Run the tests
+release
+:files
+=== end-snapshot ===
