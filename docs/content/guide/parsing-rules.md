@@ -62,7 +62,7 @@ Short options can be grouped, and the last one can take a value:
 
 ## Repeated options
 
-- Giving an option twice is an error, unless it uses `CliOption.many`.
+- Giving an option twice is an error, unless it uses `CliOption.many` or `CliOption.atLeastOne`.
 - Flags can be repeated.
 
 ## Order

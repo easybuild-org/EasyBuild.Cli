@@ -259,6 +259,11 @@ module Help =
                     match argument.ValueNote with
                     | Some text -> $"[{text}]"
                     | None -> ()
+
+                    if detail = HelpDetail.Long then
+                        match argument.DefaultText with
+                        | Some text when text <> "" -> $"[default: {text}]"
+                        | _ -> ()
                 ]
 
             entry argument.Name (String.Join(" ", details))
