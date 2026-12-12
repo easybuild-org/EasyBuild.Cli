@@ -512,11 +512,10 @@ module Cli =
                     report path (CliProblemKind.ReservedOption "-h")
 
                 if
-                    metadata.Placeholder.IsNone
+                    metadata.DefaultState = Some true
                     && not metadata.Negatable
                     && metadata.EnvironmentVariable.IsNone
                     && metadata.ConfigurationKey.IsNone
-                    && metadata.DefaultText = Some "on"
                 then
                     report path (CliProblemKind.UnnegatableDefaultTrue metadata.Long)
 
