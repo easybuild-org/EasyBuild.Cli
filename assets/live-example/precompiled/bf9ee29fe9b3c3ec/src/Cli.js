@@ -903,7 +903,7 @@ export function verify(cli) {
                 if (equals(metadata_2.Short, "h")) {
                     report(path_1, new CliProblemKind(/* ReservedOption */ 2, ["-h"]));
                 }
-                if (((((metadata_2.Placeholder == null) && !metadata_2.Negatable) && (metadata_2.EnvironmentVariable == null)) && (metadata_2.ConfigurationKey == null)) && equals(metadata_2.DefaultText, "on")) {
+                if (((equals(metadata_2.DefaultState, true) && !metadata_2.Negatable) && (metadata_2.EnvironmentVariable == null)) && (metadata_2.ConfigurationKey == null)) {
                     report(path_1, new CliProblemKind(/* UnnegatableDefaultTrue */ 10, [metadata_2.Long]));
                 }
                 const enumerator_8 = getEnumerator(List_distinct(metadata_2.ValueMistakes, {
