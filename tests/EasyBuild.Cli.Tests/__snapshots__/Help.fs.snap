@@ -45,6 +45,15 @@ Global options:
   -v, --verbose  More output
 === end-snapshot ===
 
+=== Help > help leaves out an empty default ===
+Usage: upload [OPTIONS]
+
+Options:
+      --files <FILE>,...
+      --name <VALUE>
+  -h, --help              Show help
+=== end-snapshot ===
+
 === Help > help puts descriptions under their label when the column is too narrow ===
 Build the project
 
@@ -73,6 +82,57 @@ Global options:
 
 Examples:
   my-app build src/App.fsproj -c release
+=== end-snapshot ===
+
+=== Help > help shows flag defaults as on or off > long ===
+Usage: my-app [OPTIONS]
+
+Options:
+      --[no-]color  Use color [default: on]
+      --cache       Use cache [default: off]
+  -h, --help        Show help
+=== end-snapshot ===
+
+=== Help > help shows flag defaults as on or off > short ===
+Usage: my-app [OPTIONS]
+
+Options:
+      --[no-]color  Use color
+      --cache       Use cache
+  -h, --help        Show help
+=== end-snapshot ===
+
+=== Help > help shows possible values for an option with more than four choices > long ===
+Usage: log [OPTIONS]
+
+Options:
+  -l, --level <VALUE>  Log level [possible values: trace, debug, info, warn, error] [default: info]
+  -h, --help           Show help
+=== end-snapshot ===
+
+=== Help > help shows possible values for an option with more than four choices > short ===
+Usage: log [OPTIONS]
+
+Options:
+  -l, --level <VALUE>  Log level [possible values: trace, debug, info, warn, error]
+  -h, --help           Show help
+=== end-snapshot ===
+
+=== Help > help shows possible values when a choice option overrides its placeholder and avoids duplicating inline choices ===
+Usage: build [OPTIONS]
+
+Options:
+      --config <CONFIG>   Build configuration [possible values: debug, release]
+      --mode <fast|safe>  Run mode
+  -h, --help              Show help
+=== end-snapshot ===
+
+=== Help > help shows that an option with an implicit value can be written without it ===
+Usage: release [OPTIONS] --pre-release[=<PREFIX>]
+
+Options:
+      --pre-release[=<PREFIX>]  [required]
+  -h, --help                    Show help
 === end-snapshot ===
 
 === Help > help wraps descriptions under their column at the given width ===

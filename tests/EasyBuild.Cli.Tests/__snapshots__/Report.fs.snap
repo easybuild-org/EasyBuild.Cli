@@ -21,6 +21,15 @@ Usage: my-app build [OPTIONS] <PROJECT>
 Run 'my-app build --help' for more information.
 === end-snapshot ===
 
+=== Report > an invalid choice suggests a close key in the error report ===
+error: --configuration: 'relase' is not one of: debug, release; did you mean 'release'?
+  my-app build app.fsproj -c relase
+                             ^^^^^^
+
+Usage: my-app build [OPTIONS] <PROJECT>
+Run 'my-app build --help' for more information.
+=== end-snapshot ===
+
 === Report > an unknown command suggests a command and shows the group usage ===
 error: unknown command 'javascrpt'
   my-app test javascrpt

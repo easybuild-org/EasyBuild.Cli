@@ -10,6 +10,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Compile Include="Snapshots.fs" />
         <Compile Include="Value.fs" />
         <Compile Include="Args.fs" />
         <Compile Include="Tokenizer.fs" />

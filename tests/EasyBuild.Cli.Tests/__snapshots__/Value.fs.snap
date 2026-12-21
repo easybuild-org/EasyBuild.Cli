@@ -1,0 +1,17 @@
+=== Value > a custom value parses, formats and documents itself ===
+Usage: app [OPTIONS]
+
+Options:
+      --port <PORT>  Port to listen on [1 to 65535] [default: 8080]
+  -h, --help         Show help
+=== end-snapshot ===
+
+=== Value > the help of a value is shown next to an argument ===
+Usage: app [OPTIONS] <JOBS>
+
+Arguments:
+  <JOBS>  Parallel jobs [between 1 and 64]
+
+Options:
+  -h, --help  Show help
+=== end-snapshot ===

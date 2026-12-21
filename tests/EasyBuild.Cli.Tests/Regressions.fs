@@ -3,6 +3,7 @@ module EasyBuild.Cli.Tests.Regressions
 open EasyBuild.Cli
 open EasyBuild.Cli.Advanced
 open Scriptorium.Nib.Assertion
+open EasyBuild.Cli.Tests.Snapshots
 open type Scriptorium.Quill.Test
 
 type Tool =
@@ -291,9 +292,8 @@ let tests =
 
             test (
                 "help marks the default command",
-                fun _ ->
-                    let help = Help.page cli HelpDetail.Short [ "tools" ] |> Help.render
-                    assertThat (help.Contains "build  [default]") isTrue
+                fun context ->
+                    snapshot context (Help.page cli HelpDetail.Short [ "tools" ] |> Help.render)
             )
 
             test (
@@ -728,56 +728,23 @@ let tests =
 
             test (
                 "the help of a CLI with a default command shows how to use that command",
-                fun _ ->
-                    assertThat
-                        (Help.page compiler HelpDetail.Long [] |> Help.render)
-                        (isEqualTo (
-                            String.concat
-                                "\n"
-                                [
-                                    "Usage: compiler [OPTIONS] [<PROJECT>]"
-                                    "       compiler [OPTIONS] <COMMAND>"
-                                    ""
-                                    "Commands:"
-                                    "  compile     Compile the project [default]"
-                                    "  clean       Delete the output"
-                                    "  completion  Print the shell completion script"
-                                    ""
-                                    "Arguments:"
-                                    "  <PROJECT>  Project file"
-                                    ""
-                                    "Options:"
-                                    "      --lang <js|py>  Language"
-                                    "      --watch"
-                                    "  -h, --help          Show help"
-                                    "      --version       Show the version"
-                                    ""
-                                    "Global options:"
-                                    "  --verbose"
-                                    ""
-                                    "Examples:"
-                                    "  compiler src --lang py"
-                                ]
-                        ))
+                fun context ->
+                    snapshot context (Help.page compiler HelpDetail.Long [] |> Help.render)
             )
 
             test (
                 "the usage lines of a default command wrap one by one",
-                fun _ ->
+                fun context ->
                     let help =
                         Help.page compiler HelpDetail.Short []
                         |> Help.renderWith TextStyle.plain (Some 30)
 
-                    assertThat
-                        (help.StartsWith(
-                            "Usage: compiler [OPTIONS]\n       [<PROJECT>]\n       compiler [OPTIONS]\n       <COMMAND>\n\n"
-                        ))
-                        isTrue
+                    snapshot context help
             )
 
             test (
                 "a default group shows the usage of its own default command",
-                fun _ ->
+                fun context ->
                     let nested =
                         Cli.create "app"
                         |> Cli.withCommands
@@ -793,8 +760,7 @@ let tests =
                                 |> Command.asDefault
                             ]
 
-                    let help = Help.page nested HelpDetail.Short [] |> Help.render
-                    assertThat (help.Contains "--fast") isTrue
+                    snapshot context (Help.page nested HelpDetail.Short [] |> Help.render)
 
                     let labels =
                         (Completion.complete nested [ "--f" ]).Candidates |> List.map _.Label
@@ -889,7 +855,7 @@ let tests =
 
             test (
                 "a description with paragraphs stays in its column with and without a width",
-                fun _ ->
+                fun context ->
                     let paragraphs =
                         Cli.create "app"
                         |> Cli.withArgs (
@@ -898,16 +864,17 @@ let tests =
 
                     let page = Help.page paragraphs HelpDetail.Long []
 
-                    let expected =
-                        "      --fast  First\n\n              Second\n  -h, --help  Show help"
-
                     for width in
                         [
                             None
                             Some 80
                         ] do
-                        let help = Help.renderWith TextStyle.plain width page
-                        assertThat (help.EndsWith expected) isTrue
+                        snapshotNamed
+                            context
+                            (match width with
+                             | Some columns -> $"width {columns}"
+                             | None -> "no width")
+                            (Help.renderWith TextStyle.plain width page)
             )
 
             test (
@@ -1119,10 +1086,8 @@ let tests =
 
             test (
                 "help shows what a rest option takes",
-                fun _ ->
-                    let help = Help.page runner HelpDetail.Short [] |> Help.render
-                    assertThat (help.Contains "-r, --run <COMMAND>...") isTrue
-                    assertThat (help.Contains "-s, --[no-]script [<ARGS>...]") isTrue
+                fun context ->
+                    snapshot context (Help.page runner HelpDetail.Short [] |> Help.render)
             )
 
             test (
@@ -1156,7 +1121,7 @@ let tests =
 
             test (
                 "wrapping keeps the indentation and the alignment of a description",
-                fun _ ->
+                fun context ->
                     let description = "Variables:\n  A    first\n  LONG second word and more"
 
                     let render width (cli: Cli<unit, unit>) =
@@ -1165,15 +1130,15 @@ let tests =
 
                     let empty = Cli.create "app" |> Cli.withArgs (Args.succeed ())
 
-                    assertThat
-                        ((empty |> Cli.withHelp description |> render 80)
-                            .StartsWith(description + "\n\nUsage:"))
-                        isTrue
+                    snapshotNamed
+                        context
+                        "width 80"
+                        (empty |> Cli.withHelp description |> render 80)
 
-                    assertThat
-                        ((empty |> Cli.withHelp description |> render 20).StartsWith
-                            "Variables:\n  A    first\n  LONG second word\n  and more\n\nUsage:")
-                        isTrue
+                    snapshotNamed
+                        context
+                        "width 20"
+                        (empty |> Cli.withHelp description |> render 20)
 
                     let option =
                         Cli.create "app"
@@ -1184,14 +1149,12 @@ let tests =
                             |> Args.map ignore
                         )
 
-                    assertThat
-                        ((render 80 option).Contains "--fast  Modes:\n                a  b\n")
-                        isTrue
+                    snapshotNamed context "option at width 80" (render 80 option)
 
-                    assertThat
-                        ((empty |> Cli.withHelp "          a b" |> render 5).StartsWith
-                            "    a\n    b\n\n")
-                        isTrue
+                    snapshotNamed
+                        context
+                        "indented at width 5"
+                        (empty |> Cli.withHelp "          a b" |> render 5)
             )
 
             test (
@@ -1297,10 +1260,8 @@ let tests =
 
             test (
                 "help shows the aliases",
-                fun _ ->
-                    let help = Help.page aliased HelpDetail.Short [] |> Help.render
-                    assertThat (help.Contains "--lang, --language <js|py>") isTrue
-                    assertThat (help.Contains "--[no-]color, --[no-]colour") isTrue
+                fun context ->
+                    snapshot context (Help.page aliased HelpDetail.Short [] |> Help.render)
             )
 
             test (
@@ -1368,7 +1329,7 @@ let tests =
 
             test (
                 "help is not a command by default",
-                fun _ ->
+                fun context ->
                     assertThat
                         (Cli.parse
                             noEnvironment
@@ -1381,6 +1342,7 @@ let tests =
 
                     let help = Help.page helpCommandOff HelpDetail.Short [] |> Help.render
                     assertThat (help.Contains "Show the help of a command") isFalse
+                    snapshot context help
             )
 
             test (
@@ -1452,7 +1414,7 @@ let tests =
 
             test (
                 "the help command reports an unknown command",
-                fun _ ->
+                fun context ->
                     for arguments, expected in
                         [
                             [
@@ -1489,7 +1451,7 @@ let tests =
                             let report =
                                 Report.create helpCommandOn arguments errors |> Report.render
 
-                            assertThat (report.Contains "Usage: app [OPTIONS]") isTrue
+                            snapshotNamed context (String.concat " " arguments) report
                         | Ok _ -> ()
             )
 
@@ -1532,9 +1494,8 @@ let tests =
 
             test (
                 "help, completion and verify know the help command",
-                fun _ ->
-                    let help = Help.page helpCommandOn HelpDetail.Short [] |> Help.render
-                    assertThat (help.Contains "help        Show the help of a command") isTrue
+                fun context ->
+                    snapshot context (Help.page helpCommandOn HelpDetail.Short [] |> Help.render)
 
                     let labels words =
                         (Completion.complete helpCommandOn words).Candidates |> List.map _.Label

@@ -5,6 +5,8 @@ open System.Threading
 open System.Threading.Tasks
 open EasyBuild.Cli
 open Scriptorium.Nib.Assertion
+open Scriptorium.Nib.Snapshot
+open EasyBuild.Cli.Tests.Snapshots
 open type Scriptorium.Quill.Test
 
 type Outcome =
@@ -230,20 +232,24 @@ let tests =
 
             testAsync (
                 "the colored style wraps the markers in escape codes",
-                async {
-                    let! outcome =
-                        runIn
-                            (fun runtime ->
-                                { runtime with
-                                    ErrorStyle = TextStyle.colored
-                                }
-                            )
-                            [ "biuld" ]
-                            succeed
-                            cli
+                fun (context: Scriptorium.Quill.TestContext) ->
+                    async {
+                        let! outcome =
+                            runIn
+                                (fun runtime ->
+                                    { runtime with
+                                        ErrorStyle = TextStyle.colored
+                                    }
+                                )
+                                [ "biuld" ]
+                                succeed
+                                cli
 
-                    assertThat (outcome.Error.Head.Contains "\u001b[") isTrue
-                }
+                        context.snapshotWith (
+                            (fun (text: string) -> text.Replace("\u001b", "\\e")),
+                            printed outcome.Error
+                        )
+                    }
             )
 
             testAsync (

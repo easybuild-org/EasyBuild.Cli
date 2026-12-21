@@ -1,0 +1,255 @@
+=== Regressions > a default group shows the usage of its own default command ===
+Usage: app [OPTIONS]
+       app [OPTIONS] <COMMAND>
+
+Commands:
+  tools       [default]
+  completion  Print the shell completion script
+
+Options:
+      --fast
+  -h, --help  Show help
+=== end-snapshot ===
+
+=== Regressions > a description with paragraphs stays in its column with and without a width > no width ===
+Usage: app [OPTIONS]
+
+Options:
+      --fast  First
+
+              Second
+  -h, --help  Show help
+=== end-snapshot ===
+
+=== Regressions > a description with paragraphs stays in its column with and without a width > width 80 ===
+Usage: app [OPTIONS]
+
+Options:
+      --fast  First
+
+              Second
+  -h, --help  Show help
+=== end-snapshot ===
+
+=== Regressions > help is not a command by default ===
+Usage: app [OPTIONS] [<TARGET>]
+       app [OPTIONS] <COMMAND>
+
+Commands:
+  build       [default]
+  test
+  completion  Print the shell completion script
+
+Arguments:
+  <TARGET>
+
+Options:
+  -h, --help  Show help
+=== end-snapshot ===
+
+=== Regressions > help marks the default command ===
+Usage: app tools [OPTIONS] [<TARGET>]
+       app tools [OPTIONS] <COMMAND>
+
+Commands:
+  build  [default]
+  test
+
+Arguments:
+  <TARGET>
+
+Options:
+  -h, --help  Show help
+
+Global options:
+  -v, --verbose
+  -o, --output <DIRECTORY>
+=== end-snapshot ===
+
+=== Regressions > help shows the aliases ===
+Usage: aliased [OPTIONS]
+
+Options:
+      --lang, --language <js|py>
+      --[no-]color, --[no-]colour
+      --run, --execute <VALUE>...
+  -h, --help                       Show help
+=== end-snapshot ===
+
+=== Regressions > help shows what a rest option takes ===
+Usage: runner [OPTIONS] [<PROJECT>]
+
+Arguments:
+  <PROJECT>
+
+Options:
+  -r, --run <COMMAND>...         Run a command
+  -s, --[no-]script [<ARGS>...]
+  -v, --verbose
+  -h, --help                     Show help
+      --version                  Show the version
+=== end-snapshot ===
+
+=== Regressions > help, completion and verify know the help command ===
+Usage: app [OPTIONS] [<TARGET>]
+       app [OPTIONS] <COMMAND>
+
+Commands:
+  build       [default]
+  test
+  help        Show the help of a command
+  completion  Print the shell completion script
+
+Arguments:
+  <TARGET>
+
+Options:
+  -h, --help  Show help
+
+Global options:
+  -v, --verbose
+=== end-snapshot ===
+
+=== Regressions > the help command reports an unknown command > help --nope ===
+error: unknown option '--nope'
+  app help --nope
+           ^^^^^^
+
+Usage: app [OPTIONS] [<TARGET>]
+       app [OPTIONS] <COMMAND>
+Run 'app --help' for more information.
+=== end-snapshot ===
+
+=== Regressions > the help command reports an unknown command > help biuld ===
+error: unknown command 'biuld'
+  app help biuld
+           ^^^^^ did you mean 'build'?
+
+Usage: app [OPTIONS] [<TARGET>]
+       app [OPTIONS] <COMMAND>
+Run 'app --help' for more information.
+=== end-snapshot ===
+
+=== Regressions > the help command reports an unknown command > help build x ===
+error: unexpected argument 'x'
+  app help build x
+                 ^
+
+Usage: app [OPTIONS] [<TARGET>]
+       app [OPTIONS] <COMMAND>
+Run 'app --help' for more information.
+=== end-snapshot ===
+
+=== Regressions > the help command reports an unknown command > help test jss ===
+error: unknown command 'jss'
+  app help test jss
+                ^^^
+
+Usage: app [OPTIONS] [<TARGET>]
+       app [OPTIONS] <COMMAND>
+Run 'app --help' for more information.
+=== end-snapshot ===
+
+=== Regressions > the help of a CLI with a default command shows how to use that command ===
+Usage: compiler [OPTIONS] [<PROJECT>]
+       compiler [OPTIONS] <COMMAND>
+
+Commands:
+  compile     Compile the project [default]
+  clean       Delete the output
+  completion  Print the shell completion script
+
+Arguments:
+  <PROJECT>  Project file
+
+Options:
+      --lang <js|py>  Language
+      --watch
+  -h, --help          Show help
+      --version       Show the version
+
+Global options:
+  --verbose
+
+Examples:
+  compiler src --lang py
+=== end-snapshot ===
+
+=== Regressions > the usage lines of a default command wrap one by one ===
+Usage: compiler [OPTIONS]
+       [<PROJECT>]
+       compiler [OPTIONS]
+       <COMMAND>
+
+Commands:
+  compile
+        Compile the project
+        [default]
+  clean
+        Delete the output
+  completion
+        Print the shell
+        completion script
+
+Arguments:
+  <PROJECT>
+        Project file
+
+Options:
+      --lang <js|py>
+        Language
+      --watch
+  -h, --help
+        Show help
+      --version
+        Show the version
+
+Global options:
+  --verbose
+=== end-snapshot ===
+
+=== Regressions > wrapping keeps the indentation and the alignment of a description > indented at width 5 ===
+    a
+    b
+
+Usage: app
+       [OPTIONS]
+
+Options:
+  -h, --help
+        Show
+        help
+=== end-snapshot ===
+
+=== Regressions > wrapping keeps the indentation and the alignment of a description > option at width 80 ===
+Usage: app [OPTIONS]
+
+Options:
+      --fast  Modes:
+                a  b
+  -h, --help  Show help
+=== end-snapshot ===
+
+=== Regressions > wrapping keeps the indentation and the alignment of a description > width 20 ===
+Variables:
+  A    first
+  LONG second word
+  and more
+
+Usage: app [OPTIONS]
+
+Options:
+  -h, --help
+        Show help
+=== end-snapshot ===
+
+=== Regressions > wrapping keeps the indentation and the alignment of a description > width 80 ===
+Variables:
+  A    first
+  LONG second word and more
+
+Usage: app [OPTIONS]
+
+Options:
+  -h, --help  Show help
+=== end-snapshot ===
