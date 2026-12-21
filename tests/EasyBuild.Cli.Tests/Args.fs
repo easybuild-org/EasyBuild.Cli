@@ -228,7 +228,7 @@ let tests =
                         (isEqualTo
                             [
                                 CliErrorKind.InvalidValue("--jobs", "'many' is not an integer")
-                                CliErrorKind.MissingRequiredOption("--name", "<VALUE>", None)
+                                CliErrorKind.MissingRequiredOption("--name", "<VALUE>", None, None)
                             ])
             )
 
@@ -376,7 +376,8 @@ let tests =
                                         (CliErrorKind.MissingRequiredOption(
                                             "--define",
                                             "<INTEGER>",
-                                            Some "DEFINES"
+                                            Some "DEFINES",
+                                            None
                                         ))
                                         None
                                 ]
@@ -720,6 +721,7 @@ let tests =
                                 CliErrorKind.MissingRequiredOption(
                                     "--sign-password",
                                     "<VALUE>",
+                                    None,
                                     None
                                 )
                             ])

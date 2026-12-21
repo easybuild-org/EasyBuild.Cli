@@ -71,6 +71,47 @@ let tests =
             )
 
             test (
+                "a missing required option names its environment variable and configuration key",
+                fun _ ->
+                    let missing configure =
+                        let port =
+                            CliOption.create "--port" Value.int |> configure |> CliOption.required
+
+                        Cli.create "my-app"
+                        |> Cli.withArgs port
+                        |> Cli.withConfiguration (fun _ -> None)
+                        |> Cli.parse (from []) []
+                        |> function
+                            | Ok other -> failwith $"unexpected %A{other}"
+                            | Error errors -> errors |> List.map CliError.message
+
+                    assertThat
+                        (missing id)
+                        (isEqualTo [ "missing required option --port <INTEGER>" ])
+
+                    assertThat
+                        (missing (CliOption.withEnvironmentVariable "PORT"))
+                        (isEqualTo [ "missing required option --port <INTEGER> (or set PORT)" ])
+
+                    assertThat
+                        (missing (CliOption.withConfigurationKey "server.port"))
+                        (isEqualTo
+                            [
+                                "missing required option --port <INTEGER> (or set configuration key server.port)"
+                            ])
+
+                    assertThat
+                        (missing (
+                            CliOption.withEnvironmentVariable "PORT"
+                            >> CliOption.withConfigurationKey "server.port"
+                        ))
+                        (isEqualTo
+                            [
+                                "missing required option --port <INTEGER> (or set PORT or configuration key server.port)"
+                            ])
+            )
+
+            test (
                 "a flag reads common boolean words from the environment",
                 fun _ ->
                     for text, expected in

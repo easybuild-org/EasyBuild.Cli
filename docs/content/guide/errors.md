@@ -50,6 +50,8 @@ Each mistake has its own message:
 | Too many arguments | `unexpected argument 'extra'` |
 | Missing option | `missing required option --token <VALUE>` |
 | Missing option with an environment variable | `missing required option --token <VALUE> (or set MY_APP_TOKEN)` |
+| Missing option with a configuration key | `missing required option --token <VALUE> (or set configuration key auth.token)` |
+| Missing option with both | `missing required option --token <VALUE> (or set MY_APP_TOKEN or configuration key auth.token)` |
 | Missing argument | `missing required argument <PROJECT>` |
 | Missing value | `option --port needs a value <INTEGER>` |
 | Invalid value | `--port: 'lots' is not an integer` |
