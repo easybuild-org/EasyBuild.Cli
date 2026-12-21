@@ -76,10 +76,11 @@ End the definition of an option with one of these functions:
 | `CliOption.optional{:fsharp}` | `'T option{:fsharp}` | `None` |
 | `CliOption.defaultTo value{:fsharp}` | `'T{:fsharp}` | `value` |
 | `CliOption.many{:fsharp}` | `'T list{:fsharp}` | `[]{:fsharp}` |
+| `CliOption.atLeastOne{:fsharp}` | `'T list{:fsharp}` | An error |
 | [`CliOption.rest{:fsharp}`](#forwarding-a-command-line) | `'T list{:fsharp}` | `[]{:fsharp}` |
 
-`CliOption.many` lets the user repeat the option. With `required`, `optional` and `defaultTo`, giving it
-twice is an error.
+`CliOption.many` and `CliOption.atLeastOne` let the user repeat the option. With `required`, `optional`
+and `defaultTo`, giving it twice is an error.
 
 ### Implicit value
 
@@ -221,10 +222,12 @@ End the definition of an argument with one of these functions:
 | --- | --- | --- |
 | `Argument.required{:fsharp}` | `'T{:fsharp}` | An error |
 | `Argument.optional{:fsharp}` | `'T option{:fsharp}` | `None` |
+| `Argument.defaultTo value{:fsharp}` | `'T{:fsharp}` | `value` |
 | `Argument.many{:fsharp}` | `'T list{:fsharp}` | `[]{:fsharp}` |
+| `Argument.atLeastOne{:fsharp}` | `'T list{:fsharp}` | An error |
 
-Define the required arguments first. `Argument.many` takes all the values that are left, so it has to
-be the last one.
+Define the required arguments first. `Argument.many` and `Argument.atLeastOne` take all the values that
+are left, so they have to be the last argument.
 
 ## Forwarding a command line
 

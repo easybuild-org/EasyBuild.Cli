@@ -486,5 +486,112 @@ let tests =
                     assertThat (text.Contains "--mode <fast|safe>  Run mode") isTrue
                     assertThat (text.Contains "[possible values: fast, safe]") isFalse
             )
+
+            test (
+                "Argument.defaultTo shows its default in long help only and skips empty defaults",
+                fun _ ->
+                    let app =
+                        Cli.create "build"
+                        |> Cli.withArgs (
+                            args {
+                                let! configuration =
+                                    Argument.create
+                                        "<CONFIG>"
+                                        (Value.choice
+                                            [
+                                                "debug", "debug"
+                                                "release", "release"
+                                            ])
+                                    |> Argument.withHelp "Build configuration"
+                                    |> Argument.defaultTo "debug"
+
+                                and! tag =
+                                    Argument.create "<TAG>" Value.string
+                                    |> Argument.withHelp "Optional tag"
+                                    |> Argument.defaultTo ""
+
+                                return configuration, tag
+                            }
+                        )
+
+                    let longHelp = Help.page app HelpDetail.Long [] |> Help.render
+                    let shortHelp = Help.page app HelpDetail.Short [] |> Help.render
+
+                    assertThat
+                        (longHelp.Contains "Usage: build [OPTIONS] [<CONFIG>] [<TAG>]")
+                        isTrue
+
+                    assertThat
+                        (longHelp.Contains
+                            "Build configuration [possible values: debug, release] [default: debug]")
+                        isTrue
+
+                    assertThat (longHelp.Contains "Optional tag [default") isFalse
+                    assertThat (shortHelp.Contains "[default: debug]") isFalse
+            )
+
+            test (
+                "Argument.atLeastOne shows as required repeatable in usage",
+                fun _ ->
+                    let app =
+                        Cli.create "copy"
+                        |> Cli.withArgs (
+                            args {
+                                let! target =
+                                    Argument.create "<TARGET>" Value.directory |> Argument.required
+
+                                and! files =
+                                    Argument.create "<FILES>" Value.file
+                                    |> Argument.withHelp "Files to copy"
+                                    |> Argument.atLeastOne
+
+                                return target, files
+                            }
+                        )
+
+                    let text = Help.page app HelpDetail.Long [] |> Help.render
+
+                    assertThat (text.Contains "Usage: copy [OPTIONS] <TARGET> <FILES>...") isTrue
+                    assertThat (text.Contains "  <FILES>   Files to copy") isTrue
+            )
+
+            test (
+                "CliOption.atLeastOne shows as required in help and usage",
+                fun _ ->
+                    let app =
+                        Cli.create "compile"
+                        |> Cli.withArgs (
+                            args {
+                                let! defines =
+                                    CliOption.create
+                                        "--define"
+                                        (Value.string |> Value.withPlaceholder "<SYMBOL>")
+                                    |> CliOption.withShort 'D'
+                                    |> CliOption.withHelp "Preprocessor symbol"
+                                    |> CliOption.atLeastOne
+
+                                and! tags =
+                                    CliOption.create
+                                        "--tag"
+                                        (Value.string |> Value.withPlaceholder "<TAG>")
+                                    |> CliOption.withImplicitValue "latest"
+                                    |> CliOption.atLeastOne
+
+                                return defines, tags
+                            }
+                        )
+
+                    let text = Help.page app HelpDetail.Long [] |> Help.render
+
+                    assertThat
+                        (text.Contains "Usage: compile [OPTIONS] --define <SYMBOL> --tag[=<TAG>]")
+                        isTrue
+
+                    assertThat
+                        (text.Contains "-D, --define <SYMBOL>  Preprocessor symbol [required]")
+                        isTrue
+
+                    assertThat (text.Contains "    --tag[=<TAG>]      [required]") isTrue
+            )
         ]
     )

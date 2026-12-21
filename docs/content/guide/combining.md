@@ -46,7 +46,7 @@ By default, inside of `args { }`:
 
 - an option is optional, like `--output`
 - a flag is a `bool`, like `--release`
-- an argument has no default, so you must end it with `Argument.required`, `Argument.optional` or `Argument.many`
+- an argument always needs a final function: `Argument.required`, `Argument.optional`, `Argument.defaultTo`, `Argument.many` or `Argument.atLeastOne`
 
 You can only use one `let!`.
 

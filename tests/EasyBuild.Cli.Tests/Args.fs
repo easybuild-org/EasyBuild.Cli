@@ -349,6 +349,76 @@ let tests =
             )
 
             test (
+                "CliOption.atLeastOne requires at least one value and collects every value and error",
+                fun _ ->
+                    let defines =
+                        CliOption.create "--define" Value.int
+                        |> CliOption.withEnvironmentVariable "DEFINES"
+                        |> CliOption.atLeastOne
+
+                    assertThat
+                        (defines.Run noValues)
+                        (isEqualTo (
+                            Error
+                                [
+                                    CliError.create
+                                        (CliErrorKind.MissingRequiredOption(
+                                            "--define",
+                                            "<INTEGER>",
+                                            Some "DEFINES"
+                                        ))
+                                        None
+                                ]
+                        ))
+
+                    assertThat
+                        (defines.Run(
+                            fromCommandLine
+                                [
+                                    "--define",
+                                    [
+                                        "1"
+                                        "2"
+                                    ]
+                                ]
+                        ))
+                        (isEqualTo (
+                            Ok
+                                [
+                                    1
+                                    2
+                                ]
+                        ))
+
+                    assertThat
+                        (defines.Run(fromEnvironment "--define" "DEFINES" "42"))
+                        (isEqualTo (Ok [ 42 ]))
+
+                    assertThat
+                        (defines.Run(
+                            fromCommandLine
+                                [
+                                    "--define",
+                                    [
+                                        "a"
+                                        "b"
+                                    ]
+                                ]
+                         )
+                         |> kinds)
+                        (isEqualTo
+                            [
+                                CliErrorKind.InvalidValue("--define", "'a' is not an integer")
+                                CliErrorKind.InvalidValue("--define", "'b' is not an integer")
+                            ])
+
+                    assertThat
+                        (Item.options defines.Items
+                         |> List.map (fun metadata -> metadata.Required, metadata.Repeatable))
+                        (isEqualTo [ true, true ])
+            )
+
+            test (
                 "a bool flag uses its last state",
                 fun _ ->
                     let color = Flag.create "--color" |> Flag.withNegation |> Flag.defaultTo true
@@ -420,6 +490,103 @@ let tests =
                                     "b"
                                 ]
                         ))
+            )
+
+            test (
+                "Argument.defaultTo gives the default when absent, parses when present and formats DefaultText",
+                fun _ ->
+                    let configuration =
+                        Argument.create
+                            "<CONFIGURATION>"
+                            (Value.choice
+                                [
+                                    "debug", true
+                                    "release", false
+                                ])
+                        |> Argument.defaultTo true
+
+                    assertThat (configuration.Run noValues) (isEqualTo (Ok true))
+
+                    assertThat
+                        (configuration.Run(fromCommandLine [ "<CONFIGURATION>", [ "release" ] ]))
+                        (isEqualTo (Ok false))
+
+                    assertThat
+                        (configuration.Run(fromCommandLine [ "<CONFIGURATION>", [ "unknown" ] ])
+                         |> kinds)
+                        (isEqualTo
+                            [
+                                CliErrorKind.InvalidValue(
+                                    "<CONFIGURATION>",
+                                    "'unknown' is not one of: debug, release"
+                                )
+                            ])
+
+                    assertThat
+                        (Item.arguments configuration.Items
+                         |> List.map (fun metadata ->
+                             metadata.Required, metadata.Repeatable, metadata.DefaultText
+                         ))
+                        (isEqualTo [ false, false, Some "debug" ])
+            )
+
+            test (
+                "Argument.atLeastOne requires at least one value and collects every value and error",
+                fun _ ->
+                    let counts = Argument.create "<COUNTS>" Value.int |> Argument.atLeastOne
+
+                    assertThat
+                        (counts.Run noValues)
+                        (isEqualTo (
+                            Error
+                                [
+                                    CliError.create
+                                        (CliErrorKind.MissingRequiredArgument "<COUNTS>")
+                                        None
+                                ]
+                        ))
+
+                    assertThat
+                        (counts.Run(
+                            fromCommandLine
+                                [
+                                    "<COUNTS>",
+                                    [
+                                        "1"
+                                        "2"
+                                    ]
+                                ]
+                        ))
+                        (isEqualTo (
+                            Ok
+                                [
+                                    1
+                                    2
+                                ]
+                        ))
+
+                    assertThat
+                        (counts.Run(
+                            fromCommandLine
+                                [
+                                    "<COUNTS>",
+                                    [
+                                        "a"
+                                        "b"
+                                    ]
+                                ]
+                         )
+                         |> kinds)
+                        (isEqualTo
+                            [
+                                CliErrorKind.InvalidValue("<COUNTS>", "'a' is not an integer")
+                                CliErrorKind.InvalidValue("<COUNTS>", "'b' is not an integer")
+                            ])
+
+                    assertThat
+                        (Item.arguments counts.Items
+                         |> List.map (fun metadata -> metadata.Required, metadata.Repeatable))
+                        (isEqualTo [ true, true ])
             )
 
             test (
