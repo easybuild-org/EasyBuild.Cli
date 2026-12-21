@@ -761,6 +761,78 @@ let tests =
             )
 
             test (
+                "completion rejects a blank name or a name with a space for --as",
+                fun _ ->
+                    assertThat
+                        (errorKinds
+                            [
+                                "completion"
+                                "bash"
+                                "--as"
+                                "dotnet fable"
+                            ])
+                        (isEqualTo
+                            [
+                                CliErrorKind.InvalidValue(
+                                    "--as",
+                                    "'dotnet fable' is invalid, a name is not blank and contains no space"
+                                )
+                            ])
+
+                    assertThat
+                        (errorKinds
+                            [
+                                "completion"
+                                "fish"
+                                "--as="
+                            ])
+                        (isEqualTo
+                            [
+                                CliErrorKind.InvalidValue(
+                                    "--as",
+                                    "'' is invalid, a name is not blank and contains no space"
+                                )
+                            ])
+            )
+
+            test (
+                "completion needs --as when the CLI name has a space",
+                fun _ ->
+                    let spaced = Cli.create "dotnet fable" |> Cli.withArgs (Args.succeed ())
+
+                    assertThat (Cli.verify spaced) (isEqualTo [])
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "completion"
+                                "bash"
+                            ]
+                            spaced
+                         |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (
+                            Error [ CliErrorKind.MissingRequiredOption("--as", "<NAME>", None) ]
+                        ))
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "completion"
+                                "bash"
+                                "--as"
+                                "fable"
+                            ]
+                            spaced)
+                        (isEqualTo (Ok(CliResult.ShowCompletionScript(Shell.Bash, "fable"))))
+
+                    let help = Help.page spaced HelpDetail.Long [ "completion" ] |> Help.render
+
+                    assertThat (help.Contains "Install:") isFalse
+            )
+
+            test (
                 "completion is built in for a CLI without commands",
                 fun _ ->
                     let single =
