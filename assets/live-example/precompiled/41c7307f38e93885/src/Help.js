@@ -1,7 +1,7 @@
 
 import { Record } from "fable-library-js/Types.js";
 import { option_type, char_type, list_type, record_type, lambda_type, string_type } from "fable-library-js/Reflection.js";
-import { green, yellow, red, underline, bold } from "../fable_modules/Scriptorium.Ink.0.5.0/Ink.fs.js";
+import { green, yellow, red, underline, bold } from "../fable_modules/Scriptorium.Ink.1.1.0/Ink.fs.js";
 import { filter, max as max_1, reverse, fold, tryLast, ofArrayWithTail, cons, ofArray, tail, head, append as append_1, choose, collect, exists, map, singleton, empty, isEmpty } from "fable-library-js/List.js";
 import { Description_firstParagraph, Description_normalize } from "./Types.js";
 import { trimStart, split, concat, isNullOrEmpty, join } from "fable-library-js/String.js";
