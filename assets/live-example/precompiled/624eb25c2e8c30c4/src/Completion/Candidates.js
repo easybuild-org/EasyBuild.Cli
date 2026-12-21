@@ -265,11 +265,16 @@ function optionCandidates(options, used, builtIns, current) {
         const names_1 = OptionMetadataModule_names(metadata_1);
         return append(matching(names_1), metadata_1.Negatable ? matching(map(OptionMetadataModule_negation, names_1)) : empty());
     }, filter((metadata) => {
-        if (metadata.Repeatable) {
-            return true;
+        if (!metadata.Hidden) {
+            if (metadata.Repeatable) {
+                return true;
+            }
+            else {
+                return !FSharpSet__Contains(used, metadata.Long);
+            }
         }
         else {
-            return !FSharpSet__Contains(used, metadata.Long);
+            return false;
         }
     }, options)), builtIns)));
 }

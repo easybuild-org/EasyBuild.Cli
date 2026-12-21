@@ -6,7 +6,7 @@ import { CliErrorKind, CliErrorModule_create, CliError_$reflection } from "./Typ
 import { Result_Bind, Result_Map, Result_ToOption, Result_MapError, FSharpResult$2 } from "fable-library-js/Result.js";
 import { defaultOf } from "fable-library-js/Util.js";
 import { tryGetValue } from "fable-library-js/MapUtil.js";
-import { tryFind, append, filter, head, tail, choose, isEmpty, collect, map, singleton, empty } from "fable-library-js/List.js";
+import { tryFind, append, cons, filter, head, tail, choose, isEmpty, collect, map, singleton, empty } from "fable-library-js/List.js";
 import { join as join_1, concat } from "fable-library-js/String.js";
 import { some, defaultArg } from "fable-library-js/Option.js";
 
@@ -183,6 +183,110 @@ export function Parsing_describe(items) {
     }, items));
 }
 
+function Parsing_withoutHidden(items) {
+    return choose((_arg) => {
+        let matchResult, metadata_1, alternatives, children, children_1, heading, item;
+        switch (_arg.tag) {
+            case 0: {
+                if (_arg.fields[0].Hidden) {
+                    matchResult = 0;
+                    metadata_1 = _arg.fields[0];
+                }
+                else {
+                    matchResult = 4;
+                    item = _arg;
+                }
+                break;
+            }
+            case 3: {
+                matchResult = 1;
+                alternatives = _arg.fields[0];
+                break;
+            }
+            case 4: {
+                matchResult = 2;
+                children = _arg.fields[0];
+                break;
+            }
+            case 5: {
+                matchResult = 3;
+                children_1 = _arg.fields[1];
+                heading = _arg.fields[0];
+                break;
+            }
+            default: {
+                matchResult = 4;
+                item = _arg;
+            }
+        }
+        switch (matchResult) {
+            case 0:
+                return undefined;
+            case 1:
+                return new Item(/* Exclusive */ 3, [map(Parsing_withoutHidden, alternatives)]);
+            case 2:
+                return new Item(/* AllOrNone */ 4, [Parsing_withoutHidden(children)]);
+            case 3:
+                return new Item(/* Section */ 5, [heading, Parsing_withoutHidden(children_1)]);
+            default:
+                return item;
+        }
+    }, items);
+}
+
+/**
+ * The names in <c>MissingAlternative</c>: without the hidden options, unless all the alternatives are hidden.
+ */
+export function Parsing_alternativeNames(alternatives) {
+    const names = (alternatives_1) => filter((name) => (name !== ""), map(Parsing_describe, alternatives_1));
+    const matchValue = names(map(Parsing_withoutHidden, alternatives));
+    if (isEmpty(matchValue)) {
+        return names(alternatives);
+    }
+    else {
+        return matchValue;
+    }
+}
+
+/**
+ * The alternatives of each <c>Args.oneOf</c>.
+ */
+export function Parsing_exclusiveGroups(items) {
+    return collect((_arg) => {
+        let matchResult, children;
+        switch (_arg.tag) {
+            case 0:
+            case 1:
+            case 2: {
+                matchResult = 2;
+                break;
+            }
+            case 4: {
+                matchResult = 1;
+                children = _arg.fields[0];
+                break;
+            }
+            case 5: {
+                matchResult = 1;
+                children = _arg.fields[1];
+                break;
+            }
+            default:
+                matchResult = 0;
+        }
+        switch (matchResult) {
+            case 0: {
+                const alternatives = _arg.fields[0];
+                return cons(alternatives, collect(Parsing_exclusiveGroups, alternatives));
+            }
+            case 1:
+                return Parsing_exclusiveGroups(children);
+            default:
+                return empty();
+        }
+    }, items);
+}
+
 /**
  * Gives <c>value</c> and reads no option or argument. Use it to start a pipeline of <c>Args.append</c>.
  */
@@ -277,7 +381,7 @@ export function Args_oneOf(alternatives) {
         let used_1;
         const matchValue = selecting(Parsing_isFromCommandLine);
         used_1 = (isEmpty(matchValue) ? selecting((_arg_1) => true) : matchValue);
-        return isEmpty(used_1) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingAlternative */ 10, [filter((name) => (name !== ""), map((alternative_1) => Parsing_describe(alternative_1.Items), alternatives))]), undefined))])) : (!isEmpty(tail(used_1)) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* ConflictingAlternatives */ 11, [Parsing_describe(head(used_1)[0].Items), Parsing_describe(head(tail(used_1))[0].Items)]), head(tail(used_1))[1].OptionSource))])) : head(used_1)[0].Run(values));
+        return isEmpty(used_1) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingAlternative */ 10, [Parsing_alternativeNames(map((_arg_2) => _arg_2.Items, alternatives))]), undefined))])) : (!isEmpty(tail(used_1)) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* ConflictingAlternatives */ 11, [Parsing_describe(head(used_1)[0].Items), Parsing_describe(head(tail(used_1))[0].Items)]), head(tail(used_1))[1].OptionSource))])) : head(used_1)[0].Run(values));
     });
 }
 

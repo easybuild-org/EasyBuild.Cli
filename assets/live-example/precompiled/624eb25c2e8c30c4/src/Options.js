@@ -1,7 +1,7 @@
 
 import { FSharpRef, Record } from "fable-library-js/Types.js";
 import { ArgumentMetadata, Item, OptionMetadata, ArgumentMetadata_$reflection, OptionMetadata_$reflection } from "./Advanced.js";
-import { Value_format, ValueHint, Value$1_$reflection } from "./Value.js";
+import { Value_format, Value_withPlaceholder, ValueHint, Value$1_$reflection } from "./Value.js";
 import { record_type } from "fable-library-js/Reflection.js";
 import { reverse, takeWhile, length, map, partition, last, head, tail, isEmpty, singleton, append, empty } from "fable-library-js/List.js";
 import { Parsing_isFromCommandLine, Parsing_isOff, Parsing_parseAll, Parsing_parseToken, Parsing_tokensOf, Args$1, Parsing_parseSingle } from "./Args.js";
@@ -63,7 +63,7 @@ export function ArgumentDefinition$1_$reflection(gen0) {
 }
 
 export function DefaultMetadata_option(long) {
-    return new OptionMetadata(long, empty(), undefined, "", undefined, undefined, empty(), ValueHint.Any, undefined, undefined, false, false, undefined, false, undefined, undefined, undefined, undefined, undefined, empty());
+    return new OptionMetadata(long, empty(), undefined, "", undefined, undefined, empty(), ValueHint.Any, undefined, undefined, false, false, undefined, false, undefined, undefined, undefined, undefined, undefined, empty(), false, undefined);
 }
 
 /**
@@ -71,7 +71,7 @@ export function DefaultMetadata_option(long) {
  */
 export function CliOption_create(long, value) {
     let bind$0040;
-    return new OptionDefinition$1((bind$0040 = DefaultMetadata_option(long), new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, value.Placeholder, bind$0040.ImplicitValue, value.Choices, value.Hint, value.PathCompletion, value.Complete, bind$0040.Required, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, value.Note, value.Mistakes)), value);
+    return new OptionDefinition$1((bind$0040 = DefaultMetadata_option(long), new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, value.Placeholder, bind$0040.ImplicitValue, value.Choices, value.Hint, value.PathCompletion, value.Complete, bind$0040.Required, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, value.Note, value.Mistakes, bind$0040.Hidden, bind$0040.Deprecated)), value);
 }
 
 function CliOption_update(transform, definition) {
@@ -82,21 +82,43 @@ function CliOption_update(transform, definition) {
  * Adds a long name that the user can type instead of <c>--lang</c>, for example <c>--language</c>.
  */
 export function CliOption_withAlias(alias, definition) {
-    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, append(metadata.Aliases, singleton(alias)), metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, append(metadata.Aliases, singleton(alias)), metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
 }
 
 /**
  * Sets the short name, for example <c>'p'</c> for <c>-p</c>.
  */
 export function CliOption_withShort(short, definition) {
-    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
 }
 
 /**
  * Sets the description in help. The first paragraph is the short description that <c>-h</c> shows.
  */
 export function CliOption_withHelp(help, definition) {
-    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
+}
+
+/**
+ * Sets the name of the value in help and error messages, for example <c><PORT></c>.
+ */
+export function CliOption_withPlaceholder(placeholder, definition) {
+    let bind$0040;
+    return new OptionDefinition$1((bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated)), Value_withPlaceholder(placeholder, definition.Value));
+}
+
+/**
+ * Removes the option from help and completion. The option continues to work.
+ */
+export function CliOption_hidden(definition) {
+    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, true, metadata.Deprecated)), definition);
+}
+
+/**
+ * Shows a warning with <c>message</c> when the user passes the option. Help marks the option <c>[deprecated]</c>.
+ */
+export function CliOption_deprecated(message, definition) {
+    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, message)), definition);
 }
 
 /**
@@ -107,21 +129,21 @@ export function CliOption_withHelp(help, definition) {
  * <c>Cli.verify</c> reports an implicit value that is not one of the keys of a <c>Value.choice</c>, or an implicit value on a <c>CliOption.rest</c> option.
  */
 export function CliOption_withImplicitValue(value, definition) {
-    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, value, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, value, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
 }
 
 /**
  * Reads the value from this environment variable when the command line does not give it. Help shows the variable.
  */
 export function CliOption_withEnvironmentVariable(name, definition) {
-    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, name, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, name, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
 }
 
 /**
  * Reads the value from this configuration key when the command line and the environment do not give it. See <c>Cli.withConfiguration</c>.
  */
 export function CliOption_withConfigurationKey(key, definition) {
-    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, key, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return CliOption_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, key, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
 }
 
 /**
@@ -130,7 +152,7 @@ export function CliOption_withConfigurationKey(key, definition) {
 export function CliOption_required(definition) {
     let bind$0040;
     const long = definition.Metadata.Long;
-    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, true, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => Parsing_parseSingle(definition.Value, long, values, () => (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingRequiredOption */ 4, [long, definition.Value.Placeholder, definition.Metadata.EnvironmentVariable]), undefined))]))));
+    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, true, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated))])), (values) => Parsing_parseSingle(definition.Value, long, values, () => (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingRequiredOption */ 4, [long, definition.Value.Placeholder, definition.Metadata.EnvironmentVariable]), undefined))]))));
 }
 
 /**
@@ -149,7 +171,7 @@ export function CliOption_optional(definition) {
  */
 export function CliOption_defaultTo(defaultValue, definition) {
     let bind$0040;
-    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, Value_format(definition.Value, defaultValue), bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => Parsing_parseSingle(definition.Value, definition.Metadata.Long, values, () => (new FSharpResult$2(/* Ok */ 0, [defaultValue]))));
+    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, Value_format(definition.Value, defaultValue), bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated))])), (values) => Parsing_parseSingle(definition.Value, definition.Metadata.Long, values, () => (new FSharpResult$2(/* Ok */ 0, [defaultValue]))));
 }
 
 /**
@@ -158,7 +180,7 @@ export function CliOption_defaultTo(defaultValue, definition) {
 export function CliOption_many(definition) {
     let bind$0040;
     const long = definition.Metadata.Long;
-    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, true, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => Parsing_parseAll(definition.Value, long, Parsing_tokensOf(long, values)));
+    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, true, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated))])), (values) => Parsing_parseAll(definition.Value, long, Parsing_tokensOf(long, values)));
 }
 
 /**
@@ -167,7 +189,7 @@ export function CliOption_many(definition) {
 export function CliOption_atLeastOne(definition) {
     let bind$0040;
     const long = definition.Metadata.Long;
-    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, true, true, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => {
+    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, true, true, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated))])), (values) => {
         const matchValue = Parsing_tokensOf(long, values);
         return isEmpty(matchValue) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingRequiredOption */ 4, [long, definition.Value.Placeholder, definition.Metadata.EnvironmentVariable]), undefined))])) : Parsing_parseAll(definition.Value, long, matchValue);
     });
@@ -181,7 +203,7 @@ export function CliOption_atLeastOne(definition) {
 export function CliOption_rest(definition) {
     let bind$0040;
     const long = definition.Metadata.Long;
-    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, definition.Metadata.Placeholder, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => Parsing_parseAll(definition.Value, long, Parsing_tokensOf(long, values)));
+    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, definition.Metadata.Placeholder, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated))])), (values) => Parsing_parseAll(definition.Value, long, Parsing_tokensOf(long, values)));
 }
 
 /**
@@ -199,28 +221,42 @@ function Flag_update(transform, definition) {
  * Adds a long name that the user can type instead of <c>--color</c>, for example <c>--colour</c>.
  */
 export function Flag_withAlias(alias, definition) {
-    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, append(metadata.Aliases, singleton(alias)), metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, append(metadata.Aliases, singleton(alias)), metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
 }
 
 /**
  * Sets the short name, for example <c>'v'</c> for <c>-v</c>.
  */
 export function Flag_withShort(short, definition) {
-    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
 }
 
 /**
  * Sets the description in help. The first paragraph is the short description that <c>-h</c> shows.
  */
 export function Flag_withHelp(help, definition) {
-    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
+}
+
+/**
+ * Removes the flag from help and completion. The flag continues to work.
+ */
+export function Flag_hidden(definition) {
+    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, true, metadata.Deprecated)), definition);
+}
+
+/**
+ * Shows a warning with <c>message</c> when the user passes the flag. Help marks the flag <c>[deprecated]</c>.
+ */
+export function Flag_deprecated(message, definition) {
+    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, message)), definition);
 }
 
 /**
  * Also accepts the name with <c>--no-</c> before it. This form sets the flag to false.
  */
 export function Flag_withNegation(definition) {
-    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, true, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, true, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
 }
 
 /**
@@ -229,14 +265,14 @@ export function Flag_withNegation(definition) {
  * <c>true</c>, <c>1</c>, <c>yes</c> and <c>on</c> set the flag. <c>false</c>, <c>0</c>, <c>no</c>, <c>off</c> and an empty text clear it.
  */
 export function Flag_withEnvironmentVariable(name, definition) {
-    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, name, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, name, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
 }
 
 /**
  * Reads the state from this configuration key when the command line and the environment do not give it.
  */
 export function Flag_withConfigurationKey(key, definition) {
-    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, key, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), definition);
+    return Flag_update((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, metadata.Required, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, key, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), definition);
 }
 
 function Flag_state(long, defaultState, values) {
@@ -280,7 +316,7 @@ function Flag_state(long, defaultState, values) {
  */
 export function Flag_defaultTo(defaultState, definition) {
     let bind$0040;
-    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, defaultState ? "on" : "off", defaultState, bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => Flag_state(definition.Metadata.Long, defaultState, values));
+    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, defaultState ? "on" : "off", defaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated))])), (values) => Flag_state(definition.Metadata.Long, defaultState, values));
 }
 
 /**
@@ -298,7 +334,7 @@ export function Flag_bool(definition) {
 export function Flag_rest(name, definition) {
     let bind$0040;
     const long = definition.Metadata.Long;
-    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, name, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => {
+    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, name, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated))])), (values) => {
         const matchValue = Parsing_tokensOf(long, values);
         let matchResult, token_1, tokens_1;
         if (!isEmpty(matchValue)) {
@@ -338,7 +374,7 @@ export function Flag_rest(name, definition) {
 export function Flag_count(definition) {
     let bind$0040;
     const long = definition.Metadata.Long;
-    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, true, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => {
+    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, true, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated))])), (values) => {
         const matchValue = Parsing_tokensOf(long, values);
         let matchResult, token_1, tokens;
         if (!isEmpty(matchValue)) {

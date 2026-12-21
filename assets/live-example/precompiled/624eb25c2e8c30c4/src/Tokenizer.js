@@ -594,7 +594,7 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                                     break;
                                 }
                                 case 3: {
-                                    fail(new CliErrorKind(/* UnknownOption */ 0, [name_2, closest(toList(delay(() => append(collect((metadata_15) => append(OptionMetadataModule_names(metadata_15), delay(() => (metadata_15.Negatable ? map(OptionMetadataModule_negation, OptionMetadataModule_names(metadata_15)) : empty_1()))), options), delay(() => builtInOptions)))), name_2)]), head(tokens_1));
+                                    fail(new CliErrorKind(/* UnknownOption */ 0, [name_2, closest(toList(delay(() => append(collect((metadata_15) => (!metadata_15.Hidden ? append(OptionMetadataModule_names(metadata_15), delay(() => (metadata_15.Negatable ? map(OptionMetadataModule_negation, OptionMetadataModule_names(metadata_15)) : empty_1()))) : empty_1()), options), delay(() => builtInOptions)))), name_2)]), head(tokens_1));
                                     if (inlineValue == null) {
                                         markUncertain(tail(tokens_1));
                                     }

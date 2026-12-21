@@ -1,5 +1,5 @@
 
-import { Args_map2, Args_succeed } from "./Args.js";
+import { Parsing_exclusiveGroups, Parsing_alternativeNames, Args_map2, Args_succeed } from "./Args.js";
 import { fold, collect as collect_1, exists as exists_1, contains, tryFind, choose, ofArrayWithTail, cons, reverse, filter, map, sortWith, singleton, ofArray, tail, head, isEmpty, append, ofSeq, empty } from "fable-library-js/List.js";
 import { Node$1 } from "./Command.js";
 import { CliProblemModule_message, CliProblemKind, CliProblem, CompletionCommand_args, CliResult$2, ShellModule_all, HelpDetail, Cli$2 } from "./Definition.js";
@@ -12,7 +12,7 @@ import { CliErrorKind, CliErrorModule_create } from "./Types.js";
 import { closest } from "./Suggest.js";
 import { exists, empty as empty_1, singleton as singleton_1, collect, append as append_1, delay, toList } from "fable-library-js/Seq.js";
 import { disposeSafe, getEnumerator, structuralHash, stringHash, safeHash, equals, comparePrimitives } from "fable-library-js/Util.js";
-import { trimEnd, isNullOrWhiteSpace, join, concat, split, substring, startsWith } from "fable-library-js/String.js";
+import { trimEnd, isNullOrWhiteSpace, join, concat, substring, startsWith } from "fable-library-js/String.js";
 import { List_distinct, List_except, List_countBy } from "fable-library-js/Seq2.js";
 import { task } from "fable-library-js/TaskBuilder.js";
 import { startAsPromise, cancel, createCancellationToken, isCancellationRequested } from "fable-library-js/Async.js";
@@ -244,7 +244,7 @@ export function parse(environment, arguments$, cli) {
         }
     };
     const unknownCommand = (path_3, commands, token_7) => (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* UnknownCommand */ 1, [token_7.Text, closest(toList(delay(() => append_1(collect((command_2) => (!command_2.Hidden ? singleton_1(command_2.Name) : empty_1()), commands), delay(() => append_1(isEmpty(path_3) ? singleton_1("completion") : empty_1(), delay(() => ((isEmpty(path_3) && cli.HelpCommand) ? singleton_1("help") : empty_1()))))))), token_7.Text)]), token_7.Source))]));
-    return Result_MapError((list_8) => sortWith((first_2, second) => (comparePrimitives(position(first_2), position(second)) | 0), list_8), !isEmpty(tokens) ? ((head(tokens).Text === "__complete") ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* Complete */ 4, [map((_arg_4) => _arg_4.Text, tail(tokens))])])) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path_6 = resolution.Path, (pending_4 = resolution.Pending, (matchValue_14 = resolution.Target, (matchValue_14.tag === 2) ? afterPending(path_6, pending_4, () => {
+    return Result_MapError((list_9) => sortWith((first_2, second) => (comparePrimitives(position(first_2), position(second)) | 0), list_9), !isEmpty(tokens) ? ((head(tokens).Text === "__complete") ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* Complete */ 4, [map((_arg_4) => _arg_4.Text, tail(tokens))])])) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path_6 = resolution.Path, (pending_4 = resolution.Pending, (matchValue_14 = resolution.Target, (matchValue_14.tag === 2) ? afterPending(path_6, pending_4, () => {
         const rest_10 = resolution.Rest;
         const matchValue_12 = scanOptions(ItemModule_options(CompletionCommand_args.Items), false, helpDetail, rest_10);
         if (matchValue_12 == null) {
@@ -487,7 +487,7 @@ export function parse(environment, arguments$, cli) {
             default:
                 return undefined;
         }
-    }, errors_5))), (both = Args_map2((globals, command) => [globals, command], cli.Globals, args), Result_Map((tupledArg) => (new CliResult$2(/* Parsed */ 0, [tupledArg[0], tupledArg[1]])), combine(errors_5, Result_MapError((list_5) => filter((error_2) => {
+    }, errors_5))), (both = Args_map2((globals, command) => [globals, command], cli.Globals, args), Result_Map((tupledArg) => (new CliResult$2(/* Parsed */ 0, [tupledArg[0], tupledArg[1]])), combine(errors_5, Result_MapError((list_6) => filter((error_2) => {
         if (!exists((source_1) => contains(source_1, tokenized.Uncertain, {
             Equals: equals,
             GetHashCode: (x) => (safeHash(x) | 0),
@@ -500,10 +500,17 @@ export function parse(environment, arguments$, cli) {
                         GetHashCode: (x_1) => (stringHash(x_1) | 0),
                     });
                 case 10:
-                    return !exists_1((name_5) => contains(name_5, blamed, {
-                        Equals: (x_2, y_2) => (x_2 === y_2),
-                        GetHashCode: (x_2) => (stringHash(x_2) | 0),
-                    }), collect_1((name_4) => ofArray(split(name_4, [" "], undefined, 0)), matchValue_10.fields[0]));
+                    return !exists_1((alternatives) => {
+                        if (equals(Parsing_alternativeNames(alternatives), matchValue_10.fields[0])) {
+                            return exists_1((metadata_3) => contains(metadata_3.Long, blamed, {
+                                Equals: (x_2, y_2) => (x_2 === y_2),
+                                GetHashCode: (x_2) => (stringHash(x_2) | 0),
+                            }), collect_1(ItemModule_options, alternatives));
+                        }
+                        else {
+                            return false;
+                        }
+                    }, Parsing_exclusiveGroups(append(cli.Globals.Items, args.Items)));
                 case 12:
                     return isEmpty(errors_5);
                 default:
@@ -513,7 +520,7 @@ export function parse(environment, arguments$, cli) {
         else {
             return false;
         }
-    }, list_5), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9]))))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [value_5(cli.Version)])]))))))))))) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path_6 = resolution.Path, (pending_4 = resolution.Pending, (matchValue_14 = resolution.Target, (matchValue_14.tag === 2) ? afterPending(path_6, pending_4, () => {
+    }, list_6), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9]))))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [value_5(cli.Version)])]))))))))))) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path_6 = resolution.Path, (pending_4 = resolution.Pending, (matchValue_14 = resolution.Target, (matchValue_14.tag === 2) ? afterPending(path_6, pending_4, () => {
         const rest_10 = resolution.Rest;
         const matchValue_12 = scanOptions(ItemModule_options(CompletionCommand_args.Items), false, helpDetail, rest_10);
         if (matchValue_12 == null) {
@@ -756,7 +763,7 @@ export function parse(environment, arguments$, cli) {
             default:
                 return undefined;
         }
-    }, errors_5))), (both = Args_map2((globals, command) => [globals, command], cli.Globals, args), Result_Map((tupledArg) => (new CliResult$2(/* Parsed */ 0, [tupledArg[0], tupledArg[1]])), combine(errors_5, Result_MapError((list_5) => filter((error_2) => {
+    }, errors_5))), (both = Args_map2((globals, command) => [globals, command], cli.Globals, args), Result_Map((tupledArg) => (new CliResult$2(/* Parsed */ 0, [tupledArg[0], tupledArg[1]])), combine(errors_5, Result_MapError((list_6) => filter((error_2) => {
         if (!exists((source_1) => contains(source_1, tokenized.Uncertain, {
             Equals: equals,
             GetHashCode: (x) => (safeHash(x) | 0),
@@ -769,10 +776,17 @@ export function parse(environment, arguments$, cli) {
                         GetHashCode: (x_1) => (stringHash(x_1) | 0),
                     });
                 case 10:
-                    return !exists_1((name_5) => contains(name_5, blamed, {
-                        Equals: (x_2, y_2) => (x_2 === y_2),
-                        GetHashCode: (x_2) => (stringHash(x_2) | 0),
-                    }), collect_1((name_4) => ofArray(split(name_4, [" "], undefined, 0)), matchValue_10.fields[0]));
+                    return !exists_1((alternatives) => {
+                        if (equals(Parsing_alternativeNames(alternatives), matchValue_10.fields[0])) {
+                            return exists_1((metadata_3) => contains(metadata_3.Long, blamed, {
+                                Equals: (x_2, y_2) => (x_2 === y_2),
+                                GetHashCode: (x_2) => (stringHash(x_2) | 0),
+                            }), collect_1(ItemModule_options, alternatives));
+                        }
+                        else {
+                            return false;
+                        }
+                    }, Parsing_exclusiveGroups(append(cli.Globals.Items, args.Items)));
                 case 12:
                     return isEmpty(errors_5);
                 default:
@@ -782,7 +796,7 @@ export function parse(environment, arguments$, cli) {
         else {
             return false;
         }
-    }, list_5), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9]))))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [value_5(cli.Version)])])))))))))));
+    }, list_6), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9]))))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [value_5(cli.Version)])])))))))))));
 }
 
 /**

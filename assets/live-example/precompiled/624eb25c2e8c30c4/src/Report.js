@@ -3,10 +3,12 @@ import { Record } from "fable-library-js/Types.js";
 import { list_type, option_type, record_type, int32_type, string_type } from "fable-library-js/Reflection.js";
 import { Resolve_commandPath, Resolve_tokens, Resolve_resolve } from "./Resolve.js";
 import { ItemModule_options } from "./Advanced.js";
-import { ofArray, collect as collect_1, singleton, append, item as item_1, sumBy, length, map, ofSeq, mapIndexed, cons, take, choose } from "fable-library-js/List.js";
+import { ofArray, collect as collect_1, singleton, item as item_1, sumBy, length, map, ofSeq, empty, isEmpty, filter, mapIndexed, cons, take, choose, append } from "fable-library-js/List.js";
 import { replace, format, join, concat } from "fable-library-js/String.js";
+import { defaultArg } from "fable-library-js/Option.js";
+import { tokenize } from "./Tokenizer.js";
 import { isWhiteSpace, isControl } from "fable-library-js/Char.js";
-import { empty, singleton as singleton_1, append as append_1, delay, toList, exists, collect } from "fable-library-js/Seq.js";
+import { empty as empty_1, singleton as singleton_1, append as append_1, delay, toList, exists, collect } from "fable-library-js/Seq.js";
 import { CliErrorModule_message, CliError, CliErrorKind } from "./Types.js";
 import { max } from "fable-library-js/Double.js";
 import { TextStyleModule_plain, Help_page } from "./Help.js";
@@ -69,8 +71,9 @@ export function Report_commandPath(cli, arguments$) {
 }
 
 export function Report_deprecations(cli, arguments$) {
+    let patternInput, matchValue, stopAtFirstPositional, option_3, items, deprecatedOptions, tokenized;
     const resolution = Report_resolve(cli, arguments$);
-    return choose((tupledArg) => {
+    return append(choose((tupledArg) => {
         let message;
         const option_1 = tupledArg[1].Deprecated;
         if (option_1 != null) {
@@ -79,7 +82,28 @@ export function Report_deprecations(cli, arguments$) {
         else {
             return undefined;
         }
-    }, mapIndexed((index, command) => [index, command], resolution.Commands));
+    }, mapIndexed((index, command) => [index, command], resolution.Commands)), (patternInput = ((matchValue = resolution.Target, (matchValue.tag === 0) ? ((stopAtFirstPositional = defaultArg((option_3 = matchValue.fields[0], (option_3 != null) ? option_3.StopAtFirstPositional : undefined), false), [append(cli.Globals.Items, matchValue.fields[1].Items), stopAtFirstPositional, append(resolution.Pending, resolution.Rest)])) : [cli.Globals.Items, false, resolution.Pending])), (items = patternInput[0], (deprecatedOptions = filter((metadata) => (metadata.Deprecated != null), ItemModule_options(items)), isEmpty(deprecatedOptions) ? empty() : ((tokenized = tokenize((_arg_1) => undefined, (_arg_2) => undefined, patternInput[1], empty(), items, patternInput[2]), choose((metadata_1) => {
+        const matchValue_1 = metadata_1.Deprecated;
+        let matchResult, message_2;
+        if (matchValue_1 != null) {
+            if (tokenized.Values.has(metadata_1.Long)) {
+                matchResult = 0;
+                message_2 = matchValue_1;
+            }
+            else {
+                matchResult = 1;
+            }
+        }
+        else {
+            matchResult = 1;
+        }
+        switch (matchResult) {
+            case 0:
+                return concat("\'", metadata_1.Long, "\' is deprecated: ", message_2);
+            default:
+                return undefined;
+        }
+    }, deprecatedOptions)))))));
 }
 
 function Report_visible(character) {
@@ -220,7 +244,7 @@ export function Report_renderWith(style, report) {
     return join("\n", append(collect_1((item) => toList(delay(() => append_1(singleton_1((style.Error("error:") + " ") + item.Message), delay(() => {
         const matchValue = item.Location;
         if (matchValue == null) {
-            return empty();
+            return empty_1();
         }
         else {
             const location = matchValue;

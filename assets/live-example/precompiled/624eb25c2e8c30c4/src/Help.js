@@ -2,7 +2,7 @@
 import { Record } from "fable-library-js/Types.js";
 import { option_type, char_type, list_type, record_type, lambda_type, string_type } from "fable-library-js/Reflection.js";
 import { green, yellow, red, underline, bold } from "../fable_modules/Scriptorium.Ink.1.1.0/Ink.fs.js";
-import { filter, max as max_1, reverse, fold, tryLast, ofArrayWithTail, cons, ofArray, tail, head, append as append_1, choose, collect, exists, map, singleton, empty, isEmpty } from "fable-library-js/List.js";
+import { max as max_1, reverse, fold, tryLast, ofArrayWithTail, cons, ofArray, tail, head, append as append_1, choose, collect, filter, exists, map, singleton, empty, isEmpty } from "fable-library-js/List.js";
 import { Description_firstParagraph, Description_normalize } from "./Types.js";
 import { trimStart, split, concat, isNullOrEmpty, join } from "fable-library-js/String.js";
 import { Item, ItemModule_options, OptionMetadata, ItemModule_arguments, ItemModule_rest, ArgumentMetadata, OptionMetadataModule_names, OptionMetadataModule_withoutDashes } from "./Advanced.js";
@@ -132,7 +132,7 @@ function Help_optionLine(detail, metadata) {
         }
     }, OptionMetadataModule_names(metadata)));
     const showChoices = !isEmpty(metadata.Choices) && !equals(metadata.Placeholder, ("<" + join("|", metadata.Choices)) + ">");
-    const details = toList(delay(() => {
+    const details = toList(delay(() => append((metadata.Deprecated != null) ? singleton_1("[deprecated]") : empty_1(), delay(() => {
         const help = Help_describe(detail, metadata.Help);
         return append(!isNullOrEmpty(help) ? singleton_1(help) : empty_1(), delay(() => append(metadata.Required ? singleton_1("[required]") : empty_1(), delay(() => append(showChoices ? singleton_1(("[possible values: " + join(", ", metadata.Choices)) + "]") : empty_1(), delay(() => {
             let matchValue;
@@ -149,7 +149,7 @@ function Help_optionLine(detail, metadata) {
                 })) : empty_1();
             }));
         }))))));
-    }));
+    }))));
     return new Help_OptionLine(metadata.Short, (matchValue_3 = metadata.Placeholder, (matchValue_4 = metadata.RestName, (matchValue_3 == null) ? ((matchValue_4 == null) ? long : ((name_2 = matchValue_4, concat(long, " [", name_2, "...]")))) : ((matchValue_4 == null) ? ((metadata.ImplicitValue != null) ? ((placeholder_2 = matchValue_3, concat(long, "[=", placeholder_2, "]"))) : ((placeholder_3 = matchValue_3, (long + " ") + placeholder_3))) : ((placeholder_1 = matchValue_3, concat(long, " ", placeholder_1, "...")))))), join(" ", details));
 }
 
@@ -172,7 +172,7 @@ function Help_optionEntries(lines) {
 }
 
 function Help_optionSection(detail, title, options) {
-    return Help_section(title, Help_optionEntries(map((metadata) => Help_optionLine(detail, metadata), options)));
+    return Help_section(title, Help_optionEntries(map((metadata_1) => Help_optionLine(detail, metadata_1), filter((metadata) => !metadata.Hidden, options))));
 }
 
 function Help_alwaysPresent(items) {
@@ -213,9 +213,14 @@ function Help_usageArguments(items) {
 function Help_usageOf(items) {
     return toList(delay(() => append(collect_1((metadata) => {
         let placeholder_1, placeholder_2;
-        const matchValue_1 = metadata.Placeholder;
-        if (metadata.Required) {
-            return (matchValue_1 == null) ? singleton_1(metadata.Long) : ((metadata.ImplicitValue != null) ? ((placeholder_1 = matchValue_1, singleton_1(concat(metadata.Long, "[=", placeholder_1, "]")))) : ((placeholder_2 = matchValue_1, singleton_1((metadata.Long + " ") + placeholder_2))));
+        if (!metadata.Hidden) {
+            const matchValue_1 = metadata.Placeholder;
+            if (metadata.Required) {
+                return (matchValue_1 == null) ? singleton_1(metadata.Long) : ((metadata.ImplicitValue != null) ? ((placeholder_1 = matchValue_1, singleton_1(concat(metadata.Long, "[=", placeholder_1, "]")))) : ((placeholder_2 = matchValue_1, singleton_1((metadata.Long + " ") + placeholder_2))));
+            }
+            else {
+                return empty_1();
+            }
         }
         else {
             return empty_1();
@@ -276,17 +281,30 @@ function Help_argumentSection(detail, items) {
 
 function Help_directOptions(items) {
     return choose((_arg) => {
+        let matchResult, metadata_1;
         if (_arg.tag === 0) {
-            return _arg.fields[0];
+            if (!_arg.fields[0].Hidden) {
+                matchResult = 0;
+                metadata_1 = _arg.fields[0];
+            }
+            else {
+                matchResult = 1;
+            }
         }
         else {
-            return undefined;
+            matchResult = 1;
+        }
+        switch (matchResult) {
+            case 0:
+                return metadata_1;
+            default:
+                return undefined;
         }
     }, items);
 }
 
 function Help_inGroup(options) {
-    return map((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, false, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes)), options);
+    return map((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, false, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), options);
 }
 
 function Help_groupSections(detail, heading, items) {
