@@ -25,9 +25,9 @@ type ArgsBuilder() =
 
     /// <summary>
     /// Gives a compiler error: an argument needs a final function (<c>Argument.required</c>,
-    /// <c>Argument.optional</c> or <c>Argument.many</c>).
+    /// <c>Argument.optional</c>, <c>Argument.defaultTo</c>, <c>Argument.many</c> or <c>Argument.atLeastOne</c>).
     /// </summary>
-    [<CompilerMessage("An argument needs a final function: pipe it into Argument.required, Argument.optional or Argument.many",
+    [<CompilerMessage("An argument needs a final function: pipe it into Argument.required, Argument.optional, Argument.defaultTo, Argument.many or Argument.atLeastOne",
                       10002,
                       IsError = true)>]
     member _.Source(_: ArgumentDefinition<'T>) : Args<'T> =
