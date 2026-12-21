@@ -2464,5 +2464,88 @@ let tests =
                         (contains Shell.PowerShell "EscapeSingleQuotedStringContent($text)")
                         (isEqualTo true)
             )
+
+            test (
+                "help, errors, parsing and completion read the same value settings of a definition",
+                fun _ ->
+                    let modeCli =
+                        Cli.create "m"
+                        |> Cli.withArgs (
+                            Args.map2
+                                (fun mode level -> mode, level)
+                                (CliOption.create
+                                    "--mode"
+                                    (Value.choice
+                                        [
+                                            "fast", "fast"
+                                            "slow", "slow"
+                                        ])
+                                 |> CliOption.required)
+                                (Argument.create
+                                    "<LEVEL>"
+                                    (Value.choice
+                                        [
+                                            "low", 1
+                                            "high", 2
+                                        ])
+                                 |> Argument.optional)
+                        )
+
+                    let kinds arguments =
+                        match Cli.parse noEnvironment arguments modeCli with
+                        | Error errors -> errors |> List.map _.Kind
+                        | other -> failwith $"expected errors but got %A{other}"
+
+                    let help = Help.page modeCli HelpDetail.Long [] |> Help.render
+
+                    assertThat (help.Contains "--mode <fast|slow>") isTrue
+
+                    assertThat
+                        (kinds [])
+                        (isEqualTo
+                            [ CliErrorKind.MissingRequiredOption("--mode", "<fast|slow>", None) ])
+
+                    match
+                        kinds
+                            [
+                                "--mode"
+                                "x"
+                            ]
+                    with
+                    | [ CliErrorKind.InvalidValue("--mode", _) ] -> ()
+                    | other -> failwith $"expected an invalid value but got %A{other}"
+
+                    assertThat
+                        ((Completion.complete
+                            modeCli
+                            [
+                                "--mode"
+                                ""
+                            ])
+                             .Candidates
+                         |> List.map _.Label)
+                        (isEqualTo
+                            [
+                                "fast"
+                                "slow"
+                            ])
+
+                    assertThat
+                        ((Completion.complete
+                            modeCli
+                            [
+                                "--mode"
+                                "fast"
+                                ""
+                            ])
+                             .Candidates
+                         |> List.map _.Label
+                         |> List.filter (fun label -> not (label.StartsWith "-")))
+                        (isEqualTo
+                            [
+                                "low"
+                                "high"
+                            ])
+            )
         ]
     )

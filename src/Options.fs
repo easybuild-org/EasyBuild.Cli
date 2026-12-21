@@ -5,37 +5,40 @@ open EasyBuild.Cli.Advanced
 
 /// An option that takes a value, before a final function sets how many values it accepts.
 ///
-/// The final functions are <c>CliOption.required</c>, <c>CliOption.optional</c>, <c>CliOption.defaultTo</c>, <c>CliOption.many</c>, <c>CliOption.atLeastOne</c> and <c>CliOption.rest</c>.
+/// Create it with <c>CliOption.create</c>. The final functions are <c>CliOption.required</c>, <c>CliOption.optional</c>, <c>CliOption.defaultTo</c>, <c>CliOption.many</c>, <c>CliOption.atLeastOne</c> and <c>CliOption.rest</c>.
 [<NoComparison; NoEquality>]
 type OptionDefinition<'T> =
-    {
-        /// The definition that help, completion and verification read.
-        Metadata: OptionMetadata
-        /// Parses the raw value.
-        Value: Value<'T>
-    }
+    internal
+        {
+            /// The definition that help, completion and verification read.
+            Metadata: OptionMetadata
+            /// Parses the raw value.
+            Value: Value<'T>
+        }
 
 /// An option without a value, before a final function sets its result.
 ///
-/// The final functions are <c>Flag.bool</c>, <c>Flag.defaultTo</c>, <c>Flag.count</c> and <c>Flag.rest</c>.
+/// Create it with <c>Flag.create</c>. The final functions are <c>Flag.bool</c>, <c>Flag.defaultTo</c>, <c>Flag.count</c> and <c>Flag.rest</c>.
 [<NoComparison; NoEquality>]
 type FlagDefinition =
-    {
-        /// The definition that help, completion and verification read.
-        Metadata: OptionMetadata
-    }
+    internal
+        {
+            /// The definition that help, completion and verification read.
+            Metadata: OptionMetadata
+        }
 
 /// A positional argument, before a final function sets how many values it accepts.
 ///
-/// The final functions are <c>Argument.required</c>, <c>Argument.optional</c>, <c>Argument.defaultTo</c>, <c>Argument.many</c> and <c>Argument.atLeastOne</c>.
+/// Create it with <c>Argument.create</c>. The final functions are <c>Argument.required</c>, <c>Argument.optional</c>, <c>Argument.defaultTo</c>, <c>Argument.many</c> and <c>Argument.atLeastOne</c>.
 [<NoComparison; NoEquality>]
 type ArgumentDefinition<'T> =
-    {
-        /// The definition that help, completion and verification read.
-        Metadata: ArgumentMetadata
-        /// Parses the raw value.
-        Value: Value<'T>
-    }
+    internal
+        {
+            /// The definition that help, completion and verification read.
+            Metadata: ArgumentMetadata
+            /// Parses the raw value.
+            Value: Value<'T>
+        }
 
 module internal DefaultMetadata =
 
