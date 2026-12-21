@@ -113,6 +113,41 @@ module internal Parsing =
         )
         |> join " + "
 
+    let rec private withoutHidden (items: Item list) : Item list =
+        items
+        |> List.choose (
+            function
+            | Item.Option metadata when metadata.Hidden -> None
+            | Item.Exclusive alternatives ->
+                Some(Item.Exclusive(alternatives |> List.map withoutHidden))
+            | Item.AllOrNone children -> Some(Item.AllOrNone(withoutHidden children))
+            | Item.Section(heading, children) -> Some(Item.Section(heading, withoutHidden children))
+            | item -> Some item
+        )
+
+    /// The names in <c>MissingAlternative</c>: without the hidden options, unless all the alternatives are hidden.
+    let alternativeNames (alternatives: Item list list) : string list =
+        let names (alternatives: Item list list) =
+            alternatives |> List.map describe |> List.filter (fun name -> name <> "")
+
+        match alternatives |> List.map withoutHidden |> names with
+        | [] -> names alternatives
+        | visible -> visible
+
+    /// The alternatives of each <c>Args.oneOf</c>.
+    let rec exclusiveGroups (items: Item list) : Item list list list =
+        items
+        |> List.collect (
+            function
+            | Item.Exclusive alternatives ->
+                alternatives :: (alternatives |> List.collect exclusiveGroups)
+            | Item.AllOrNone children
+            | Item.Section(_, children) -> exclusiveGroups children
+            | Item.Option _
+            | Item.Argument _
+            | Item.Rest _ -> []
+        )
+
 open Parsing
 
 /// Functions to create and combine definitions of options and arguments.
@@ -215,10 +250,7 @@ module Args =
                     match used with
                     | [ chosen, _ ] -> chosen.Run values
                     | [] ->
-                        let names =
-                            alternatives
-                            |> List.map (fun alternative -> describe alternative.Items)
-                            |> List.filter (fun name -> name <> "")
+                        let names = alternatives |> List.map _.Items |> alternativeNames
 
                         Error [ CliError.create (CliErrorKind.MissingAlternative names) None ]
                     | (first, _) :: (second, token) :: _ ->

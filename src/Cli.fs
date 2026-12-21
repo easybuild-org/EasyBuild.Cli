@@ -286,9 +286,15 @@ module Cli =
                                | CliErrorKind.MissingRequiredOption(name, _, _) ->
                                    not (List.contains name blamed)
                                | CliErrorKind.MissingAlternative names ->
-                                   names
-                                   |> List.collect (fun name -> List.ofArray (name.Split ' '))
-                                   |> List.exists (fun name -> List.contains name blamed)
+                                   Parsing.exclusiveGroups (cli.Globals.Items @ args.Items)
+                                   |> List.exists (fun alternatives ->
+                                       Parsing.alternativeNames alternatives = names
+                                       && alternatives
+                                          |> List.collect Item.options
+                                          |> List.exists (fun metadata ->
+                                              List.contains metadata.Long blamed
+                                          )
+                                   )
                                    |> not
                                // The check ran on an incomplete result.
                                | CliErrorKind.Validation _ -> errors.IsEmpty
