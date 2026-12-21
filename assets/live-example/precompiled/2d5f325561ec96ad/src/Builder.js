@@ -45,7 +45,7 @@ export function ArgsBuilder__Source_79AD1F02(_, definition) {
 
 /**
  * Gives a compiler error: an argument needs a final function (<c>Argument.required</c>,
- * <c>Argument.optional</c> or <c>Argument.many</c>).
+ * <c>Argument.optional</c>, <c>Argument.defaultTo</c>, <c>Argument.many</c> or <c>Argument.atLeastOne</c>).
  */
 export function ArgsBuilder__Source_4C21D14C(_, _arg) {
     throw new Exception("Argument needs a final function");

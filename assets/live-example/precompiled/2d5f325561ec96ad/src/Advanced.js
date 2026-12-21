@@ -94,7 +94,7 @@ export function OptionMetadataModule_negation(name) {
  * The definition of a positional argument that help, completion and verification read.
  */
 export class ArgumentMetadata extends Record {
-    constructor(Name, Help, Choices, Hint, PathCompletion, Complete, Required, Repeatable, ValueNote, ValueMistakes) {
+    constructor(Name, Help, Choices, Hint, PathCompletion, Complete, Required, Repeatable, DefaultText, ValueNote, ValueMistakes) {
         super();
         this.Name = Name;
         this.Help = Help;
@@ -104,13 +104,14 @@ export class ArgumentMetadata extends Record {
         this.Complete = Complete;
         this.Required = Required;
         this.Repeatable = Repeatable;
+        this.DefaultText = DefaultText;
         this.ValueNote = ValueNote;
         this.ValueMistakes = ValueMistakes;
     }
 }
 
 export function ArgumentMetadata_$reflection() {
-    return record_type("EasyBuild.Cli.Advanced.ArgumentMetadata", [], ArgumentMetadata, () => [["Name", string_type], ["Help", string_type], ["Choices", list_type(string_type)], ["Hint", ValueHint_$reflection()], ["PathCompletion", option_type(lambda_type(string_type, PathCompletion_$reflection()))], ["Complete", option_type(lambda_type(string_type, list_type(string_type)))], ["Required", bool_type], ["Repeatable", bool_type], ["ValueNote", option_type(string_type)], ["ValueMistakes", list_type(string_type)]]);
+    return record_type("EasyBuild.Cli.Advanced.ArgumentMetadata", [], ArgumentMetadata, () => [["Name", string_type], ["Help", string_type], ["Choices", list_type(string_type)], ["Hint", ValueHint_$reflection()], ["PathCompletion", option_type(lambda_type(string_type, PathCompletion_$reflection()))], ["Complete", option_type(lambda_type(string_type, list_type(string_type)))], ["Required", bool_type], ["Repeatable", bool_type], ["DefaultText", option_type(string_type)], ["ValueNote", option_type(string_type)], ["ValueMistakes", list_type(string_type)]]);
 }
 
 /**

@@ -192,7 +192,7 @@ function Help_alwaysPresent(items) {
 }
 
 function Help_usageArguments(items) {
-    const inGroup = (children) => map((argument) => (new ArgumentMetadata(argument.Name, argument.Help, argument.Choices, argument.Hint, argument.PathCompletion, argument.Complete, false, argument.Repeatable, argument.ValueNote, argument.ValueMistakes)), Help_usageArguments(children));
+    const inGroup = (children) => map((argument) => (new ArgumentMetadata(argument.Name, argument.Help, argument.Choices, argument.Hint, argument.PathCompletion, argument.Complete, false, argument.Repeatable, argument.DefaultText, argument.ValueNote, argument.ValueMistakes)), Help_usageArguments(children));
     return collect((_arg) => {
         switch (_arg.tag) {
             case 5:
@@ -240,13 +240,35 @@ function Help_argumentSection(detail, items) {
         return append(!isNullOrEmpty(help) ? singleton_1(help) : empty_1(), delay(() => {
             let matchValue;
             return append((matchValue = argument.Choices, isEmpty(matchValue) ? (empty_1()) : singleton_1(("[possible values: " + join(", ", matchValue)) + "]")), delay(() => {
-                const matchValue_1 = argument.ValueNote;
-                if (matchValue_1 == null) {
-                    return empty_1();
-                }
-                else {
-                    return singleton_1(concat("[", matchValue_1, "]"));
-                }
+                let matchValue_1;
+                return append((matchValue_1 = argument.ValueNote, (matchValue_1 == null) ? (empty_1()) : singleton_1(concat("[", matchValue_1, "]"))), delay(() => {
+                    if (equals(detail, HelpDetail.Long)) {
+                        const matchValue_2 = argument.DefaultText;
+                        let matchResult, text_2;
+                        if (matchValue_2 != null) {
+                            if (matchValue_2 !== "") {
+                                matchResult = 0;
+                                text_2 = matchValue_2;
+                            }
+                            else {
+                                matchResult = 1;
+                            }
+                        }
+                        else {
+                            matchResult = 1;
+                        }
+                        switch (matchResult) {
+                            case 0:
+                                return singleton_1(concat("[default: ", text_2, "]"));
+                            default: {
+                                return empty_1();
+                            }
+                        }
+                    }
+                    else {
+                        return empty_1();
+                    }
+                }));
             }));
         }));
     })))), ItemModule_arguments(items)));
