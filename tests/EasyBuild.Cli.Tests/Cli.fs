@@ -420,7 +420,7 @@ let tests =
             )
 
             test (
-                "-h after a rest flag is still reported",
+                "-h bundled after a rest flag shows help",
                 fun _ ->
                     let withRest =
                         Cli.create "app"
@@ -431,12 +431,31 @@ let tests =
                             |> Args.map ignore
                         )
 
-                    match Cli.parse noEnvironment [ "-xh" ] withRest with
-                    | Error errors ->
-                        assertThat
-                            (errors |> List.map _.Kind)
-                            (isEqualTo [ CliErrorKind.UnknownOption("-h", None) ])
-                    | other -> failwith $"expected errors but got %A{other}"
+                    assertThat
+                        (Cli.parse noEnvironment [ "-xh" ] withRest)
+                        (isEqualTo (Ok(CliResult.ShowHelp([], HelpDetail.Short))))
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "-xh"
+                                "node"
+                            ]
+                            withRest)
+                        (isEqualTo (Ok(CliResult.ShowHelp([], HelpDetail.Short))))
+
+                    match
+                        Cli.parse
+                            noEnvironment
+                            [
+                                "-x"
+                                "-h"
+                            ]
+                            withRest
+                    with
+                    | Ok(CliResult.Parsed _) -> ()
+                    | other -> failwith $"expected -h to be forwarded but got %A{other}"
             )
 
             test (
@@ -467,6 +486,22 @@ let tests =
                                 CliErrorKind.UnknownOption("-f", None)
                                 CliErrorKind.UnknownOption("-o", None)
                                 CliErrorKind.UnknownOption("-o", None)
+                            ])
+            )
+
+            test (
+                "a short option outside the BMP is reported once",
+                fun _ ->
+                    assertThat
+                        (errorKinds [ "-\U0001F600" ])
+                        (isEqualTo [ CliErrorKind.UnknownOption("-\U0001F600", None) ])
+
+                    assertThat
+                        (errorKinds [ "-h\U0001F600x" ])
+                        (isEqualTo
+                            [
+                                CliErrorKind.UnknownOption("-\U0001F600", None)
+                                CliErrorKind.UnknownOption("-x", None)
                             ])
             )
 
