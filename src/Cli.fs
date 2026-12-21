@@ -224,9 +224,9 @@ module Cli =
 
             loop [] [] pending
 
-        // --version only works before the first command.
-        let builtInOptions path =
-            if List.isEmpty path && cli.Version.IsSome then
+        // --version only works before the first command name.
+        let builtInOptions namesCommand =
+            if not namesCommand && cli.Version.IsSome then
                 [
                     "--help"
                     "--version"
@@ -234,7 +234,7 @@ module Cli =
             else
                 [ "--help" ]
 
-        let leaf path stopAtFirstPositional (args: Args<'Command>) pending rest =
+        let leaf path namesCommand stopAtFirstPositional (args: Args<'Command>) pending rest =
             let options = globalOptions @ Item.options args.Items
 
             let builtIn (text: string) =
@@ -242,7 +242,7 @@ module Cli =
                 | Some detail -> Some(CliResult.ShowHelp(path, detail))
                 | None when Tokenizer.isShortHelp options text ->
                     Some(CliResult.ShowHelp(path, HelpDetail.Short))
-                | None when text = "--version" && List.isEmpty path && cli.Version.IsSome ->
+                | None when text = "--version" && not namesCommand && cli.Version.IsSome ->
                     Some(CliResult.ShowVersion cli.Version.Value)
                 | None -> None
 
@@ -262,7 +262,7 @@ module Cli =
                         environment
                         cli.Configuration
                         stopAtFirstPositional
-                        (builtInOptions path)
+                        (builtInOptions namesCommand)
                         (cli.Globals.Items @ args.Items)
                         (pending @ rest)
 
@@ -310,7 +310,7 @@ module Cli =
                 |> Result.map CliResult.Parsed
 
         let afterPending
-            path
+            namesCommand
             pending
             (run: unit -> Result<CliResult<'Globals, 'Command>, CliError list>)
             =
@@ -319,7 +319,7 @@ module Cli =
                     environment
                     cli.Configuration
                     false
-                    (builtInOptions path)
+                    (builtInOptions namesCommand)
                     cli.Globals.Items
                     pending
 
@@ -410,12 +410,18 @@ module Cli =
                 match resolution.Target with
                 | Target.Version -> Ok(CliResult.ShowVersion cli.Version.Value)
                 | Target.CompletionCommand ->
-                    afterPending path pending (fun () -> completionCommand resolution.Rest)
+                    afterPending
+                        resolution.NamesCommand
+                        pending
+                        (fun () -> completionCommand resolution.Rest)
                 | Target.HelpCommand ->
-                    afterPending path pending (fun () -> helpCommand resolution.Rest)
+                    afterPending
+                        resolution.NamesCommand
+                        pending
+                        (fun () -> helpCommand resolution.Rest)
                 | Target.Group(_, GroupStop.End) ->
                     afterPending
-                        path
+                        resolution.NamesCommand
                         pending
                         (fun () -> Ok(CliResult.ShowHelp(path, HelpDetail.Short)))
                 | Target.Group(_, GroupStop.Help token) ->
@@ -433,7 +439,13 @@ module Cli =
                     let stopAtFirstPositional =
                         command |> Option.map _.StopAtFirstPositional |> Option.defaultValue false
 
-                    leaf path stopAtFirstPositional args pending resolution.Rest
+                    leaf
+                        path
+                        resolution.NamesCommand
+                        stopAtFirstPositional
+                        args
+                        pending
+                        resolution.Rest
 
         result
         |> Result.mapError (

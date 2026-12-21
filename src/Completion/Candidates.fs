@@ -376,6 +376,12 @@ let complete (cli: Cli<'Globals, 'Command>) (words: string list) : CompletionRes
     let rest = resolution.Rest |> List.map _.Text
     let isRoot = List.isEmpty resolution.Path
 
+    let builtIns =
+        if resolution.NamesCommand then
+            [ helpCandidate ]
+        else
+            rootBuiltIns
+
     let completionCandidate = candidate "completion" "Print the shell completion script"
 
     let visibleCommands (commands: Command<'Command> list) =
@@ -398,10 +404,8 @@ let complete (cli: Cli<'Globals, 'Command>) (words: string list) : CompletionRes
     | Target.CompletionCommand ->
         completeArgs [ helpCandidate ] [] CompletionCommand.args.Items false rest current
     | Target.Leaf(command, args) ->
-        let builtIns, stopAtFirstPositional =
-            match command with
-            | Some command -> [ helpCandidate ], command.StopAtFirstPositional
-            | None -> rootBuiltIns, false
+        let stopAtFirstPositional =
+            command |> Option.map _.StopAtFirstPositional |> Option.defaultValue false
 
         completeArgs builtIns globalItems args.Items stopAtFirstPositional (pending @ rest) current
     | Target.Group(commands, GroupStop.End) ->
@@ -411,16 +415,7 @@ let complete (cli: Cli<'Globals, 'Command>) (words: string list) : CompletionRes
             | None -> [], false
 
         let completeDefault () =
-            completeArgs
-                (if isRoot then
-                     rootBuiltIns
-                 else
-                     [ helpCandidate ])
-                globalItems
-                defaultItems
-                stopAtFirstPositional
-                pending
-                current
+            completeArgs builtIns globalItems defaultItems stopAtFirstPositional pending current
 
         match context globalOptions false pending with
         | {

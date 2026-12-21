@@ -825,6 +825,71 @@ let tests =
                                 "--verbose"
                                 "--version"
                             ])
+
+                    assertThat
+                        (labels
+                            [
+                                "--watch"
+                                "--v"
+                            ])
+                        (isEqualTo
+                            [
+                                "--verbose"
+                                "--version"
+                            ])
+
+                    assertThat
+                        (labels
+                            [
+                                "compile"
+                                "--v"
+                            ])
+                        (isEqualTo [ "--verbose" ])
+            )
+
+            test (
+                "--version after an option or argument of the default command shows the version",
+                fun _ ->
+                    let parse arguments =
+                        Cli.parse noEnvironment arguments compiler
+
+                    let kinds arguments =
+                        match parse arguments with
+                        | Error errors -> errors |> List.map _.Kind
+                        | other -> failwith $"expected errors but got %A{other}"
+
+                    for arguments in
+                        [
+                            [
+                                "--watch"
+                                "--version"
+                            ]
+                            [
+                                "src"
+                                "--version"
+                            ]
+                            [
+                                "--bad"
+                                "--version"
+                            ]
+                        ] do
+                        assertThat (parse arguments) (isEqualTo (Ok(CliResult.ShowVersion "1.0.0")))
+
+                    assertThat
+                        (kinds
+                            [
+                                "--watch"
+                                "--verson"
+                            ])
+                        (isEqualTo [ CliErrorKind.UnknownOption("--verson", Some "--version") ])
+
+                    assertThat
+                        (kinds
+                            [
+                                "compile"
+                                "--version"
+                            ])
+                        (isEqualTo [ CliErrorKind.UnknownOption("--version", None) ])
             )
 
             test (

@@ -29,6 +29,8 @@ type internal Resolution<'Command> =
         Pending: Token list
         /// The tokens after the command name.
         Rest: Token list
+        /// False when the command line enters only default commands.
+        NamesCommand: bool
     }
 
 module internal Resolve =
@@ -54,25 +56,41 @@ module internal Resolve =
         : Resolution<'Command>
         =
         // The path has the main names of the commands, not their aliases.
-        let finish path chain reversedPending target rest =
+        let finish namesCommand path chain reversedPending target rest =
             {
                 Path = path
                 Commands = chain
                 Target = target
                 Pending = List.rev reversedPending
                 Rest = rest
+                NamesCommand = namesCommand
             }
 
-        let rec group path chain (commands: Command<'Command> list) reversedPending tokens =
+        let rec group
+            namesCommand
+            path
+            chain
+            (commands: Command<'Command> list)
+            reversedPending
+            tokens
+            =
             let isRoot = List.isEmpty path
             let defaultCommand = commands |> List.tryFind _.IsDefault
 
             let stop reversedPending reason rest =
-                Choice2Of2(finish path chain reversedPending (Target.Group(commands, reason)) rest)
+                Choice2Of2(
+                    finish
+                        namesCommand
+                        path
+                        chain
+                        reversedPending
+                        (Target.Group(commands, reason))
+                        rest
+                )
 
             let orDefault reversedPending tokens otherwise =
                 match defaultCommand with
-                | Some command -> Choice1Of2(command, reversedPending, tokens)
+                | Some command -> Choice1Of2(command, false, reversedPending, tokens)
                 | None -> otherwise ()
 
             // Choice1Of2 enters a command, Choice2Of2 is the final result.
@@ -85,8 +103,8 @@ module internal Resolve =
                     token.Text = "--help" || Tokenizer.isShortHelp globalOptions token.Text
                     ->
                     stop reversedPending (GroupStop.Help token) rest
-                | token :: rest when isRoot && hasVersion && token.Text = "--version" ->
-                    Choice2Of2(finish path chain reversedPending Target.Version rest)
+                | token :: rest when not namesCommand && hasVersion && token.Text = "--version" ->
+                    Choice2Of2(finish namesCommand path chain reversedPending Target.Version rest)
                 | token :: rest when token.Text = "--" ->
                     orDefault
                         reversedPending
@@ -104,17 +122,21 @@ module internal Resolve =
                     | _ -> scan (token :: reversedPending) rest
                 | token :: rest when Tokenizer.isOption token.Text ->
                     match defaultCommand with
-                    | Some command -> Choice1Of2(command, reversedPending, tokens)
+                    | Some command -> Choice1Of2(command, false, reversedPending, tokens)
                     // An option of a command can come before the command name. Step 2 reports it when it is unknown.
                     | None -> scan (token :: reversedPending) rest
                 | token :: rest when isRoot && token.Text = "completion" ->
-                    Choice2Of2(finish path chain reversedPending Target.CompletionCommand rest)
+                    Choice2Of2(
+                        finish namesCommand path chain reversedPending Target.CompletionCommand rest
+                    )
                 | token :: rest when isRoot && hasHelpCommand && token.Text = "help" ->
-                    Choice2Of2(finish path chain reversedPending Target.HelpCommand rest)
+                    Choice2Of2(
+                        finish namesCommand path chain reversedPending Target.HelpCommand rest
+                    )
                 | token :: rest ->
                     match commands |> List.tryFind (Command.matches token.Text) with
                     // A command name is consumed. The default command also receives the current token.
-                    | Some command -> Choice1Of2(command, reversedPending, rest)
+                    | Some command -> Choice1Of2(command, true, reversedPending, rest)
                     | None ->
                         orDefault
                             reversedPending
@@ -122,26 +144,32 @@ module internal Resolve =
                             (fun () -> stop reversedPending (GroupStop.Unknown token) rest)
 
             match scan reversedPending tokens with
-            | Choice1Of2(command, reversedPending, rest) ->
-                enter path chain command reversedPending rest
+            | Choice1Of2(command, named, reversedPending, rest) ->
+                enter (namesCommand || named) path chain command reversedPending rest
             | Choice2Of2 resolution -> resolution
 
-        and enter path chain (command: Command<'Command>) reversedPending rest =
+        and enter namesCommand path chain (command: Command<'Command>) reversedPending rest =
             let path = path @ [ command.Name ]
             let chain = chain @ [ command ]
 
             match command.Node with
-            | Node.Group children -> group path chain children reversedPending rest
+            | Node.Group children -> group namesCommand path chain children reversedPending rest
             | Node.Leaf args ->
-                finish path chain reversedPending (Target.Leaf(Some command, args)) rest
+                finish
+                    namesCommand
+                    path
+                    chain
+                    reversedPending
+                    (Target.Leaf(Some command, args))
+                    rest
 
         match root, tokens with
         | Node.Leaf _, first :: rest when first.Text = "completion" ->
-            finish [] [] [] Target.CompletionCommand rest
+            finish false [] [] [] Target.CompletionCommand rest
         | Node.Leaf _, first :: rest when hasHelpCommand && first.Text = "help" ->
-            finish [] [] [] Target.HelpCommand rest
-        | Node.Leaf args, _ -> finish [] [] [] (Target.Leaf(None, args)) tokens
-        | Node.Group commands, _ -> group [] [] commands [] tokens
+            finish false [] [] [] Target.HelpCommand rest
+        | Node.Leaf args, _ -> finish false [] [] [] (Target.Leaf(None, args)) tokens
+        | Node.Group commands, _ -> group false [] [] commands [] tokens
 
     /// The default command. When it is a group, the default command of that group.
     let rec defaultLeaf
