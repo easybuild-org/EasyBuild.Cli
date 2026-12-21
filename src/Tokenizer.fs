@@ -277,12 +277,13 @@ let tokenize
                     let candidates =
                         [
                             for metadata in options do
-                                yield! OptionMetadata.names metadata
+                                if not metadata.Hidden then
+                                    yield! OptionMetadata.names metadata
 
-                                if metadata.Negatable then
-                                    yield!
-                                        OptionMetadata.names metadata
-                                        |> List.map OptionMetadata.negation
+                                    if metadata.Negatable then
+                                        yield!
+                                            OptionMetadata.names metadata
+                                            |> List.map OptionMetadata.negation
                             yield! builtInOptions
                         ]
 

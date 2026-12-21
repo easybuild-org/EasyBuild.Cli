@@ -1016,5 +1016,167 @@ let tests =
                             Error [ CliErrorKind.UnknownOption("--defien", Some "--define") ]
                         ))
             )
+
+            test (
+                "CliOption.withPlaceholder updates MissingRequiredOption and misplaced MissingOptionValue",
+                fun _ ->
+                    let server =
+                        Cli.create "server"
+                        |> Cli.withCommands
+                            [
+                                CliOption.create "--port" Value.int
+                                |> CliOption.withPlaceholder "<PORT>"
+                                |> CliOption.required
+                                |> Command.create "start"
+                            ]
+
+                    assertThat
+                        (Cli.parse noEnvironment [ "start" ] server
+                         |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (
+                            Error [ CliErrorKind.MissingRequiredOption("--port", "<PORT>", None) ]
+                        ))
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "--port"
+                                "start"
+                            ]
+                            server
+                         |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (Error [ CliErrorKind.MissingOptionValue("--port", "<PORT>") ]))
+            )
+
+            test (
+                "hidden options and flags parse normally and are never suggested",
+                fun _ ->
+                    let app =
+                        Cli.create "app"
+                        |> Cli.withArgs (
+                            args {
+                                let! secret =
+                                    CliOption.create "--secret" Value.string
+                                    |> CliOption.hidden
+                                    |> CliOption.optional
+
+                                and! trace = Flag.create "--trace" |> Flag.hidden |> Flag.bool
+                                return secret, trace
+                            }
+                        )
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "--secret"
+                                "xyz"
+                                "--trace"
+                            ]
+                            app)
+                        (isEqualTo (Ok(CliResult.Parsed((), (Some "xyz", true)))))
+
+                    assertThat
+                        (Cli.parse noEnvironment [ "--trcae" ] app
+                         |> Result.mapError (List.map _.Kind))
+                        (isEqualTo (Error [ CliErrorKind.UnknownOption("--trcae", None) ]))
+            )
+
+            test (
+                "a missing alternative names the hidden options only when all the alternatives are hidden",
+                fun _ ->
+                    let option name = CliOption.create name Value.string
+
+                    let kinds (alternatives: Args<string> list) arguments =
+                        Cli.create "app"
+                        |> Cli.withArgs (Args.oneOf alternatives)
+                        |> Cli.parse noEnvironment arguments
+                        |> Result.mapError (List.map _.Kind)
+
+                    let json = option "--json" |> CliOption.required
+                    let legacy = option "--legacy" |> CliOption.hidden |> CliOption.required
+                    let old = option "--old" |> CliOption.hidden |> CliOption.required
+
+                    let nested =
+                        Args.oneOf
+                            [
+                                option "--xml" |> CliOption.required
+                                old
+                            ]
+                        |> Args.withHeading "Other formats"
+
+                    assertThat
+                        (kinds
+                            [
+                                json
+                                legacy
+                            ]
+                            [])
+                        (isEqualTo (Error [ CliErrorKind.MissingAlternative [ "--json" ] ]))
+
+                    assertThat
+                        (kinds
+                            [
+                                json
+                                nested
+                            ]
+                            [])
+                        (isEqualTo (
+                            Error
+                                [
+                                    CliErrorKind.MissingAlternative
+                                        [
+                                            "--json"
+                                            "--xml"
+                                        ]
+                                ]
+                        ))
+
+                    assertThat
+                        (kinds
+                            [
+                                legacy
+                                old
+                            ]
+                            [])
+                        (isEqualTo (
+                            Error
+                                [
+                                    CliErrorKind.MissingAlternative
+                                        [
+                                            "--legacy"
+                                            "--old"
+                                        ]
+                                ]
+                        ))
+
+                    assertThat
+                        (kinds
+                            [
+                                json
+                                legacy
+                            ]
+                            [
+                                "--json"
+                                "a"
+                                "--legacy"
+                                "b"
+                            ])
+                        (isEqualTo (
+                            Error [ CliErrorKind.ConflictingAlternatives("--json", "--legacy") ]
+                        ))
+
+                    assertThat
+                        (kinds
+                            [
+                                json
+                                legacy
+                            ]
+                            [ "--legacy" ])
+                        (isEqualTo (
+                            Error [ CliErrorKind.MissingOptionValue("--legacy", "<VALUE>") ]
+                        ))
+            )
         ]
     )

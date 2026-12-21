@@ -56,6 +56,10 @@ type OptionMetadata =
         ValueNote: string option
         /// The mistakes in the definition of the value. See <c>Value.between</c>.
         ValueMistakes: string list
+        /// True when help and completion do not show the option.
+        Hidden: bool
+        /// The message that the CLI shows when the user passes the option.
+        Deprecated: string option
     }
 
 module internal OptionMetadata =
