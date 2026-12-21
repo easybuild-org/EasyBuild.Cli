@@ -459,7 +459,7 @@ let tests =
             test (
                 "a script registers the command name and calls __complete",
                 fun context ->
-                    for shell in Cli.shells do
+                    for shell in Shell.all do
                         snapshotNamed
                             context
                             (Shell.name shell)
@@ -641,7 +641,7 @@ let tests =
                     ]
                     |> List.iter check
 
-                    for shell in Cli.shells do
+                    for shell in Shell.all do
                         snapshotNamed
                             context
                             $"{Shell.name shell} without words"
@@ -651,7 +651,7 @@ let tests =
             test (
                 "a script asks for the format of its shell",
                 fun _ ->
-                    for shell in Cli.shells do
+                    for shell in Shell.all do
                         assertThat
                             ((Completion.script shell "my-app")
                                 .Contains("__complete :" + Shell.name shell))
@@ -659,10 +659,8 @@ let tests =
             )
 
             test (
-                "Shell.all and Cli.shells list every supported shell with its CLI name",
+                "Shell.all lists every supported shell with its CLI name",
                 fun _ ->
-                    assertThat Cli.shells (isEqualTo Shell.all)
-
                     assertThat
                         (Shell.all |> List.map Shell.name)
                         (isEqualTo
