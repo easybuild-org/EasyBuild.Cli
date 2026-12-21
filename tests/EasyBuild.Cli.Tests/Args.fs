@@ -74,6 +74,17 @@ let target =
             Flag.create "--portable" |> Flag.bool |> Args.map (fun _ -> Portable)
         ]
 
+let source =
+    Args.oneOf
+        [
+            Args.map2
+                (fun _ _ -> ())
+                (CliOption.create "--url" Value.string |> CliOption.required)
+                (CliOption.create "--branch" Value.string |> CliOption.optional)
+            |> Args.withHeading "Remote"
+            CliOption.create "--file" Value.file |> CliOption.required |> Args.map ignore
+        ]
+
 let signing =
     args {
         let! key = CliOption.create "--sign-key" Value.file |> CliOption.required
@@ -639,6 +650,43 @@ let tests =
                                         (Some(Source.CommandLine 2))
                                 ]
                         ))
+            )
+
+            test (
+                "oneOf names the given options of two alternatives",
+                fun _ ->
+                    let values =
+                        fromCommandLine
+                            [
+                                "--branch", [ "main" ]
+                                "--file", [ "data.json" ]
+                            ]
+
+                    assertThat
+                        (source.Run values)
+                        (isEqualTo (
+                            Error
+                                [
+                                    CliError.create
+                                        (CliErrorKind.ConflictingAlternatives("--branch", "--file"))
+                                        (Some(Source.CommandLine 2))
+                                ]
+                        ))
+            )
+
+            test (
+                "oneOf names the required options of a missing alternative",
+                fun _ ->
+                    assertThat
+                        (source.Run noValues |> kinds)
+                        (isEqualTo
+                            [
+                                CliErrorKind.MissingAlternative
+                                    [
+                                        "--url"
+                                        "--file"
+                                    ]
+                            ])
             )
 
             test (

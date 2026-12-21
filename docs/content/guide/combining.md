@@ -165,6 +165,9 @@ When no alternative is on the command line,
 [environment variables and configuration](options-and-arguments.md#environment-and-configuration) can
 select one. Default values don't count.
 
+When the user gives several alternatives, the error names one option the user gave from each. When
+the user gives none, the error names the required options of each alternative.
+
 ## Optional groups
 
 `Args.optional` is for options that only make sense together. The user gives all of them or none:
