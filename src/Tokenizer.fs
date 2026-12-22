@@ -89,8 +89,7 @@ let isShortHelp (options: OptionMetadata list) (text: string) : bool =
                 options
                 |> List.tryFind (fun metadata -> OptionMetadata.hasShort text.[index] metadata)
             with
-            | Some metadata when metadata.Placeholder.IsNone && metadata.RestName.IsNone ->
-                shorts (index + 1) seenHelp
+            | Some metadata when metadata.Placeholder.IsNone -> shorts (index + 1) seenHelp
             | Some _ -> seenHelp
             | None -> false
 
@@ -382,12 +381,26 @@ let tokenize
                     | None when text.[index] = 'h' && hasUnknownShort () ->
                         shorts (index + 1) restFlag rest
                     | None ->
-                        fail (CliErrorKind.UnknownOption("-" + string text.[index], None)) token
+                        let width =
+                            if
+                                index + 1 < text.Length
+                                && int text.[index] >= 0xD800
+                                && int text.[index] <= 0xDBFF
+                                && int text.[index + 1] >= 0xDC00
+                                && int text.[index + 1] <= 0xDFFF
+                            then
+                                2
+                            else
+                                1
 
-                        if index = text.Length - 1 then
+                        fail
+                            (CliErrorKind.UnknownOption("-" + text.Substring(index, width), None))
+                            token
+
+                        if index + width = text.Length then
                             markUncertain rest
 
-                        shorts (index + 1) restFlag rest
+                        shorts (index + width) restFlag rest
 
             loop (shorts 1 None rest)
         // A positional value
