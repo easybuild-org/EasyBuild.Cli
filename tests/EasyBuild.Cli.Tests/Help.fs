@@ -178,6 +178,15 @@ let tests =
             )
 
             test (
+                "the install commands of a CLI named by a path use the file name",
+                fun context ->
+                    Cli.create "./build.sh"
+                    |> Cli.withArgs (Args.succeed ())
+                    |> fun cli -> Help.page cli HelpDetail.Long [ "completion" ] |> Help.render
+                    |> snapshot context
+            )
+
+            test (
                 "help leaves out an empty default",
                 fun context ->
                     let text =

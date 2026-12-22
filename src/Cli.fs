@@ -342,8 +342,17 @@ module Cli =
 
                 CompletionCommand.args.Run tokenized.Values
                 |> combine tokenized.Errors
-                |> Result.map (fun (shell, commandName) ->
-                    CliResult.ShowCompletionScript(shell, defaultArg commandName cli.Name)
+                |> Result.bind (fun (shell, commandName) ->
+                    match commandName with
+                    | Some name -> Ok(CliResult.ShowCompletionScript(shell, name))
+                    | None when Seq.exists Char.IsWhiteSpace cli.Name ->
+                        Error
+                            [
+                                CliError.create
+                                    (CliErrorKind.MissingRequiredOption("--as", "<NAME>", None))
+                                    None
+                            ]
+                    | None -> Ok(CliResult.ShowCompletionScript(shell, cli.Name))
                 )
 
         let unknownCommand path (commands: Command<'Command> list) (token: Token) =

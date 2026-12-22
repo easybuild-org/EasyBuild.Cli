@@ -196,7 +196,20 @@ module internal CompletionCommand =
                 |> Argument.required
 
             and! commandName =
-                CliOption.create "--as" (Value.string |> Value.withPlaceholder "<NAME>")
+                CliOption.create
+                    "--as"
+                    (Value.string
+                     |> Value.validate (fun name ->
+                         if
+                             System.String.IsNullOrEmpty name
+                             || Seq.exists System.Char.IsWhiteSpace name
+                         then
+                             Error
+                                 $"'{name}' is invalid, a name is not blank and contains no space"
+                         else
+                             Ok name
+                     )
+                     |> Value.withPlaceholder "<NAME>")
                 |> CliOption.withHelp "Register the completion under this command name"
                 |> CliOption.optional
 

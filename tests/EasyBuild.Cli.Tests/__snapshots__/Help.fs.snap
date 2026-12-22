@@ -270,3 +270,24 @@ Install:
   fish  my-app completion fish > ~/.config/fish/completions/my-app.fish
   pwsh  my-app completion pwsh >> $PROFILE
 === end-snapshot ===
+
+=== Help > the install commands of a CLI named by a path use the file name ===
+Print the shell completion script
+
+Usage: ./build.sh completion [OPTIONS] <SHELL>
+
+Arguments:
+  <SHELL>  Shell to print the completion script for [possible values: bash, zsh, fish, pwsh]
+
+Options:
+      --as <NAME>  Register the completion under this command name
+  -h, --help       Show help
+
+Install:
+  bash  mkdir -p ~/.local/share/bash-completion && ./build.sh completion bash > ~/.local/share/bash-completion/build.sh.bash
+        In ~/.bash_completion, add 'source ~/.local/share/bash-completion/build.sh.bash'
+  zsh   mkdir -p ~/.zfunc && ./build.sh completion zsh > ~/.zfunc/_build.sh
+        In ~/.zshrc, add 'fpath+=~/.zfunc' before 'compinit'
+  fish  ./build.sh completion fish > ~/.config/fish/conf.d/build.sh.fish
+  pwsh  ./build.sh completion pwsh >> $PROFILE
+=== end-snapshot ===

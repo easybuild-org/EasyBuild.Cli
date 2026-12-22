@@ -348,6 +348,31 @@ module Help =
     let private installSection (detail: HelpDetail) (commandName: string) =
         match detail with
         | HelpDetail.Short -> []
+        | HelpDetail.Long when Seq.exists Char.IsWhiteSpace commandName -> []
+        | HelpDetail.Long when
+            commandName.IndexOfAny
+                [|
+                    '/'
+                    '\\'
+                |]
+            >= 0
+            ->
+            let baseName = commandName.Split('/', '\\') |> Array.last
+
+            section
+                "Install"
+                [
+                    entry
+                        "bash"
+                        $"mkdir -p ~/.local/share/bash-completion && {commandName} completion bash > ~/.local/share/bash-completion/{baseName}.bash\nIn ~/.bash_completion, add 'source ~/.local/share/bash-completion/{baseName}.bash'"
+                    entry
+                        "zsh"
+                        $"mkdir -p ~/.zfunc && {commandName} completion zsh > ~/.zfunc/_{baseName}\nIn ~/.zshrc, add 'fpath+=~/.zfunc' before 'compinit'"
+                    entry
+                        "fish"
+                        $"{commandName} completion fish > ~/.config/fish/conf.d/{baseName}.fish"
+                    entry "pwsh" $"{commandName} completion pwsh >> $PROFILE"
+                ]
         | HelpDetail.Long ->
             section
                 "Install"
