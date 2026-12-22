@@ -1213,5 +1213,42 @@ let tests =
                             Error [ CliErrorKind.MissingOptionValue("--legacy", "<VALUE>") ]
                         ))
             )
+
+            test (
+                "an alternative of several options is named by the options on the command line",
+                fun _ ->
+                    let messages arguments =
+                        Cli.create "app"
+                        |> Cli.withArgs (
+                            Args.oneOf
+                                [
+                                    Args.map2
+                                        (fun _ _ -> ())
+                                        (CliOption.create "--url" Value.string |> CliOption.required)
+                                        (CliOption.create "--branch" Value.string
+                                         |> CliOption.optional)
+                                    |> Args.withHeading "Remote"
+                                    CliOption.create "--file" Value.file
+                                    |> CliOption.required
+                                    |> Args.map ignore
+                                ]
+                        )
+                        |> Cli.parse noEnvironment arguments
+                        |> Result.mapError (List.map CliError.message)
+
+                    assertThat
+                        (messages
+                            [
+                                "--file"
+                                "f"
+                                "--branch"
+                                "b"
+                            ])
+                        (isEqualTo (Error [ "--branch cannot be used with --file" ]))
+
+                    assertThat
+                        (messages [])
+                        (isEqualTo (Error [ "expected one of: --url, --file" ]))
+            )
         ]
     )

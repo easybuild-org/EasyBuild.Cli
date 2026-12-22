@@ -83,21 +83,26 @@ module internal Parsing =
         | "" -> true
         | _ -> false
 
-    /// The tokens that select a group. A flag that the environment or the configuration turns off does not.
-    let selectingTokens (items: Item list) (values: ParsedValues) : Token list =
+    /// The tokens that select a group, with the name of their option or argument. A flag that the environment or the configuration turns off does not.
+    let selectingKeys (items: Item list) (values: ParsedValues) : (string * Token) list =
         Item.flatten items
         |> List.collect (fun item ->
             let tokens =
                 match Item.key item with
-                | Some key -> tokensOf key values
+                | Some key -> tokensOf key values |> List.map (fun token -> key, token)
                 | None -> []
 
             match item with
             | Item.Option metadata when metadata.Placeholder.IsNone ->
                 tokens
-                |> List.filter (fun token -> isFromCommandLine token || not (isOff token.Text))
+                |> List.filter (fun (_, token) ->
+                    isFromCommandLine token || not (isOff token.Text)
+                )
             | _ -> tokens
         )
+
+    let selectingTokens (items: Item list) (values: ParsedValues) : Token list =
+        selectingKeys items values |> List.map snd
 
     let rec describe (items: Item list) : string =
         let join (separator: string) (names: string list) =
@@ -125,10 +130,31 @@ module internal Parsing =
             | item -> Some item
         )
 
-    /// The names in <c>MissingAlternative</c>: without the hidden options, unless all the alternatives are hidden.
+    let rec private requiredOnly (items: Item list) : Item list =
+        items
+        |> List.choose (
+            function
+            | Item.Option metadata when not metadata.Required -> None
+            | Item.Argument metadata when not metadata.Required -> None
+            | Item.AllOrNone _
+            | Item.Rest _ -> None
+            | Item.Section(heading, children) -> Some(Item.Section(heading, requiredOnly children))
+            | item -> Some item
+        )
+
+    /// The names in <c>MissingAlternative</c>: the required options and arguments of each alternative, or all of them when it has none.
+    /// Without the hidden options, unless all the alternatives are hidden.
     let alternativeNames (alternatives: Item list list) : string list =
         let names (alternatives: Item list list) =
             alternatives |> List.map describe |> List.filter (fun name -> name <> "")
+
+        let alternatives =
+            alternatives
+            |> List.map (fun alternative ->
+                match requiredOnly alternative with
+                | required when describe required <> "" -> required
+                | _ -> alternative
+            )
 
         match alternatives |> List.map withoutHidden |> names with
         | [] -> names alternatives
@@ -237,9 +263,9 @@ module Args =
                     let selecting (accept: Token -> bool) =
                         alternatives
                         |> List.choose (fun alternative ->
-                            selectingTokens alternative.Items values
-                            |> List.tryFind accept
-                            |> Option.map (fun token -> alternative, token)
+                            selectingKeys alternative.Items values
+                            |> List.tryFind (snd >> accept)
+                            |> Option.map (fun (key, token) -> alternative, key, token)
                         )
 
                     let used =
@@ -248,19 +274,16 @@ module Args =
                         | used -> used
 
                     match used with
-                    | [ chosen, _ ] -> chosen.Run values
+                    | [ chosen, _, _ ] -> chosen.Run values
                     | [] ->
                         let names = alternatives |> List.map _.Items |> alternativeNames
 
                         Error [ CliError.create (CliErrorKind.MissingAlternative names) None ]
-                    | (first, _) :: (second, token) :: _ ->
+                    | (_, firstKey, _) :: (_, secondKey, token) :: _ ->
                         Error
                             [
                                 CliError.create
-                                    (CliErrorKind.ConflictingAlternatives(
-                                        describe first.Items,
-                                        describe second.Items
-                                    ))
+                                    (CliErrorKind.ConflictingAlternatives(firstKey, secondKey))
                                     (Some token.OptionSource)
                             ]
         }
