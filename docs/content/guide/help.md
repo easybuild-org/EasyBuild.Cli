@@ -85,6 +85,8 @@ also create a section, and add a note to its title:
 | `(at most one of)` | `Args.optional{:fsharp}` around `Args.oneOf{:fsharp}` |
 | `(all or none)` | `Args.optional{:fsharp}` |
 
+When an alternative of `Args.oneOf` has more than one option, a blank line separates the alternatives.
+
 These sections come after the `Options` section, in the order of the definition. The sections of
 global options come after the `Global options` section.
 
