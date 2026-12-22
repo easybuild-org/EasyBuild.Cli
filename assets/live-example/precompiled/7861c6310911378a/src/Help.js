@@ -2,13 +2,13 @@
 import { toStringOrEmpty, Record } from "fable-library-js/Types.js";
 import { option_type, char_type, list_type, record_type, lambda_type, string_type } from "fable-library-js/Reflection.js";
 import { green, yellow, red, underline, bold } from "../fable_modules/Scriptorium.Ink.1.1.0/Ink.fs.js";
-import { max as max_1, reverse, fold, ofArray, tryLast, ofArrayWithTail, cons, tail, head, append as append_1, choose, collect, filter, exists, map, singleton, empty, isEmpty } from "fable-library-js/List.js";
+import { reduce, max as max_1, reverse, fold, ofArray, tryLast, ofArrayWithTail, cons, tail, head, append as append_1, concat, length, choose, collect, exists, map, singleton, empty, isEmpty, filter } from "fable-library-js/List.js";
 import { Description_firstParagraph, Description_normalize } from "./Types.js";
 import { trimStart, split, isNullOrEmpty, join } from "fable-library-js/String.js";
 import { Item, ItemModule_options, OptionMetadata, ItemModule_arguments, ItemModule_rest, ArgumentMetadata, OptionMetadataModule_names, OptionMetadataModule_withoutDashes } from "./Advanced.js";
 import { curry2, comparePrimitives, equals } from "fable-library-js/Util.js";
 import { exists as exists_1, collect as collect_1, empty as empty_1, singleton as singleton_1, append, delay, toList } from "fable-library-js/Seq.js";
-import { value } from "fable-library-js/Option.js";
+import { value as value_1 } from "fable-library-js/Option.js";
 import { CompletionCommand_args, ShellModule_all, ShellModule_name, HelpDetail } from "./Definition.js";
 import { isWhiteSpace } from "fable-library-js/Char.js";
 import { CompletionInstall_steps, CompletionInstall_invocation } from "./Completion/Completion.js";
@@ -58,15 +58,15 @@ export function HelpEntry_$reflection() {
  * A section of a help page.
  */
 export class HelpSection extends Record {
-    constructor(Title, Entries) {
+    constructor(Title, Groups) {
         super();
         this.Title = Title;
-        this.Entries = Entries;
+        this.Groups = Groups;
     }
 }
 
 export function HelpSection_$reflection() {
-    return record_type("EasyBuild.Cli.HelpSection", [], HelpSection, () => [["Title", string_type], ["Entries", list_type(HelpEntry_$reflection())]]);
+    return record_type("EasyBuild.Cli.HelpSection", [], HelpSection, () => [["Title", string_type], ["Groups", list_type(list_type(HelpEntry_$reflection()))]]);
 }
 
 /**
@@ -90,13 +90,18 @@ function Help_entry(label, description) {
     return new HelpEntry(label, description);
 }
 
-function Help_section(title, entries) {
-    if (isEmpty(entries)) {
+function Help_groupedSection(title, groups) {
+    const matchValue = filter((arg) => !isEmpty(arg), groups);
+    if (isEmpty(matchValue)) {
         return empty();
     }
     else {
-        return singleton(new HelpSection(title, entries));
+        return singleton(new HelpSection(title, matchValue));
     }
+}
+
+function Help_section(title, entries) {
+    return Help_groupedSection(title, singleton(entries));
 }
 
 function Help_describe(detail, text) {
@@ -140,26 +145,26 @@ function Help_optionLine(detail, metadata) {
         const help = Help_describe(detail, metadata.Help);
         return append(!isNullOrEmpty(help) ? singleton_1(help) : empty_1(), delay(() => append(metadata.Required ? singleton_1("[required]") : empty_1(), delay(() => append(showChoices ? singleton_1(("[possible values: " + join(", ", metadata.Choices)) + "]") : empty_1(), delay(() => {
             let matchValue;
-            return append((matchValue = metadata.ValueNote, (matchValue == null) ? (empty_1()) : singleton_1(`[${((typeof matchValue === "string") ? matchValue : value(matchValue)) || ""}]`)), delay(() => {
+            return append((matchValue = metadata.ValueNote, (matchValue == null) ? (empty_1()) : singleton_1(`[${((typeof matchValue === "string") ? matchValue : value_1(matchValue)) || ""}]`)), delay(() => {
                 let matchValue_1, text_2;
-                return equals(detail, HelpDetail.Long) ? append((matchValue_1 = metadata.DefaultText, (matchValue_1 != null) ? ((((typeof matchValue_1 === "string") ? matchValue_1 : value(matchValue_1)) !== "") ? ((text_2 = ((typeof matchValue_1 === "string") ? matchValue_1 : value(matchValue_1)), singleton_1(`[default: ${text_2 || ""}]`))) : (empty_1())) : (empty_1())), delay(() => {
+                return equals(detail, HelpDetail.Long) ? append((matchValue_1 = metadata.DefaultText, (matchValue_1 != null) ? ((((typeof matchValue_1 === "string") ? matchValue_1 : value_1(matchValue_1)) !== "") ? ((text_2 = ((typeof matchValue_1 === "string") ? matchValue_1 : value_1(matchValue_1)), singleton_1(`[default: ${text_2 || ""}]`))) : (empty_1())) : (empty_1())), delay(() => {
                     const matchValue_2 = metadata.EnvironmentVariable;
                     if (matchValue_2 == null) {
                         return empty_1();
                     }
                     else {
-                        return singleton_1(`[env: ${((typeof matchValue_2 === "string") ? matchValue_2 : value(matchValue_2)) || ""}]`);
+                        return singleton_1(`[env: ${((typeof matchValue_2 === "string") ? matchValue_2 : value_1(matchValue_2)) || ""}]`);
                     }
                 })) : empty_1();
             }));
         }))))));
     }))));
-    return new Help_OptionLine(metadata.Short, (matchValue_3 = metadata.Placeholder, (matchValue_4 = metadata.RestName, (matchValue_3 == null) ? ((matchValue_4 == null) ? long : ((name_2 = ((typeof matchValue_4 === "string") ? matchValue_4 : value(matchValue_4)), `${long || ""} [${name_2 || ""}...]`))) : ((matchValue_4 == null) ? ((((typeof matchValue_3 === "string") ? matchValue_3 : value(matchValue_3), metadata.ImplicitValue != null)) ? ((placeholder_2 = ((typeof matchValue_3 === "string") ? matchValue_3 : value(matchValue_3)), `${long || ""}[=${placeholder_2 || ""}]`)) : ((placeholder_3 = ((typeof matchValue_3 === "string") ? matchValue_3 : value(matchValue_3)), (long + " ") + placeholder_3))) : ((placeholder_1 = ((typeof matchValue_3 === "string") ? matchValue_3 : value(matchValue_3)), `${long || ""} ${placeholder_1 || ""}...`))))), join(" ", details));
+    return new Help_OptionLine(metadata.Short, (matchValue_3 = metadata.Placeholder, (matchValue_4 = metadata.RestName, (matchValue_3 == null) ? ((matchValue_4 == null) ? long : ((name_2 = ((typeof matchValue_4 === "string") ? matchValue_4 : value_1(matchValue_4)), `${long || ""} [${name_2 || ""}...]`))) : ((matchValue_4 == null) ? ((((typeof matchValue_3 === "string") ? matchValue_3 : value_1(matchValue_3), metadata.ImplicitValue != null)) ? ((placeholder_2 = ((typeof matchValue_3 === "string") ? matchValue_3 : value_1(matchValue_3)), `${long || ""}[=${placeholder_2 || ""}]`)) : ((placeholder_3 = ((typeof matchValue_3 === "string") ? matchValue_3 : value_1(matchValue_3)), (long + " ") + placeholder_3))) : ((placeholder_1 = ((typeof matchValue_3 === "string") ? matchValue_3 : value_1(matchValue_3)), `${long || ""} ${placeholder_1 || ""}...`))))), join(" ", details));
 }
 
-function Help_optionEntries(lines) {
-    const anyShort = exists((_arg) => (_arg.Short != null), lines);
-    return map((line) => {
+function Help_optionGroups(groups) {
+    const anyShort = exists((list) => exists((_arg) => (_arg.Short != null), list), groups);
+    return map((list_2) => map((line) => {
         const matchValue = line.Short;
         if (matchValue == null) {
             if (anyShort) {
@@ -172,11 +177,19 @@ function Help_optionEntries(lines) {
         else {
             return Help_entry((("-" + matchValue) + ", ") + line.Label, line.Description);
         }
-    }, lines);
+    }, list_2), groups);
+}
+
+function Help_visible(options) {
+    return filter((metadata) => !metadata.Hidden, options);
+}
+
+function Help_optionGroupSection(detail, title, groups) {
+    return Help_groupedSection(title, Help_optionGroups(map((arg) => map((metadata) => Help_optionLine(detail, metadata), Help_visible(arg)), groups)));
 }
 
 function Help_optionSection(detail, title, options) {
-    return Help_section(title, Help_optionEntries(map((metadata_1) => Help_optionLine(detail, metadata_1), filter((metadata) => !metadata.Hidden, options))));
+    return Help_optionGroupSection(detail, title, singleton(options));
 }
 
 function Help_alwaysPresent(items) {
@@ -220,7 +233,7 @@ function Help_usageOf(items) {
         if (!metadata.Hidden) {
             const matchValue_1 = metadata.Placeholder;
             if (metadata.Required) {
-                return (matchValue_1 == null) ? singleton_1(metadata.Long) : ((((typeof matchValue_1 === "string") ? matchValue_1 : value(matchValue_1), metadata.ImplicitValue != null)) ? ((placeholder_1 = ((typeof matchValue_1 === "string") ? matchValue_1 : value(matchValue_1)), singleton_1(`${metadata.Long || ""}[=${placeholder_1 || ""}]`))) : ((placeholder_2 = ((typeof matchValue_1 === "string") ? matchValue_1 : value(matchValue_1)), singleton_1((metadata.Long + " ") + placeholder_2))));
+                return (matchValue_1 == null) ? singleton_1(metadata.Long) : ((((typeof matchValue_1 === "string") ? matchValue_1 : value_1(matchValue_1), metadata.ImplicitValue != null)) ? ((placeholder_1 = ((typeof matchValue_1 === "string") ? matchValue_1 : value_1(matchValue_1)), singleton_1(`${metadata.Long || ""}[=${placeholder_1 || ""}]`))) : ((placeholder_2 = ((typeof matchValue_1 === "string") ? matchValue_1 : value_1(matchValue_1)), singleton_1((metadata.Long + " ") + placeholder_2))));
             }
             else {
                 return empty_1();
@@ -238,7 +251,7 @@ function Help_usageOf(items) {
             return empty_1();
         }
         else {
-            return singleton_1(`[${((typeof matchValue_6 === "string") ? matchValue_6 : value(matchValue_6)) || ""}...]`);
+            return singleton_1(`[${((typeof matchValue_6 === "string") ? matchValue_6 : value_1(matchValue_6)) || ""}...]`);
         }
     }))))));
 }
@@ -250,14 +263,14 @@ function Help_argumentSection(detail, items) {
             let matchValue;
             return append((matchValue = argument.Choices, isEmpty(matchValue) ? (empty_1()) : singleton_1(("[possible values: " + join(", ", matchValue)) + "]")), delay(() => {
                 let matchValue_1;
-                return append((matchValue_1 = argument.ValueNote, (matchValue_1 == null) ? (empty_1()) : singleton_1(`[${((typeof matchValue_1 === "string") ? matchValue_1 : value(matchValue_1)) || ""}]`)), delay(() => {
+                return append((matchValue_1 = argument.ValueNote, (matchValue_1 == null) ? (empty_1()) : singleton_1(`[${((typeof matchValue_1 === "string") ? matchValue_1 : value_1(matchValue_1)) || ""}]`)), delay(() => {
                     if (equals(detail, HelpDetail.Long)) {
                         const matchValue_2 = argument.DefaultText;
                         let matchResult, text_2;
                         if (matchValue_2 != null) {
-                            if (((typeof matchValue_2 === "string") ? matchValue_2 : value(matchValue_2)) !== "") {
+                            if (((typeof matchValue_2 === "string") ? matchValue_2 : value_1(matchValue_2)) !== "") {
                                 matchResult = 0;
-                                text_2 = ((typeof matchValue_2 === "string") ? matchValue_2 : value(matchValue_2));
+                                text_2 = ((typeof matchValue_2 === "string") ? matchValue_2 : value_1(matchValue_2));
                             }
                             else {
                                 matchResult = 1;
@@ -311,8 +324,18 @@ function Help_inGroup(options) {
     return map((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, false, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), options);
 }
 
+function Help_alternativeGroups(alternatives) {
+    const groups = map(ItemModule_options, alternatives);
+    if (exists((options) => (length(Help_visible(options)) > 1), groups)) {
+        return groups;
+    }
+    else {
+        return singleton(concat(groups));
+    }
+}
+
 function Help_groupSections(detail, heading, items) {
-    const group = (suffix, options) => Help_optionSection(detail, `${heading || ""} (${toStringOrEmpty(suffix)})`, Help_inGroup(options));
+    const group = (suffix, groups) => Help_optionGroupSection(detail, `${heading || ""} (${toStringOrEmpty(suffix)})`, map(Help_inGroup, groups));
     return collect((_arg) => {
         let matchResult, alternatives, alternatives_1, children, heading_1, children_1, children_2, heading_2;
         switch (_arg.tag) {
@@ -373,13 +396,13 @@ function Help_groupSections(detail, heading, items) {
         }
         switch (matchResult) {
             case 0:
-                return group("one of", collect(ItemModule_options, alternatives));
+                return group("one of", Help_alternativeGroups(alternatives));
             case 1:
-                return group("at most one of", collect(ItemModule_options, alternatives_1));
+                return group("at most one of", Help_alternativeGroups(alternatives_1));
             case 2:
                 return Help_groupSections(detail, heading_1, singleton(new Item(/* AllOrNone */ 4, [children])));
             case 3:
-                return group("all or none", ItemModule_options(children_1));
+                return group("all or none", singleton(ItemModule_options(children_1)));
             case 4:
                 return append_1(Help_optionSection(detail, heading_2, Help_directOptions(children_2)), Help_groupSections(detail, heading_2, children_2));
             default:
@@ -407,12 +430,12 @@ function Help_pageDescription(detail, description, deprecated) {
     if (deprecated == null) {
         return description_1;
     }
-    else if (((typeof deprecated === "string") ? deprecated : value(deprecated), isNullOrEmpty(description_1))) {
-        const message_1 = (typeof deprecated === "string") ? deprecated : value(deprecated);
+    else if (((typeof deprecated === "string") ? deprecated : value_1(deprecated), isNullOrEmpty(description_1))) {
+        const message_1 = (typeof deprecated === "string") ? deprecated : value_1(deprecated);
         return `Deprecated: ${message_1 || ""}`;
     }
     else {
-        const message_2 = (typeof deprecated === "string") ? deprecated : value(deprecated);
+        const message_2 = (typeof deprecated === "string") ? deprecated : value_1(deprecated);
         return `${description_1 || ""}
 
 Deprecated: ${message_2 || ""}`;
@@ -446,7 +469,7 @@ export function Help_page(cli, detail, path) {
     const usagePrefix = join(" ", cons(cli.Name, Resolve_commandPath(resolution)));
     const globalSection = append_1(Help_optionSection(detail, "Global options", Help_directOptions(cli.Globals.Items)), Help_groupSections(detail, "Global options", cli.Globals.Items));
     const usageWith = (items, others) => join(" ", append_1(ofArrayWithTail([usagePrefix, "[OPTIONS]"], Help_usageOf(append_1(cli.Globals.Items, items))), others));
-    const ownOptions = (items_1, builtIns) => Help_section("Options", Help_optionEntries(append_1(map((metadata) => Help_optionLine(detail, metadata), Help_directOptions(items_1)), builtIns)));
+    const ownOptions = (items_1, builtIns) => Help_groupedSection("Options", Help_optionGroups(singleton(append_1(map((metadata) => Help_optionLine(detail, metadata), Help_directOptions(items_1)), builtIns))));
     const rootBuiltIns = toList(delay(() => append(singleton_1(Help_helpLine), delay(() => ((cli.Version != null) ? singleton_1(Help_builtIn(undefined, "--version", "Show the version")) : empty_1())))));
     const leafPage = (description, deprecated, examples, items_2, builtIns_1) => (new HelpPage(Help_pageDescription(detail, description, deprecated), usageWith(items_2, empty()), append_1(Help_argumentSection(detail, items_2), append_1(ownOptions(items_2, builtIns_1), append_1(Help_groupSections(detail, "Options", items_2), globalSection))), (detail.tag === 1) ? examples : empty()));
     const groupPage = (description_1, deprecated_1, examples_1, commands, isRoot) => {
@@ -583,7 +606,7 @@ export function Help_renderWith(style, width, page) {
     return join("\n\n", toList(delay(() => {
         let text;
         return append(!isNullOrEmpty(page.Description) ? singleton_1((text = page.Description, (width == null) ? text : join("\n", Help_wrap(width, text)))) : empty_1(), delay(() => append(singleton_1(usage), delay(() => append(map((helpSection) => {
-            const labelWidth = max_1(map((item) => (item.Label.length | 0), helpSection.Entries), {
+            const labelWidth = max_1(map((item) => (item.Label.length | 0), concat(helpSection.Groups)), {
                 Compare: (x, y) => (comparePrimitives(x, y) | 0),
             }) | 0;
             const descriptionColumn = ((2 + labelWidth) + 2) | 0;
@@ -596,7 +619,7 @@ export function Help_renderWith(style, width, page) {
                     return (Array(column + 1).join(" ")) + line;
                 }
             };
-            return join("\n", cons(style.Heading(helpSection.Title + ":"), collect((item_1) => {
+            return join("\n", cons(style.Heading(helpSection.Title + ":"), reduce((first_1, second) => append_1(first_1, cons("", second)), map((list_4) => collect((item_1) => {
                 let width_3, width_4;
                 const label = "  " + style.Label(item_1.Label);
                 const descriptionLines = (width != null) ? ((stacked) ? ((width_3 = (width | 0), Help_wrap(max(1, (width_3 - Help_stackedIndent) | 0), item_1.Description))) : ((width_4 = (width | 0), Help_wrap((width_4 - descriptionColumn) | 0, item_1.Description)))) : ofArray(split(item_1.Description, ["\n"], undefined, 0));
@@ -614,8 +637,8 @@ export function Help_renderWith(style, width, page) {
                 else {
                     return singleton(label);
                 }
-            }, helpSection.Entries)));
-        }, filter((helpSection_1) => !isEmpty(helpSection_1.Entries), page.Sections)), delay(() => {
+            }, list_4), helpSection.Groups))));
+        }, filter((helpSection_1) => exists((arg) => !isEmpty(arg), helpSection_1.Groups), page.Sections)), delay(() => {
             const matchValue = page.Examples;
             if (isEmpty(matchValue)) {
                 return empty_1();
