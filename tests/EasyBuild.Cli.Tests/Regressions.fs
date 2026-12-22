@@ -721,7 +721,7 @@ let tests =
 
                     assertThat
                         (page.Sections
-                         |> List.collect _.Entries
+                         |> List.collect (_.Groups >> List.concat)
                          |> List.map _.Description
                          |> List.head)
                         (isEqualTo "Your name [required]")

@@ -61,8 +61,8 @@ type HelpSection =
     {
         /// The heading, for example <c>Options</c>.
         Title: string
-        /// The lines of the section.
-        Entries: HelpEntry list
+        /// The lines of the section, in groups. Help writes a blank line between two groups.
+        Groups: HelpEntry list list
     }
 
 /// The content of a help page. <c>Help.render</c> writes it as text.
@@ -88,16 +88,19 @@ module Help =
             Description = description
         }
 
-    let private section (title: string) (entries: HelpEntry list) : HelpSection list =
-        match entries with
+    let private groupedSection (title: string) (groups: HelpEntry list list) : HelpSection list =
+        match groups |> List.filter (List.isEmpty >> not) with
         | [] -> []
-        | entries ->
+        | groups ->
             [
                 {
                     Title = title
-                    Entries = entries
+                    Groups = groups
                 }
             ]
+
+    let private section (title: string) (entries: HelpEntry list) : HelpSection list =
+        groupedSection title [ entries ]
 
     let private describe (detail: HelpDetail) (text: string) =
         match detail with
@@ -176,24 +179,35 @@ module Help =
             Description = String.Join(" ", details)
         }
 
-    let private optionEntries (lines: OptionLine list) : HelpEntry list =
-        let anyShort = lines |> List.exists _.Short.IsSome
+    let private optionGroups (groups: OptionLine list list) : HelpEntry list list =
+        let anyShort = groups |> List.exists (List.exists _.Short.IsSome)
 
-        lines
-        |> List.map (fun line ->
-            match line.Short with
-            | Some short -> entry ("-" + string short + ", " + line.Label) line.Description
-            // Aligns with the labels that start with "-p, ".
-            | None when anyShort -> entry ("    " + line.Label) line.Description
-            | None -> entry line.Label line.Description
+        groups
+        |> List.map (
+            List.map (fun line ->
+                match line.Short with
+                | Some short -> entry ("-" + string short + ", " + line.Label) line.Description
+                // Aligns with the labels that start with "-p, ".
+                | None when anyShort -> entry ("    " + line.Label) line.Description
+                | None -> entry line.Label line.Description
+            )
         )
 
+    let private visible (options: OptionMetadata list) =
+        options |> List.filter (fun metadata -> not metadata.Hidden)
+
+    let private optionGroupSection
+        (detail: HelpDetail)
+        (title: string)
+        (groups: OptionMetadata list list)
+        =
+        groups
+        |> List.map (visible >> List.map (optionLine detail))
+        |> optionGroups
+        |> groupedSection title
+
     let private optionSection (detail: HelpDetail) (title: string) (options: OptionMetadata list) =
-        options
-        |> List.filter (fun metadata -> not metadata.Hidden)
-        |> List.map (optionLine detail)
-        |> optionEntries
-        |> section title
+        optionGroupSection detail title [ options ]
 
     /// The options that are not in a group. Only these can be required on their own.
     let rec private alwaysPresent (items: Item list) : OptionMetadata list =
@@ -295,21 +309,28 @@ module Help =
             }
         )
 
+    let private alternativeGroups (alternatives: Item list list) =
+        let groups = alternatives |> List.map Item.options
+
+        if groups |> List.exists (fun options -> (visible options).Length > 1) then
+            groups
+        else
+            [ List.concat groups ]
+
     let rec private groupSections (detail: HelpDetail) (heading: string) (items: Item list) =
-        let group suffix options =
-            optionSection detail $"{heading} ({suffix})" (inGroup options)
+        let group suffix groups =
+            optionGroupSection detail $"{heading} ({suffix})" (groups |> List.map inGroup)
 
         items
         |> List.collect (
             function
-            | Item.Exclusive alternatives ->
-                group "one of" (alternatives |> List.collect Item.options)
+            | Item.Exclusive alternatives -> group "one of" (alternativeGroups alternatives)
             // Args.optional (Args.oneOf [ ... ])
             | Item.AllOrNone [ Item.Exclusive alternatives ] ->
-                group "at most one of" (alternatives |> List.collect Item.options)
+                group "at most one of" (alternativeGroups alternatives)
             | Item.AllOrNone [ Item.Section(heading, children) ] ->
                 groupSections detail heading [ Item.AllOrNone children ]
-            | Item.AllOrNone children -> group "all or none" (Item.options children)
+            | Item.AllOrNone children -> group "all or none" [ Item.options children ]
             | Item.Section(heading, children) ->
                 optionSection detail heading (directOptions children)
                 @ groupSections detail heading children
@@ -390,9 +411,9 @@ module Help =
             )
 
         let ownOptions (items: Item list) (builtIns: OptionLine list) =
-            (directOptions items |> List.map (optionLine detail)) @ builtIns
-            |> optionEntries
-            |> section "Options"
+            [ (directOptions items |> List.map (optionLine detail)) @ builtIns ]
+            |> optionGroups
+            |> groupedSection "Options"
 
         let rootBuiltIns =
             [
@@ -526,7 +547,10 @@ module Help =
     let renderWith (style: TextStyle) (width: int option) (page: HelpPage) : string =
         let renderSection (helpSection: HelpSection) =
             let labelWidth =
-                helpSection.Entries |> List.map (fun item -> item.Label.Length) |> List.max
+                helpSection.Groups
+                |> List.concat
+                |> List.map (fun item -> item.Label.Length)
+                |> List.max
 
             let descriptionColumn = 2 + labelWidth + 2
 
@@ -563,7 +587,9 @@ module Help =
             String.Join(
                 "\n",
                 style.Heading(helpSection.Title + ":")
-                :: (helpSection.Entries |> List.collect entryLines)
+                :: (helpSection.Groups
+                    |> List.map (List.collect entryLines)
+                    |> List.reduce (fun first second -> first @ "" :: second))
             )
 
         let paragraph (text: string) =
@@ -588,7 +614,9 @@ module Help =
                 usage
                 yield!
                     page.Sections
-                    |> List.filter (fun helpSection -> not helpSection.Entries.IsEmpty)
+                    |> List.filter (fun helpSection ->
+                        helpSection.Groups |> List.exists (List.isEmpty >> not)
+                    )
                     |> List.map renderSection
                 match page.Examples with
                 | [] -> ()

@@ -700,6 +700,53 @@ let tests =
             )
 
             test (
+                "a oneOf alternative with several options is a group of its own in help",
+                fun _ ->
+                    let login (passwordHidden: bool) =
+                        Cli.create "tool"
+                        |> Cli.withArgs (
+                            Args.oneOf
+                                [
+                                    CliOption.create "--token" Value.string
+                                    |> CliOption.withHelp "API token"
+                                    |> CliOption.required
+                                    |> Args.map ignore
+
+                                    args {
+                                        let! _ =
+                                            CliOption.create "--user" Value.string
+                                            |> CliOption.withHelp "User name"
+                                            |> CliOption.required
+
+                                        and! _ =
+                                            CliOption.create "--password" Value.string
+                                            |> CliOption.withHelp "Password"
+                                            |> (if passwordHidden then
+                                                    CliOption.hidden
+                                                else
+                                                    id)
+                                            |> CliOption.required
+
+                                        return ()
+                                    }
+                                ]
+                        )
+
+                    let text cli =
+                        Help.page cli HelpDetail.Short [] |> Help.render
+
+                    assertThat
+                        ((text (login false)).Contains
+                            "Options (one of):\n  --token <VALUE>     API token\n\n  --user <VALUE>      User name\n  --password <VALUE>  Password")
+                        isTrue
+
+                    assertThat
+                        ((text (login true)).Contains
+                            "Options (one of):\n  --token <VALUE>  API token\n  --user <VALUE>   User name")
+                        isTrue
+            )
+
+            test (
                 "deprecated options and flags are marked [deprecated] in short and long help",
                 fun _ ->
                     let deprecatedCli =
