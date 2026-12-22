@@ -133,16 +133,16 @@ module Value =
         }
 
     /// <summary>
-    /// Transforms the parsed value.
+    /// Transforms the parsed value with a function that can fail. An <c>Error</c> contains the message that the user sees.
     ///
     /// The result has no format function. Use <c>Value.withFormat</c> to set it again.
     /// </summary>
-    /// <param name="mapping">The function that transforms the result.</param>
+    /// <param name="mapping">The function that transforms the result, or gives <c>Error message</c> for a wrong value.</param>
     /// <param name="value">The value.</param>
-    let map (mapping: 'T -> 'U) (value: Value<'T>) : Value<'U> =
+    let tryMap (mapping: 'T -> Result<'U, string>) (value: Value<'T>) : Value<'U> =
         {
             Placeholder = value.Placeholder
-            Parse = value.Parse >> Result.map mapping
+            Parse = value.Parse >> Result.bind mapping
             Format = None
             Choices = value.Choices
             Hint = value.Hint
@@ -151,6 +151,15 @@ module Value =
             Note = value.Note
             Mistakes = value.Mistakes
         }
+
+    /// <summary>
+    /// Transforms the parsed value.
+    ///
+    /// The result has no format function. Use <c>Value.withFormat</c> to set it again.
+    /// </summary>
+    /// <param name="mapping">The function that transforms the result.</param>
+    /// <param name="value">The value.</param>
+    let map (mapping: 'T -> 'U) (value: Value<'T>) : Value<'U> = tryMap (mapping >> Ok) value
 
     /// <summary>
     /// Adds a check after the parse function. An <c>Error</c> contains the message that the user sees.

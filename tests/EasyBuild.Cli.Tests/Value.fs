@@ -241,6 +241,26 @@ let tests =
             )
 
             test (
+                "tryMap converts a valid value and reports a wrong one",
+                fun _ ->
+                    let port =
+                        Value.int
+                        |> Value.withPlaceholder "<PORT>"
+                        |> Value.tryMap (fun number ->
+                            if number > 0 && number < 65536 then
+                                Ok(uint16 number)
+                            else
+                                Error $"'{number}' is not a port"
+                        )
+
+                    assertThat (port.Parse "8080") (isEqualTo (Ok 8080us))
+                    assertThat (port.Parse "0") (isEqualTo (Error "'0' is not a port"))
+                    assertThat (port.Parse "http") (isEqualTo (Error "'http' is not an integer"))
+                    assertThat port.Placeholder (isEqualTo "<PORT>")
+                    assertThat port.Format.IsNone isTrue
+            )
+
+            test (
                 "validate keeps a valid value",
                 fun _ ->
                     let positive =
