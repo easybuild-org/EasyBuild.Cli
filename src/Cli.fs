@@ -776,6 +776,24 @@ module Cli =
                         return codes.Success
                     | Ok(CliResult.ShowCompletionScript(shell, commandName)) ->
                         runtime.Out((Completion.script shell commandName).TrimEnd '\n')
+
+                        if runtime.OutIsTerminal then
+                            let style = runtime.ErrorStyle
+                            let invocation = CompletionInstall.invocation cli.Name shell commandName
+
+                            runtime.Error(
+                                [
+                                    ""
+                                    style.Heading "Try it in this shell:"
+                                    "  " + CompletionInstall.tryIt shell invocation
+                                    ""
+                                    style.Heading "Install it:"
+                                    for step in CompletionInstall.steps shell invocation commandName do
+                                        "  " + step
+                                ]
+                                |> String.concat "\n"
+                            )
+
                         return codes.Success
                     | Ok(CliResult.Complete words) ->
                         runtime.Out(Completion.answer cli words)

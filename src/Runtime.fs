@@ -49,6 +49,8 @@ type CliRuntime =
         OutStyle: TextStyle
         /// The style of the standard error.
         ErrorStyle: TextStyle
+        /// True when the standard output is a terminal. The <c>completion</c> command then also prints how to load and install the script, to the standard error.
+        OutIsTerminal: bool
         /// The number of columns that help wraps to. <c>None</c> does not wrap.
         Width: int option
         /// True to run <c>Cli.verify</c> before the parser, and to show the full exception of a failed handler.
@@ -124,6 +126,7 @@ module CliRuntime =
     /// The runtime of the process.
     ///
     /// Colors are on when the output is a terminal, <c>NO_COLOR</c> is not set and <c>TERM</c> is not <c>dumb</c>.
+    /// <c>OutIsTerminal</c> is true when the standard output is not redirected.
     /// Help wraps to <c>COLUMNS</c>, else to the terminal width. Help does not wrap when the output is not a terminal and <c>COLUMNS</c> is not set.
     /// Verification is on in a .NET debug build, and when <c>EASYBUILD_CLI_VERIFY</c> is <c>1</c> or <c>true</c>.
     let system () : CliRuntime =
@@ -141,6 +144,7 @@ module CliRuntime =
                     TextStyle.colored
                 else
                     TextStyle.plain
+            OutIsTerminal = not (isOutputRedirected ())
             Width = width ()
             Verify =
                 isDebugBuild ()

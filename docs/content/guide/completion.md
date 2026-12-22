@@ -58,6 +58,18 @@ has to be in the `PATH`, under the name you gave to `Cli.create`:
 | fish | `my-app completion fish > ~/.config/fish/completions/my-app.fish` |
 | PowerShell | `my-app completion pwsh > (Join-Path (Split-Path $PROFILE) my-app.ps1)` |
 
+To load the script in the current shell only:
+
+| Shell | Command |
+| --- | --- |
+| bash | `eval "$(my-app completion bash)"` |
+| zsh | `source <(my-app completion zsh)` |
+| fish | `my-app completion fish \| source` |
+| PowerShell | `my-app completion pwsh \| Out-String \| Invoke-Expression` |
+
+When the standard output is a terminal, `completion` prints both commands to the standard error after
+the script.
+
 bash needs the [bash-completion](https://github.com/scop/bash-completion) package.
 
 zsh needs these lines in `~/.zshrc`. If it already calls `compinit`, add only the first one, above that

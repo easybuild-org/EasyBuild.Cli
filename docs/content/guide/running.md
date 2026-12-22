@@ -115,6 +115,7 @@ The help wraps to the width of the terminal. Set `COLUMNS` to choose another wid
 | `Error` | `string -> unit` | Prints errors and warnings |
 | `OutStyle` | `TextStyle` | Colors of `Out` |
 | `ErrorStyle` | `TextStyle` | Colors of `Error` |
+| `OutIsTerminal` | `bool` | Whether `Out` is a terminal. `completion` then prints how to load and install the script to `Error` |
 | `Width` | `int option` | Width of the help, `None` to never wrap |
 | `Verify` | `bool` | Whether to [check the definition](verification.md) first |
 | `ExitCodes` | `ExitCodes` | The exit codes |

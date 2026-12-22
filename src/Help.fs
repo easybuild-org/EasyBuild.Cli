@@ -349,44 +349,17 @@ module Help =
         match detail with
         | HelpDetail.Short -> []
         | HelpDetail.Long when Seq.exists Char.IsWhiteSpace commandName -> []
-        | HelpDetail.Long when
-            commandName.IndexOfAny
-                [|
-                    '/'
-                    '\\'
-                |]
-            >= 0
-            ->
-            let baseName = commandName.Split('/', '\\') |> Array.last
-
-            section
-                "Install"
-                [
-                    entry
-                        "bash"
-                        $"mkdir -p ~/.local/share/bash-completion && {commandName} completion bash > ~/.local/share/bash-completion/{baseName}.bash\nIn ~/.bash_completion, add 'source ~/.local/share/bash-completion/{baseName}.bash'"
-                    entry
-                        "zsh"
-                        $"mkdir -p ~/.zfunc && {commandName} completion zsh > ~/.zfunc/_{baseName}\nIn ~/.zshrc, add 'fpath+=~/.zfunc' before 'compinit'"
-                    entry
-                        "fish"
-                        $"{commandName} completion fish > ~/.config/fish/conf.d/{baseName}.fish"
-                    entry "pwsh" $"{commandName} completion pwsh >> $PROFILE"
-                ]
         | HelpDetail.Long ->
             section
                 "Install"
                 [
-                    entry
-                        "bash"
-                        $"{commandName} completion bash > ~/.local/share/bash-completion/completions/{commandName}"
-                    entry
-                        "zsh"
-                        $"mkdir -p ~/.zfunc && {commandName} completion zsh > ~/.zfunc/_{commandName}\nIn ~/.zshrc, add 'fpath+=~/.zfunc' before 'compinit'"
-                    entry
-                        "fish"
-                        $"{commandName} completion fish > ~/.config/fish/completions/{commandName}.fish"
-                    entry "pwsh" $"{commandName} completion pwsh >> $PROFILE"
+                    for shell in Shell.all do
+                        let invocation = CompletionInstall.invocation commandName shell commandName
+
+                        entry
+                            (Shell.name shell)
+                            (CompletionInstall.steps shell invocation commandName
+                             |> String.concat "\n")
                 ]
 
     /// <summary>
