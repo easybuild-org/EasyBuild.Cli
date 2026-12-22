@@ -21,11 +21,12 @@ type CliErrorKind =
     | MissingOptionValue of name: string * placeholder: string
     /// A value that the parse function of the option or argument rejects.
     | InvalidValue of name: string * reason: string
-    /// A required option that has no value, with its environment variable if it has one.
+    /// A required option that has no value, with its environment variable and configuration key if it has them.
     | MissingRequiredOption of
         name: string *
         placeholder: string *
-        environmentVariable: string option
+        environmentVariable: string option *
+        configurationKey: string option
     /// A required positional argument that has no value.
     | MissingRequiredArgument of name: string
     /// An option that accepts one value, given more than once.
@@ -91,10 +92,14 @@ module CliError =
         | CliErrorKind.MissingOptionValue(name, placeholder) ->
             $"option {name} needs a value {placeholder}"
         | CliErrorKind.InvalidValue(name, reason) -> $"{name}: {reason}"
-        | CliErrorKind.MissingRequiredOption(name, placeholder, None) ->
+        | CliErrorKind.MissingRequiredOption(name, placeholder, None, None) ->
             $"missing required option {name} {placeholder}"
-        | CliErrorKind.MissingRequiredOption(name, placeholder, Some variable) ->
+        | CliErrorKind.MissingRequiredOption(name, placeholder, Some variable, None) ->
             $"missing required option {name} {placeholder} (or set {variable})"
+        | CliErrorKind.MissingRequiredOption(name, placeholder, None, Some key) ->
+            $"missing required option {name} {placeholder} (or set configuration key {key})"
+        | CliErrorKind.MissingRequiredOption(name, placeholder, Some variable, Some key) ->
+            $"missing required option {name} {placeholder} (or set {variable} or configuration key {key})"
         | CliErrorKind.MissingRequiredArgument name -> $"missing required argument {name}"
         | CliErrorKind.RepeatedOption name -> $"{name} can only be given once"
         | CliErrorKind.UnexpectedArgument text -> $"unexpected argument '{text}'"

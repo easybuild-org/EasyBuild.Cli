@@ -260,7 +260,8 @@ module CliOption =
                         (CliErrorKind.MissingRequiredOption(
                             long,
                             definition.Value.Placeholder,
-                            definition.Metadata.EnvironmentVariable
+                            definition.Metadata.EnvironmentVariable,
+                            definition.Metadata.ConfigurationKey
                         ))
                         None
                 ]
@@ -362,7 +363,8 @@ module CliOption =
                                     (CliErrorKind.MissingRequiredOption(
                                         long,
                                         definition.Value.Placeholder,
-                                        definition.Metadata.EnvironmentVariable
+                                        definition.Metadata.EnvironmentVariable,
+                                        definition.Metadata.ConfigurationKey
                                     ))
                                     None
                             ]

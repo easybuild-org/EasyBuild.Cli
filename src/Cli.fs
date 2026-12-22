@@ -280,7 +280,7 @@ module Cli =
 
                             not isUncertain
                             && match error.Kind with
-                               | CliErrorKind.MissingRequiredOption(name, _, _) ->
+                               | CliErrorKind.MissingRequiredOption(name = name) ->
                                    not (List.contains name blamed)
                                | CliErrorKind.MissingAlternative names ->
                                    Parsing.exclusiveGroups (cli.Globals.Items @ args.Items)
@@ -346,7 +346,12 @@ module Cli =
                         Error
                             [
                                 CliError.create
-                                    (CliErrorKind.MissingRequiredOption("--as", "<NAME>", None))
+                                    (CliErrorKind.MissingRequiredOption(
+                                        "--as",
+                                        "<NAME>",
+                                        None,
+                                        None
+                                    ))
                                     None
                             ]
                     | None -> Ok(CliResult.ShowCompletionScript(shell, cli.Name))

@@ -563,7 +563,8 @@ let tests =
                                 CliErrorKind.MissingRequiredOption(
                                     "--env",
                                     "<VALUE>",
-                                    Some "APP_ENV"
+                                    Some "APP_ENV",
+                                    None
                                 )
                             ])
             )
@@ -2419,7 +2420,10 @@ let tests =
                     assertThat
                         (run credentials [] [ "USER", "u" ] [])
                         (isEqualTo (
-                            Error [ "missing required option --token <VALUE> (or set TOKEN)" ]
+                            Error
+                                [
+                                    "missing required option --token <VALUE> (or set TOKEN or configuration key token)"
+                                ]
                         ))
 
                     let source =
@@ -2568,7 +2572,14 @@ let tests =
                     assertThat
                         (kinds [])
                         (isEqualTo
-                            [ CliErrorKind.MissingRequiredOption("--mode", "<fast|slow>", None) ])
+                            [
+                                CliErrorKind.MissingRequiredOption(
+                                    "--mode",
+                                    "<fast|slow>",
+                                    None,
+                                    None
+                                )
+                            ])
 
                     match
                         kinds

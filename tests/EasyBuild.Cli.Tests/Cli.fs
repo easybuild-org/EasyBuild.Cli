@@ -847,7 +847,8 @@ let tests =
                             spaced
                          |> Result.mapError (List.map _.Kind))
                         (isEqualTo (
-                            Error [ CliErrorKind.MissingRequiredOption("--as", "<NAME>", None) ]
+                            Error
+                                [ CliErrorKind.MissingRequiredOption("--as", "<NAME>", None, None) ]
                         ))
 
                     assertThat
@@ -1067,7 +1068,8 @@ let tests =
                                     CliErrorKind.MissingRequiredOption(
                                         "--define",
                                         "<SYMBOL>",
-                                        Some "DEFINES"
+                                        Some "DEFINES",
+                                        None
                                     )
                                 ]
                         ))
@@ -1141,7 +1143,15 @@ let tests =
                         (Cli.parse noEnvironment [ "start" ] server
                          |> Result.mapError (List.map _.Kind))
                         (isEqualTo (
-                            Error [ CliErrorKind.MissingRequiredOption("--port", "<PORT>", None) ]
+                            Error
+                                [
+                                    CliErrorKind.MissingRequiredOption(
+                                        "--port",
+                                        "<PORT>",
+                                        None,
+                                        None
+                                    )
+                                ]
                         ))
 
                     assertThat
