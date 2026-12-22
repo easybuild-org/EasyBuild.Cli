@@ -2,7 +2,7 @@
 import { FSharpRef, toStringOrEmpty, Record, Union } from "fable-library-js/Types.js";
 import { list_type, option_type, lambda_type, record_type, string_type, union_type } from "fable-library-js/Reflection.js";
 import { defaultOf, int32ToString, compare, stringHash, equals, disposeSafe, getEnumerator, physicalHash } from "fable-library-js/Util.js";
-import { Result_Bind, Result_Map, FSharpResult$2 } from "fable-library-js/Result.js";
+import { Result_Map, Result_Bind, FSharpResult$2 } from "fable-library-js/Result.js";
 import { append, ofArray, cons, fold, reverse, head as head_2, tail, filter, tryFind, length as length_2, choose, singleton, isEmpty, map, empty } from "fable-library-js/List.js";
 import { float64ToString, getCharAtIndex, split as split_1, substring, startsWith, join } from "fable-library-js/String.js";
 import { isInfinity, tryParse as tryParse_4, max, min } from "fable-library-js/Double.js";
@@ -133,12 +133,21 @@ export function Value_withCompletion(complete, value) {
 }
 
 /**
+ * Transforms the parsed value with a function that can fail. An <c>Error</c> contains the message that the user sees.
+ * 
+ * The result has no format function. Use <c>Value.withFormat</c> to set it again.
+ */
+export function Value_tryMap(mapping, value) {
+    return new Value$1(value.Placeholder, (arg) => Result_Bind(mapping, value.Parse(arg)), undefined, value.Choices, value.Hint, value.PathCompletion, value.Complete, value.Note, value.Mistakes);
+}
+
+/**
  * Transforms the parsed value.
  * 
  * The result has no format function. Use <c>Value.withFormat</c> to set it again.
  */
 export function Value_map(mapping, value) {
-    return new Value$1(value.Placeholder, (arg) => Result_Map(mapping, value.Parse(arg)), undefined, value.Choices, value.Hint, value.PathCompletion, value.Complete, value.Note, value.Mistakes);
+    return Value_tryMap((arg) => (new FSharpResult$2(/* Ok */ 0, [mapping(arg)])), value);
 }
 
 /**
