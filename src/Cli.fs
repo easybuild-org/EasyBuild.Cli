@@ -122,9 +122,6 @@ module Cli =
         // An error without a token comes last.
         | _ -> System.Int32.MaxValue
 
-    /// The shells that the <c>completion</c> command supports.
-    let shells: Shell list = Shell.all
-
     /// <summary>
     /// Parses a command line.
     ///
