@@ -268,7 +268,8 @@ Install:
   zsh   mkdir -p ~/.zfunc && my-app completion zsh > ~/.zfunc/_my-app
         In ~/.zshrc, add 'fpath+=~/.zfunc' before 'compinit'
   fish  my-app completion fish > ~/.config/fish/completions/my-app.fish
-  pwsh  my-app completion pwsh >> $PROFILE
+  pwsh  my-app completion pwsh > (Join-Path (Split-Path $PROFILE) my-app.ps1)
+        In $PROFILE, add '. (Join-Path (Split-Path $PROFILE) my-app.ps1)'
 === end-snapshot ===
 
 === Help > the install commands of a CLI named by a path use the file name ===
@@ -289,5 +290,6 @@ Install:
   zsh   mkdir -p ~/.zfunc && ./build.sh completion zsh > ~/.zfunc/_build.sh
         In ~/.zshrc, add 'fpath+=~/.zfunc' before 'compinit'
   fish  ./build.sh completion fish > ~/.config/fish/conf.d/build.sh.fish
-  pwsh  ./build.sh completion pwsh >> $PROFILE
+  pwsh  ./build.sh completion pwsh > (Join-Path (Split-Path $PROFILE) build.sh.ps1)
+        In $PROFILE, add '. (Join-Path (Split-Path $PROFILE) build.sh.ps1)'
 === end-snapshot ===

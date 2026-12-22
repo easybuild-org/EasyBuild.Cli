@@ -3,6 +3,58 @@ namespace EasyBuild.Cli
 open System
 open EasyBuild.Cli.Shells
 
+module internal CompletionInstall =
+
+    let private isPath (name: string) =
+        name.IndexOfAny
+            [|
+                '/'
+                '\\'
+            |]
+        >= 0
+
+    let private baseName (name: string) = name.Split('/', '\\') |> Array.last
+
+    /// The command that prints the script of <c>shell</c> for <c>commandName</c>.
+    let invocation (cliName: string) (shell: Shell) (commandName: string) : string =
+        if commandName = cliName then
+            $"{cliName} completion {Shell.name shell}"
+        else
+            $"{cliName} completion {Shell.name shell} --as {commandName}"
+
+    /// The command that loads the script that <c>invocation</c> prints in the current shell.
+    let tryIt (shell: Shell) (invocation: string) : string =
+        match shell with
+        | Shell.Bash -> $"eval \"$({invocation})\""
+        | Shell.Zsh -> $"source <({invocation})"
+        | Shell.Fish -> $"{invocation} | source"
+        | Shell.PowerShell -> $"{invocation} | Out-String | Invoke-Expression"
+
+    /// The steps that save the script that <c>invocation</c> prints where the shell loads it for <c>commandName</c>.
+    let steps (shell: Shell) (invocation: string) (commandName: string) : string list =
+        let name = baseName commandName
+
+        match shell, isPath commandName with
+        | Shell.Bash, true ->
+            [
+                $"mkdir -p ~/.local/share/bash-completion && {invocation} > ~/.local/share/bash-completion/{name}.bash"
+                $"In ~/.bash_completion, add 'source ~/.local/share/bash-completion/{name}.bash'"
+            ]
+        | Shell.Bash, false ->
+            [ $"{invocation} > ~/.local/share/bash-completion/completions/{name}" ]
+        | Shell.Zsh, _ ->
+            [
+                $"mkdir -p ~/.zfunc && {invocation} > ~/.zfunc/_{name}"
+                "In ~/.zshrc, add 'fpath+=~/.zfunc' before 'compinit'"
+            ]
+        | Shell.Fish, true -> [ $"{invocation} > ~/.config/fish/conf.d/{name}.fish" ]
+        | Shell.Fish, false -> [ $"{invocation} > ~/.config/fish/completions/{name}.fish" ]
+        | Shell.PowerShell, _ ->
+            [
+                $"{invocation} > (Join-Path (Split-Path $PROFILE) {name}.ps1)"
+                $"In $PROFILE, add '. (Join-Path (Split-Path $PROFILE) {name}.ps1)'"
+            ]
+
 /// Functions for shell completion.
 [<RequireQualifiedAccess>]
 module Completion =

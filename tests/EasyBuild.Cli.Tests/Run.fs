@@ -27,6 +27,7 @@ let runIn (runtime: CliRuntime -> CliRuntime) (arguments: string seq) handler cl
             Error = error.Add
             OutStyle = TextStyle.plain
             ErrorStyle = TextStyle.plain
+            OutIsTerminal = false
             Width = None
             Verify = true
             ExitCodes = ExitCodes.standard
@@ -206,6 +207,67 @@ let tests =
                         (isEqualTo [ (Completion.script Shell.Fish "my-app").TrimEnd '\n' ])
 
                     assertThat complete.Out (isEqualTo [ "test\tRun the tests\n:nofiles" ])
+                }
+            )
+
+            testAsync (
+                "a completion script printed to a terminal is followed by how to load and install it",
+                async {
+                    let terminal (runtime: CliRuntime) =
+                        { runtime with
+                            OutIsTerminal = true
+                        }
+
+                    let! bash =
+                        runIn
+                            terminal
+                            [
+                                "completion"
+                                "bash"
+                            ]
+                            succeed
+                            cli
+
+                    let! fish =
+                        runIn
+                            terminal
+                            [
+                                "completion"
+                                "fish"
+                                "--as"
+                                "./build.sh"
+                            ]
+                            succeed
+                            cli
+
+                    let! redirected =
+                        run
+                            [
+                                "completion"
+                                "bash"
+                            ]
+                            succeed
+                            cli
+
+                    assertThat
+                        bash.Out
+                        (isEqualTo [ (Completion.script Shell.Bash "my-app").TrimEnd '\n' ])
+
+                    assertThat
+                        bash.Error
+                        (isEqualTo
+                            [
+                                "\nTry it in this shell:\n  eval \"$(my-app completion bash)\"\n\nInstall it:\n  my-app completion bash > ~/.local/share/bash-completion/completions/my-app"
+                            ])
+
+                    assertThat
+                        fish.Error
+                        (isEqualTo
+                            [
+                                "\nTry it in this shell:\n  my-app completion fish --as ./build.sh | source\n\nInstall it:\n  my-app completion fish --as ./build.sh > ~/.config/fish/conf.d/build.sh.fish"
+                            ])
+
+                    assertThat redirected.Error (isEqualTo [])
                 }
             )
 
