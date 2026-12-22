@@ -142,7 +142,19 @@ If the conversion can't fail, use `Value.map`:
 Value.file |> Value.map FileInfo
 ```
 
-If the conversion can fail, use `Value.create`. It takes the placeholder to show in the help, and a parse
+If the conversion can fail, use `Value.tryMap`. An `Error` contains the message that the user sees:
+
+```fsharp
+Value.int
+|> Value.tryMap (fun number ->
+    if number > 0 && number < 65536 then
+        Ok(uint16 number)
+    else
+        Error $"'%i{number}' is not a port"
+)
+```
+
+To parse the text yourself, use `Value.create`. It takes the placeholder to show in the help, and a parse
 function:
 
 ```fsharp live collapse={33-38}
@@ -186,8 +198,8 @@ Cli.create "my-app"
     ]
 ```
 
-`Value.withFormat` tells the help how to write the default value. `Value.map` drops it, so put it
-last.
+`Value.withFormat` tells the help how to write the default value. `Value.map` and `Value.tryMap` drop
+it, so put it last.
 
 ## Help and completion
 
