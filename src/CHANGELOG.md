@@ -1,6 +1,7 @@
 ---
 last_commit_released: 5ba83ceb50db60e1f7c4a11732ce0225b75ec2d9
 name: EasyBuild.Cli
+pre_release: beta
 ---
 
 # Changelog
