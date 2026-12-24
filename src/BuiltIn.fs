@@ -1,6 +1,5 @@
 namespace EasyBuild.Cli
 
-open System
 open EasyBuild.Cli.Advanced
 
 [<RequireQualifiedAccess>]
@@ -56,21 +55,11 @@ module internal BuiltIn =
 
     /// True for <c>-h</c>, also bundled with known short options: <c>-vh</c>, <c>-hv</c>, <c>-hp80</c>.
     let isShortHelp (options: OptionMetadata list) (text: string) : bool =
-        let rec shorts (index: int) (seenHelp: bool) =
-            if index >= text.Length then
-                seenHelp
-            elif text.[index] = shortHelp then
-                shorts (index + 1) true
-            else
-                match OptionMetadata.tryFindShort text.[index] options with
-                | Some metadata when metadata.Placeholder.IsNone -> shorts (index + 1) seenHelp
-                | Some _ -> seenHelp
-                | None -> false
-
-        text.StartsWith("-", StringComparison.Ordinal)
-        && text.Length > 1
-        && not (text.StartsWith("--", StringComparison.Ordinal))
-        && shorts 1 false
+        match Shape.classify options text with
+        | Shape.Option {
+                           Unknown = _ :: _ as unknown
+                       } -> unknown |> List.forall ((=) ("-" + string shortHelp))
+        | _ -> false
 
     let isHelpAmong (options: OptionMetadata list) (text: string) =
         text = optionName BuiltInOption.Help || isShortHelp options text

@@ -2846,5 +2846,256 @@ let tests =
                         ] do
                         assertThat (parse Command.asDefault line) (isEqualTo (parse id line))
             )
+
+            test (
+                "a short bundle of a command flag and a global option takes the next token as its value",
+                fun _ ->
+                    let cli asDefault =
+                        Cli.create "app"
+                        |> Cli.withGlobals (
+                            args {
+                                let! config =
+                                    CliOption.create "--config" Value.string
+                                    |> CliOption.withShort 'c'
+                                    |> CliOption.optional
+
+                                and! _ = Flag.create "--quiet" |> Flag.withShort 'q' |> Flag.bool
+                                return config
+                            }
+                        )
+                        |> Cli.withCommands
+                            [
+                                args {
+                                    let! _ =
+                                        CliOption.create "--port" Value.string
+                                        |> CliOption.withShort 'p'
+                                        |> CliOption.optional
+
+                                    and! verbose =
+                                        Flag.create "--verbose" |> Flag.withShort 'v' |> Flag.bool
+
+                                    and! files =
+                                        Argument.create "<FILE>" Value.string |> Argument.many
+
+                                    return verbose, files
+                                }
+                                |> Command.create "build"
+                                |> asDefault
+
+                                Command.create "test" (Args.succeed (false, []))
+                            ]
+
+                    let parse asDefault line =
+                        Cli.parse noEnvironment line (cli asDefault)
+                        |> Result.mapError (List.map _.Kind)
+
+                    assertThat
+                        (parse
+                            id
+                            [
+                                "-vc"
+                                "x"
+                                "build"
+                            ])
+                        (isEqualTo (Ok(CliResult.Parsed(Some "x", (true, [])))))
+
+                    assertThat
+                        (parse
+                            Command.asDefault
+                            [
+                                "-vc"
+                                "x"
+                                "test"
+                            ])
+                        (isEqualTo (
+                            parse
+                                Command.asDefault
+                                [
+                                    "-v"
+                                    "-c"
+                                    "x"
+                                    "test"
+                                ]
+                        ))
+            )
+
+            test (
+                "the value of a command option before the command name is not an argument of the command",
+                fun _ ->
+                    let cli =
+                        Cli.create "app"
+                        |> Cli.withCommands
+                            [
+                                CliOption.create "--port" Value.string
+                                |> CliOption.withShort 'p'
+                                |> CliOption.optional
+                                |> Command.create "serve"
+                            ]
+
+                    for line in
+                        [
+                            [
+                                "--port"
+                                "80"
+                                "serve"
+                            ]
+                            [
+                                "-p"
+                                "80"
+                                "serve"
+                            ]
+                        ] do
+                        assertThat
+                            (Cli.parse noEnvironment line cli |> Result.mapError (List.map _.Kind))
+                            (isEqualTo (
+                                Error [ CliErrorKind.MissingOptionValue(line.Head, "<VALUE>") ]
+                            ))
+            )
+
+            test (
+                "completion gives a value to the option at the end of a short bundle with an unknown short option",
+                fun _ ->
+                    let cli =
+                        Cli.create "app"
+                        |> Cli.withArgs (
+                            args {
+                                let! port =
+                                    CliOption.create "--port" Value.int
+                                    |> CliOption.withShort 'p'
+                                    |> CliOption.optional
+
+                                and! _ = Flag.create "--verbose" |> Flag.withShort 'v' |> Flag.bool
+
+                                and! name =
+                                    Argument.create
+                                        "<NAME>"
+                                        (Value.choice
+                                            [
+                                                "alpha", 1
+                                                "beta", 2
+                                            ])
+                                    |> Argument.optional
+
+                                return port, name
+                            }
+                        )
+
+                    let labels words =
+                        (Completion.complete cli words).Candidates |> List.map _.Label
+
+                    assertThat
+                        (labels
+                            [
+                                "-zp"
+                                ""
+                            ])
+                        (isEqualTo [])
+
+                    assertThat
+                        (labels
+                            [
+                                "-zp"
+                                "80"
+                                ""
+                            ])
+                        (isEqualTo
+                            [
+                                "alpha"
+                                "beta"
+                            ])
+            )
+
+            test (
+                "an option before a command name is read the same with options that share a name",
+                fun _ ->
+                    let kinds (cli: Cli<unit, string>) line =
+                        Cli.parse noEnvironment line cli
+                        |> Result.map (
+                            function
+                            | CliResult.Parsed((), parsed) -> parsed
+                            | _ -> ""
+                        )
+                        |> Result.mapError (List.map _.Kind >> List.sortBy string)
+
+                    let port =
+                        Cli.create "app"
+                        |> Cli.withCommands
+                            [
+                                CliOption.create "--port" Value.string
+                                |> CliOption.withShort 'p'
+                                |> CliOption.optional
+                                |> Args.map (fun _ -> "serve")
+                                |> Command.create "serve"
+                            ]
+
+                    assertThat
+                        (kinds
+                            port
+                            [
+                                "-zp"
+                                "80"
+                                "serve"
+                            ])
+                        (isEqualTo (
+                            kinds
+                                port
+                                [
+                                    "-z"
+                                    "-p"
+                                    "80"
+                                    "serve"
+                                ]
+                        ))
+
+                    let mode =
+                        Cli.create "app"
+                        |> Cli.withCommands
+                            [
+                                Flag.create "--mode"
+                                |> Flag.bool
+                                |> Args.map (fun _ -> "inspect")
+                                |> Command.create "inspect"
+                                CliOption.create "--mode" Value.string
+                                |> CliOption.optional
+                                |> Args.map (fun _ -> "serve")
+                                |> Command.create "serve"
+                            ]
+
+                    assertThat
+                        (kinds
+                            mode
+                            [
+                                "--mode"
+                                "x"
+                                "serve"
+                            ])
+                        (isEqualTo (Error [ CliErrorKind.MissingOptionValue("--mode", "<VALUE>") ]))
+
+                    let run =
+                        Cli.create "app"
+                        |> Cli.withCommands
+                            [
+                                CliOption.create "--run" Value.string
+                                |> CliOption.withShort 's'
+                                |> CliOption.optional
+                                |> Args.map (fun _ -> "build")
+                                |> Command.create "build"
+                                |> Command.asDefault
+                                CliOption.create "--run" Value.string
+                                |> CliOption.withShort 'r'
+                                |> CliOption.rest
+                                |> Args.map (fun _ -> "exec")
+                                |> Command.create "exec"
+                            ]
+
+                    assertThat
+                        (kinds
+                            run
+                            [
+                                "-rnode"
+                                "exec"
+                            ])
+                        (isEqualTo (Ok "exec"))
+            )
         ]
     )

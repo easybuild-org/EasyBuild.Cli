@@ -18,6 +18,7 @@
         <Compile Include="Args.fs" />
         <Compile Include="Options.fs" />
         <Compile Include="Builder.fs" />
+        <Compile Include="Shape.fs" />
         <Compile Include="BuiltIn.fs" />
         <Compile Include="Tokenizer.fs" />
         <Compile Include="Command.fs" />
