@@ -2,9 +2,9 @@
 import { Union, Record } from "fable-library-js/Types.js";
 import { union_type, bool_type, lambda_type, option_type, char_type, list_type, record_type, string_type } from "fable-library-js/Reflection.js";
 import { Source_$reflection } from "./Types.js";
-import { stringHash, physicalHash } from "fable-library-js/Util.js";
+import { stringHash, equals, physicalHash } from "fable-library-js/Util.js";
 import { CompletionCandidate_$reflection, PathCompletion_$reflection, ValueHint_$reflection } from "./Value.js";
-import { tryPick, choose, singleton, collect, contains, cons } from "fable-library-js/List.js";
+import { tryPick, choose, singleton, collect, contains, cons, tryFind } from "fable-library-js/List.js";
 import { substring, startsWith } from "fable-library-js/String.js";
 
 /**
@@ -65,13 +65,11 @@ export function OptionMetadata_$reflection() {
 }
 
 export function OptionMetadataModule_hasShort(short, metadata) {
-    const matchValue = metadata.Short;
-    if (matchValue == null) {
-        return false;
-    }
-    else {
-        return matchValue === short;
-    }
+    return equals(metadata.Short, short);
+}
+
+export function OptionMetadataModule_tryFindShort(short, options) {
+    return tryFind((metadata) => OptionMetadataModule_hasShort(short, metadata), options);
 }
 
 export function OptionMetadataModule_names(metadata) {

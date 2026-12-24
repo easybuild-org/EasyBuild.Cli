@@ -17,7 +17,7 @@ function CompletionInstall_isPath(name) {
     return indexOfAny(name, ["/", "\\"]) >= 0;
 }
 
-function CompletionInstall_baseName(name) {
+export function CompletionInstall_baseName(name) {
     return last(split(name, ["/", "\\"]));
 }
 
@@ -155,7 +155,6 @@ export function Completion_script(shell, commandName) {
             return ("_" + ((copyOfStruct = ~~character.charCodeAt(0), format('{0:' + "x" + '}', copyOfStruct)))) + "_";
         }
     }, commandName.split(""))).join(''))) + "_completion";
-    const baseName = last(split(commandName, ["/", "\\"]));
-    return replace(replace(replace(replace(driver.Script, "__GUARD__", Completion_isRelativePath(commandName) ? driver.Guard : ""), "__FUNCTION__", functionName), "__BASENAME__", baseName), "__COMMAND__", commandName);
+    return replace(replace(replace(replace(driver.Script, "__GUARD__", Completion_isRelativePath(commandName) ? driver.Guard : ""), "__FUNCTION__", functionName), "__BASENAME__", CompletionInstall_baseName(commandName)), "__COMMAND__", commandName);
 }
 

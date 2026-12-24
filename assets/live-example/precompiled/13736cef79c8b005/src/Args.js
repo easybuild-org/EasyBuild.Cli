@@ -161,10 +161,6 @@ export function Parsing_selectingKeys(items, values) {
     }, ItemModule_flatten(items));
 }
 
-export function Parsing_selectingTokens(items, values) {
-    return map((tuple) => tuple[1], Parsing_selectingKeys(items, values));
-}
-
 export function Parsing_describe(items) {
     const join = (separator, names) => join_1(separator, filter((name) => (name !== ""), names));
     return join(" + ", map((_arg) => {
@@ -474,7 +470,7 @@ export function Args_oneOf(alternatives) {
  * The result is <c>None</c> when no option or argument of the group has a value. Defaults do not count.
  */
 export function Args_optional(group) {
-    return new Args$1(singleton(new Item(/* AllOrNone */ 4, [group.Items])), (values) => (isEmpty(Parsing_selectingTokens(group.Items, values)) ? (new FSharpResult$2(/* Ok */ 0, [undefined])) : Result_Map(some, group.Run(values))));
+    return new Args$1(singleton(new Item(/* AllOrNone */ 4, [group.Items])), (values) => (isEmpty(Parsing_selectingKeys(group.Items, values)) ? (new FSharpResult$2(/* Ok */ 0, [undefined])) : Result_Map(some, group.Run(values))));
 }
 
 /**

@@ -85,7 +85,8 @@ export function Resolve_resolve(globalOptions, hasVersion, hasHelpCommand, follo
     const group = (namesCommand_1) => ((path_1) => ((chain_1) => ((commands) => ((reversedPending_1) => ((tokens_1) => {
         const isRoot = isEmpty(path_1);
         const defaultCommand = tryFind((_arg) => _arg.IsDefault, commands);
-        const stop = (reversedPending_2, reason, rest_1) => (new FSharpChoice$2(/* Choice2Of2 */ 1, [finish(namesCommand_1, path_1, chain_1, reversedPending_2, new Target$1(/* Group */ 1, [commands, reason]), rest_1)]));
+        const final = (reversedPending_2, target_1, rest_1) => (new FSharpChoice$2(/* Choice2Of2 */ 1, [finish(namesCommand_1, path_1, chain_1, reversedPending_2, target_1, rest_1)]));
+        const stop = (reversedPending_3, reason, rest_2) => final(reversedPending_3, new Target$1(/* Group */ 1, [commands, reason]), rest_2);
         const optionsOf = (commands_1) => collect((command) => {
             const matchValue = command.Node;
             if (matchValue.tag === 1) {
@@ -180,31 +181,31 @@ export function Resolve_resolve(globalOptions, hasVersion, hasHelpCommand, follo
             }
         };
         const commandAhead = new FSharpRef(false);
-        const orDefault = (reversedPending_3, tokens_3, otherwise) => {
+        const orDefault = (reversedPending_4, tokens_3, otherwise) => {
             if (defaultCommand == null) {
                 return otherwise();
             }
             else {
-                return new FSharpChoice$2(/* Choice1Of2 */ 0, [[defaultCommand, false, reversedPending_3, tokens_3]]);
+                return new FSharpChoice$2(/* Choice1Of2 */ 0, [[defaultCommand, false, reversedPending_4, tokens_3]]);
             }
         };
-        const scan = (reversedPending_4_mut, tokens_4_mut) => {
+        const scan = (reversedPending_5_mut, tokens_4_mut) => {
             scan:
             while (true) {
-                const reversedPending_4 = reversedPending_4_mut, tokens_4 = tokens_4_mut;
+                const reversedPending_5 = reversedPending_5_mut, tokens_4 = tokens_4_mut;
                 let token_10, token_14;
                 if (!isEmpty(tokens_4)) {
                     if ((token_10 = head(tokens_4), (token_10.Text === "--help") ? true : isShortHelp(globalOptions, token_10.Text))) {
-                        return stop(reversedPending_4, new GroupStop(/* Help */ 1, [head(tokens_4)]), tail(tokens_4));
+                        return stop(reversedPending_5, new GroupStop(/* Help */ 1, [head(tokens_4)]), tail(tokens_4));
                     }
                     else if ((!namesCommand_1 && hasVersion) && (head(tokens_4).Text === "--version")) {
-                        return new FSharpChoice$2(/* Choice2Of2 */ 1, [finish(namesCommand_1, path_1, chain_1, reversedPending_4, Target$1.Version, tail(tokens_4))]);
+                        return final(reversedPending_5, Target$1.Version, tail(tokens_4));
                     }
                     else if (head(tokens_4).Text === "--") {
-                        return orDefault(reversedPending_4, tokens_4, () => stop(reversedPending_4, new GroupStop(/* DoubleDash */ 2, [head(tokens_4)]), tail(tokens_4)));
+                        return orDefault(reversedPending_5, tokens_4, () => stop(reversedPending_5, new GroupStop(/* DoubleDash */ 2, [head(tokens_4)]), tail(tokens_4)));
                     }
                     else if (restOption(globalOptions, head(tokens_4).Text) != null) {
-                        reversedPending_4_mut = append(reverse(tail(tokens_4)), cons(head(tokens_4), reversedPending_4));
+                        reversedPending_5_mut = append(reverse(tail(tokens_4)), cons(head(tokens_4), reversedPending_5));
                         tokens_4_mut = empty();
                         continue scan;
                     }
@@ -226,12 +227,12 @@ export function Resolve_resolve(globalOptions, hasVersion, hasHelpCommand, follo
                         }
                         switch (matchResult_2) {
                             case 0: {
-                                reversedPending_4_mut = ofArrayWithTail([value_3, head(tokens_4)], reversedPending_4);
+                                reversedPending_5_mut = ofArrayWithTail([value_3, head(tokens_4)], reversedPending_5);
                                 tokens_4_mut = afterValue_3;
                                 continue scan;
                             }
                             default: {
-                                reversedPending_4_mut = cons(head(tokens_4), reversedPending_4);
+                                reversedPending_5_mut = cons(head(tokens_4), reversedPending_5);
                                 tokens_4_mut = tail(tokens_4);
                                 continue scan;
                             }
@@ -253,7 +254,7 @@ export function Resolve_resolve(globalOptions, hasVersion, hasHelpCommand, follo
                         }
                         switch (matchResult_3) {
                             case 0:
-                                return new FSharpChoice$2(/* Choice1Of2 */ 0, [[command_4, false, reversedPending_4, tokens_4]]);
+                                return new FSharpChoice$2(/* Choice1Of2 */ 0, [[command_4, false, reversedPending_5, tokens_4]]);
                             default: {
                                 commandAhead.contents = true;
                                 const matchValue_7 = optionTakingValue(commandOptions.Value, head(tokens_4).Text);
@@ -278,12 +279,12 @@ export function Resolve_resolve(globalOptions, hasVersion, hasHelpCommand, follo
                                 }
                                 switch (matchResult_4) {
                                     case 0: {
-                                        reversedPending_4_mut = ofArrayWithTail([value_5, head(tokens_4)], reversedPending_4);
+                                        reversedPending_5_mut = ofArrayWithTail([value_5, head(tokens_4)], reversedPending_5);
                                         tokens_4_mut = afterValue_5;
                                         continue scan;
                                     }
                                     default: {
-                                        reversedPending_4_mut = cons(head(tokens_4), reversedPending_4);
+                                        reversedPending_5_mut = cons(head(tokens_4), reversedPending_5);
                                         tokens_4_mut = tail(tokens_4);
                                         continue scan;
                                     }
@@ -292,26 +293,26 @@ export function Resolve_resolve(globalOptions, hasVersion, hasHelpCommand, follo
                         }
                     }
                     else if (isRoot && (head(tokens_4).Text === "completion")) {
-                        return new FSharpChoice$2(/* Choice2Of2 */ 1, [finish(namesCommand_1, path_1, chain_1, reversedPending_4, Target$1.CompletionCommand, tail(tokens_4))]);
+                        return final(reversedPending_5, Target$1.CompletionCommand, tail(tokens_4));
                     }
                     else if ((isRoot && hasHelpCommand) && (head(tokens_4).Text === "help")) {
-                        return new FSharpChoice$2(/* Choice2Of2 */ 1, [finish(namesCommand_1, path_1, chain_1, reversedPending_4, Target$1.HelpCommand, tail(tokens_4))]);
+                        return final(reversedPending_5, Target$1.HelpCommand, tail(tokens_4));
                     }
                     else {
                         const matchValue_9 = tryFind((command_5) => Command_matches(head(tokens_4).Text, command_5), commands);
                         if (matchValue_9 == null) {
-                            return orDefault(reversedPending_4, tokens_4, () => stop(reversedPending_4, new GroupStop(/* Unknown */ 3, [head(tokens_4)]), tail(tokens_4)));
+                            return orDefault(reversedPending_5, tokens_4, () => stop(reversedPending_5, new GroupStop(/* Unknown */ 3, [head(tokens_4)]), tail(tokens_4)));
                         }
                         else {
-                            return new FSharpChoice$2(/* Choice1Of2 */ 0, [[matchValue_9, true, reversedPending_4, tail(tokens_4)]]);
+                            return new FSharpChoice$2(/* Choice1Of2 */ 0, [[matchValue_9, true, reversedPending_5, tail(tokens_4)]]);
                         }
                     }
                 }
                 else if (followDefaultAtEnd) {
-                    return orDefault(reversedPending_4, empty(), () => stop(reversedPending_4, GroupStop.End, empty()));
+                    return orDefault(reversedPending_5, empty(), () => stop(reversedPending_5, GroupStop.End, empty()));
                 }
                 else {
-                    return stop(reversedPending_4, GroupStop.End, empty());
+                    return stop(reversedPending_5, GroupStop.End, empty());
                 }
                 break;
             }
@@ -319,13 +320,13 @@ export function Resolve_resolve(globalOptions, hasVersion, hasHelpCommand, follo
         const matchValue_10 = scan(reversedPending_1, tokens_1);
         return (matchValue_10.tag === 1) ? matchValue_10.fields[0] : enter(namesCommand_1 ? true : matchValue_10.fields[0][1])(path_1)(chain_1)(matchValue_10.fields[0][0])(matchValue_10.fields[0][2])(matchValue_10.fields[0][3]);
     })))));
-    const enter = (namesCommand_2) => ((path_2) => ((chain_2) => ((command_8) => ((reversedPending_6) => ((rest_24) => {
+    const enter = (namesCommand_2) => ((path_2) => ((chain_2) => ((command_8) => ((reversedPending_7) => ((rest_25) => {
         const path_3 = append(path_2, singleton(command_8.Name));
         const chain_3 = append(chain_2, singleton(command_8));
         const matchValue_11 = command_8.Node;
-        return (matchValue_11.tag === 0) ? finish(namesCommand_2, path_3, chain_3, reversedPending_6, new Target$1(/* Leaf */ 0, [command_8, matchValue_11.fields[0]]), rest_24) : group(namesCommand_2)(path_3)(chain_3)(matchValue_11.fields[0])(reversedPending_6)(rest_24);
+        return (matchValue_11.tag === 0) ? finish(namesCommand_2, path_3, chain_3, reversedPending_7, new Target$1(/* Leaf */ 0, [command_8, matchValue_11.fields[0]]), rest_25) : group(namesCommand_2)(path_3)(chain_3)(matchValue_11.fields[0])(reversedPending_7)(rest_25);
     })))));
-    let matchResult_5, first_2, rest_27, first_3, rest_28, args_2, commands_2;
+    let matchResult_5, first_2, rest_28, first_3, rest_29, args_2, commands_2;
     if (root.tag === 1) {
         matchResult_5 = 3;
         commands_2 = root.fields[0];
@@ -334,12 +335,12 @@ export function Resolve_resolve(globalOptions, hasVersion, hasHelpCommand, follo
         if (head(tokens).Text === "completion") {
             matchResult_5 = 0;
             first_2 = head(tokens);
-            rest_27 = tail(tokens);
+            rest_28 = tail(tokens);
         }
         else if (hasHelpCommand && (head(tokens).Text === "help")) {
             matchResult_5 = 1;
             first_3 = head(tokens);
-            rest_28 = tail(tokens);
+            rest_29 = tail(tokens);
         }
         else {
             matchResult_5 = 2;
@@ -352,9 +353,9 @@ export function Resolve_resolve(globalOptions, hasVersion, hasHelpCommand, follo
     }
     switch (matchResult_5) {
         case 0:
-            return finish(false, empty(), empty(), empty(), Target$1.CompletionCommand, rest_27);
+            return finish(false, empty(), empty(), empty(), Target$1.CompletionCommand, rest_28);
         case 1:
-            return finish(false, empty(), empty(), empty(), Target$1.HelpCommand, rest_28);
+            return finish(false, empty(), empty(), empty(), Target$1.HelpCommand, rest_29);
         case 2:
             return finish(false, empty(), empty(), empty(), new Target$1(/* Leaf */ 0, [undefined, args_2]), tokens);
         default:

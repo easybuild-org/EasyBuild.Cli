@@ -5,14 +5,14 @@ import { PathCompletion, CompletionCandidate } from "../Value.js";
 import { reverse, truncate, append, choose, exists, collect, fold, tail, length, head, cons, singleton, ofArray, tryFind, map, isEmpty, empty, filter } from "fable-library-js/List.js";
 import { CompletionResult, CompletionDirective } from "./Types.js";
 import { value as value_2, toArray, ofNullable, defaultArg } from "fable-library-js/Option.js";
-import { ItemModule_rest, ItemModule_arguments, ItemModule_options, OptionMetadataModule_negation, OptionMetadataModule_names, ItemModule_flatten, ItemModule_key, OptionMetadata_$reflection, OptionMetadataModule_hasShort, OptionMetadataModule_hasName } from "../Advanced.js";
+import { ItemModule_rest, ItemModule_arguments, ItemModule_options, OptionMetadataModule_negation, OptionMetadataModule_names, ItemModule_flatten, ItemModule_key, OptionMetadata_$reflection, OptionMetadataModule_tryFindShort, OptionMetadataModule_hasName } from "../Advanced.js";
 import { arrayItem } from "fable-library-js/Array.js";
 import { Record } from "fable-library-js/Types.js";
 import { record_type, bool_type, int32_type, option_type, class_type, string_type } from "fable-library-js/Reflection.js";
 import { optionTakingValue, restOption, isOption } from "../Tokenizer.js";
 import { FSharpSet__Contains, empty as empty_1, FSharpSet__Add } from "fable-library-js/Set.js";
 import { comparePrimitives } from "fable-library-js/Util.js";
-import { empty as empty_2, singleton as singleton_1, append as append_1, delay, toList } from "fable-library-js/Seq.js";
+import { exists as exists_1, empty as empty_2, singleton as singleton_1, append as append_1, delay, toList } from "fable-library-js/Seq.js";
 import { Resolve_defaultLeaf, Resolve_helpTopic, Resolve_tokens, Resolve_resolve } from "../Resolve.js";
 import { CompletionCommand_args } from "../Definition.js";
 
@@ -140,20 +140,20 @@ function optionsIn(options, token) {
                     return found;
                 }
                 else {
-                    const matchValue_1 = tryFind((metadata_1) => OptionMetadataModule_hasShort(token[index] ?? getCharAtIndex(token, index), metadata_1), options);
+                    const matchValue_1 = OptionMetadataModule_tryFindShort(token[index] ?? getCharAtIndex(token, index), options);
                     if (matchValue_1 == null) {
                         index_mut = ((index + 1) | 0);
                         found_mut = found;
                         continue shorts;
                     }
                     else if (matchValue_1.Placeholder != null) {
-                        const metadata_3 = matchValue_1;
-                        return cons(metadata_3.Long, found);
+                        const metadata_2 = matchValue_1;
+                        return cons(metadata_2.Long, found);
                     }
                     else {
-                        const metadata_4 = matchValue_1;
+                        const metadata_3 = matchValue_1;
                         index_mut = ((index + 1) | 0);
-                        found_mut = cons(metadata_4.Long, found);
+                        found_mut = cons(metadata_3.Long, found);
                         continue shorts;
                     }
                 }
@@ -235,8 +235,27 @@ function context(options, stopAtFirstPositional, tokens) {
 
 function available(used, items) {
     return collect((_arg) => {
+        let matchResult, children;
         switch (_arg.tag) {
             case 3: {
+                matchResult = 0;
+                break;
+            }
+            case 4: {
+                matchResult = 1;
+                children = _arg.fields[0];
+                break;
+            }
+            case 5: {
+                matchResult = 1;
+                children = _arg.fields[1];
+                break;
+            }
+            default:
+                matchResult = 2;
+        }
+        switch (matchResult) {
+            case 0: {
                 const alternatives = _arg.fields[0];
                 const chosen = filter((alternative) => exists((value) => FSharpSet__Contains(used, value), choose(ItemModule_key, ItemModule_flatten(alternative))), alternatives);
                 if (isEmpty(chosen)) {
@@ -246,10 +265,8 @@ function available(used, items) {
                     return collect((items_2) => available(used, items_2), chosen);
                 }
             }
-            case 4:
-                return available(used, _arg.fields[0]);
-            case 5:
-                return available(used, _arg.fields[1]);
+            case 1:
+                return available(used, children);
             default:
                 return singleton(_arg);
         }
@@ -378,7 +395,6 @@ function completeArgs(builtIns, globalItems, items, stopAtFirstPositional, token
 }
 
 export function complete(cli, words) {
-    let option_1;
     let patternInput;
     const matchValue = reverse(words);
     patternInput = (!isEmpty(matchValue) ? [reverse(tail(matchValue)), head(matchValue)] : [empty(), ""]);
@@ -450,7 +466,7 @@ export function complete(cli, words) {
         case 1:
             return completeArgs(singleton(helpCandidate), empty(), CompletionCommand_args.Items, false, rest, current);
         case 2:
-            return completeArgs(builtIns, globalItems, args.Items, defaultArg((option_1 = command_2, (option_1 != null) ? option_1.StopAtFirstPositional : undefined), false), append(pending, rest), current);
+            return completeArgs(builtIns, globalItems, args.Items, exists_1((_arg_2) => _arg_2.StopAtFirstPositional, toArray(command_2)), append(pending, rest), current);
         case 3: {
             let patternInput_1;
             const matchValue_3 = Resolve_defaultLeaf(commands_2);

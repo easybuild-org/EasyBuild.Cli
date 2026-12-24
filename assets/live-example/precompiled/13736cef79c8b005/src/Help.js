@@ -686,9 +686,9 @@ export function Help_renderWith(style, width, page) {
                 }
             };
             return join("\n", cons(style.Heading(helpSection.Title + ":"), reduce((first_1, second) => append_1(first_1, cons("", second)), map((list_4) => collect((item_1) => {
-                let width_4, width_5;
+                let width_5, width_6;
                 const label = "  " + style.Label(item_1.Label);
-                const descriptionLines = !helpSection.Wrap ? ofArray(split(item_1.Description, ["\n"], undefined, 0)) : ((width != null) ? ((stacked) ? ((width_4 = (width | 0), Help_wrap(max(1, (width_4 - Help_stackedIndent) | 0), item_1.Description))) : ((width_5 = (width | 0), Help_wrap((width_5 - descriptionColumn) | 0, item_1.Description)))) : ofArray(split(item_1.Description, ["\n"], undefined, 0)));
+                const descriptionLines = (width != null) ? ((stacked) ? ((width_5 = (width | 0), Help_wrap(max(1, (width_5 - Help_stackedIndent) | 0), item_1.Description))) : ((helpSection.Wrap) ? ((width_6 = (width | 0), Help_wrap((width_6 - descriptionColumn) | 0, item_1.Description))) : ofArray(split(item_1.Description, ["\n"], undefined, 0)))) : ofArray(split(item_1.Description, ["\n"], undefined, 0));
                 if (isNullOrEmpty(item_1.Description)) {
                     return singleton(label);
                 }

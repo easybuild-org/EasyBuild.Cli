@@ -1,7 +1,7 @@
 
 import { substring, split, getCharAtIndex, startsWith } from "fable-library-js/String.js";
-import { ofSeq, map, empty, exists, head, tail, isEmpty, tryFind } from "fable-library-js/List.js";
-import { Token, ItemModule_rest, ItemModule_arguments, ItemModule_options, Token_$reflection, OptionMetadataModule_names, OptionMetadataModule_negation, OptionMetadataModule_hasShort, OptionMetadataModule_hasName } from "./Advanced.js";
+import { ofSeq, map, tail, head, isEmpty, empty, exists, tryFind } from "fable-library-js/List.js";
+import { Token, ItemModule_rest, ItemModule_arguments, ItemModule_options, Token_$reflection, OptionMetadataModule_names, OptionMetadataModule_negation, OptionMetadataModule_tryFindShort, OptionMetadataModule_hasName } from "./Advanced.js";
 import { addRangeInPlace, arrayItem } from "fable-library-js/Array.js";
 import { FSharpRef, Record } from "fable-library-js/Types.js";
 import { record_type, class_type, list_type, string_type } from "fable-library-js/Reflection.js";
@@ -11,6 +11,7 @@ import { tryGetValue } from "fable-library-js/MapUtil.js";
 import { value as value_3 } from "fable-library-js/Option.js";
 import { closest } from "./Suggest.js";
 import { skipWhile, map as map_1, filter, empty as empty_1, collect, append, delay, toList } from "fable-library-js/Seq.js";
+import { isSurrogatePair } from "fable-library-js/Char.js";
 
 function takesNextToken(metadata) {
     if (metadata.Placeholder != null) {
@@ -40,12 +41,12 @@ export function optionTakingValue(options, text) {
             walk:
             while (true) {
                 const index = index_mut;
-                const matchValue = tryFind((metadata_1) => OptionMetadataModule_hasShort(text[index] ?? getCharAtIndex(text, index), metadata_1), options);
-                let matchResult, metadata_3;
+                const matchValue = OptionMetadataModule_tryFindShort(text[index] ?? getCharAtIndex(text, index), options);
+                let matchResult, metadata_2;
                 if (matchValue != null) {
                     if (matchValue.Placeholder != null) {
                         matchResult = 0;
-                        metadata_3 = matchValue;
+                        metadata_2 = matchValue;
                     }
                     else if (index < ((text.length - 1) | 0)) {
                         matchResult = 1;
@@ -59,8 +60,8 @@ export function optionTakingValue(options, text) {
                 }
                 switch (matchResult) {
                     case 0:
-                        if ((index === ((text.length - 1) | 0)) && takesNextToken(metadata_3)) {
-                            return metadata_3;
+                        if ((index === ((text.length - 1) | 0)) && takesNextToken(metadata_2)) {
+                            return metadata_2;
                         }
                         else {
                             return undefined;
@@ -115,16 +116,16 @@ export function restOption(options, text) {
                     return undefined;
                 }
                 else {
-                    const matchValue = tryFind((metadata_1) => OptionMetadataModule_hasShort(text[index] ?? getCharAtIndex(text, index), metadata_1), options);
-                    let matchResult, metadata_4, metadata_5;
+                    const matchValue = OptionMetadataModule_tryFindShort(text[index] ?? getCharAtIndex(text, index), options);
+                    let matchResult, metadata_3, metadata_4;
                     if (matchValue != null) {
                         if (matchValue.RestName != null) {
                             matchResult = 0;
-                            metadata_4 = matchValue;
+                            metadata_3 = matchValue;
                         }
                         else if (matchValue.Placeholder != null) {
                             matchResult = 1;
-                            metadata_5 = matchValue;
+                            metadata_4 = matchValue;
                         }
                         else {
                             matchResult = 2;
@@ -135,7 +136,7 @@ export function restOption(options, text) {
                     }
                     switch (matchResult) {
                         case 0:
-                            return metadata_4;
+                            return metadata_3;
                         case 1:
                             return undefined;
                         default: {
@@ -151,72 +152,6 @@ export function restOption(options, text) {
     }
     else {
         return undefined;
-    }
-}
-
-/**
- * The first rest option that is not the value of another option.
- */
-export function findRestOption(options_mut, tokens_mut) {
-    findRestOption:
-    while (true) {
-        const options = options_mut, tokens = tokens_mut;
-        let matchResult, rest, token;
-        if (!isEmpty(tokens)) {
-            if (head(tokens) === "--") {
-                matchResult = 0;
-            }
-            else {
-                matchResult = 1;
-                rest = tail(tokens);
-                token = head(tokens);
-            }
-        }
-        else {
-            matchResult = 0;
-        }
-        switch (matchResult) {
-            case 0:
-                return undefined;
-            default: {
-                const matchValue = restOption(options, token);
-                const matchValue_1 = optionTakingValue(options, token);
-                let matchResult_1, metadata, afterValue;
-                if (matchValue == null) {
-                    if (matchValue_1 != null) {
-                        if (!isEmpty(rest)) {
-                            matchResult_1 = 1;
-                            afterValue = tail(rest);
-                        }
-                        else {
-                            matchResult_1 = 2;
-                        }
-                    }
-                    else {
-                        matchResult_1 = 2;
-                    }
-                }
-                else {
-                    matchResult_1 = 0;
-                    metadata = matchValue;
-                }
-                switch (matchResult_1) {
-                    case 0:
-                        return metadata;
-                    case 1: {
-                        options_mut = options;
-                        tokens_mut = afterValue;
-                        continue findRestOption;
-                    }
-                    default: {
-                        options_mut = options;
-                        tokens_mut = rest;
-                        continue findRestOption;
-                    }
-                }
-            }
-        }
-        break;
     }
 }
 
@@ -237,12 +172,12 @@ export function isShortHelp(options, text) {
                 continue shorts;
             }
             else {
-                const matchValue = tryFind((metadata) => OptionMetadataModule_hasShort(text[index] ?? getCharAtIndex(text, index), metadata), options);
+                const matchValue = OptionMetadataModule_tryFindShort(text[index] ?? getCharAtIndex(text, index), options);
                 if (matchValue == null) {
                     return false;
                 }
                 else if (matchValue.Placeholder == null) {
-                    const metadata_2 = matchValue;
+                    const metadata_1 = matchValue;
                     index_mut = ((index + 1) | 0);
                     seenHelp_mut = seenHelp;
                     continue shorts;
@@ -289,12 +224,12 @@ export function isOptionOf(options, text) {
                     return true;
                 }
                 else {
-                    const matchValue = tryFind((metadata_1) => OptionMetadataModule_hasShort(text[index] ?? getCharAtIndex(text, index), metadata_1), options);
+                    const matchValue = OptionMetadataModule_tryFindShort(text[index] ?? getCharAtIndex(text, index), options);
                     if (matchValue == null) {
                         return false;
                     }
                     else if (matchValue.Placeholder != null) {
-                        const metadata_3 = matchValue;
+                        const metadata_2 = matchValue;
                         return true;
                     }
                     else {
@@ -474,42 +409,39 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                     const name_2 = patternInput[0];
                     const inlineValue = patternInput[1];
                     const matchValue_4 = find(byLong, name_2);
-                    let matchResult_2, metadata_8, metadata_9, metadata_10, metadata_11, value, afterValue, metadata_12, next_2, metadata_13;
+                    let matchResult_2, metadata_7, afterValue_1, metadata_8, next_3, metadata_9, metadata_10;
                     if (matchValue_4 == null) {
-                        matchResult_2 = 6;
+                        matchResult_2 = 4;
                     }
                     else if (inlineValue == null) {
-                        if (matchValue_4.Placeholder == null) {
+                        if (isEmpty(tail(tokens_1))) {
+                            if (takesNextToken(matchValue_4)) {
+                                matchResult_2 = 2;
+                                metadata_9 = matchValue_4;
+                            }
+                            else {
+                                matchResult_2 = 3;
+                                metadata_10 = matchValue_4;
+                            }
+                        }
+                        else if (takesNextToken(matchValue_4)) {
                             matchResult_2 = 1;
-                            metadata_9 = matchValue_4;
-                        }
-                        else if (matchValue_4.ImplicitValue != null) {
-                            matchResult_2 = 2;
-                            metadata_10 = matchValue_4;
-                        }
-                        else if (isEmpty(tail(tokens_1))) {
-                            matchResult_2 = 5;
-                            metadata_13 = matchValue_4;
+                            afterValue_1 = tail(tail(tokens_1));
+                            metadata_8 = matchValue_4;
+                            next_3 = head(tail(tokens_1));
                         }
                         else {
-                            matchResult_2 = 4;
-                            afterValue = tail(tail(tokens_1));
-                            metadata_12 = matchValue_4;
-                            next_2 = head(tail(tokens_1));
+                            matchResult_2 = 3;
+                            metadata_10 = matchValue_4;
                         }
                     }
                     else if (matchValue_4.Placeholder == null) {
                         matchResult_2 = 0;
-                        metadata_8 = matchValue_4;
-                    }
-                    else if (matchValue_4.Placeholder == null) {
-                        matchResult_2 = 1;
-                        metadata_9 = matchValue_4;
+                        metadata_7 = matchValue_4;
                     }
                     else {
                         matchResult_2 = 3;
-                        metadata_11 = matchValue_4;
-                        value = ((typeof inlineValue === "string") ? inlineValue : value_3(inlineValue));
+                        metadata_10 = matchValue_4;
                     }
                     switch (matchResult_2) {
                         case 0: {
@@ -519,34 +451,22 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                             break;
                         }
                         case 1: {
-                            add(metadata_9.Long, new Token("true", head(tokens_1).Source, head(tokens_1).OptionSource));
-                            tokens_1_mut = takenBy(metadata_9, head(tokens_1), tail(tokens_1));
+                            add(metadata_8.Long, new Token(next_3.Text, next_3.Source, head(tokens_1).Source));
+                            tokens_1_mut = takenBy(metadata_8, head(tokens_1), afterValue_1);
                             continue loop;
                             break;
                         }
                         case 2: {
-                            add(metadata_10.Long, new Token((opt_1 = metadata_10.ImplicitValue, (opt_1 == null) ? throwOptionHasNoValue() : ((typeof opt_1 === "string") ? opt_1 : value_3(opt_1))), head(tokens_1).Source, head(tokens_1).OptionSource));
+                            missingValue(name_2, metadata_9, head(tokens_1));
+                            break;
+                        }
+                        case 3: {
+                            add(metadata_10.Long, new Token((inlineValue == null) ? ((metadata_10.Placeholder == null) ? "true" : ((opt_1 = metadata_10.ImplicitValue, (opt_1 == null) ? throwOptionHasNoValue() : ((typeof opt_1 === "string") ? opt_1 : value_3(opt_1))))) : ((typeof inlineValue === "string") ? inlineValue : value_3(inlineValue)), head(tokens_1).Source, head(tokens_1).OptionSource));
                             tokens_1_mut = takenBy(metadata_10, head(tokens_1), tail(tokens_1));
                             continue loop;
                             break;
                         }
-                        case 3: {
-                            add(metadata_11.Long, new Token(value, head(tokens_1).Source, head(tokens_1).OptionSource));
-                            tokens_1_mut = takenBy(metadata_11, head(tokens_1), tail(tokens_1));
-                            continue loop;
-                            break;
-                        }
                         case 4: {
-                            add(metadata_12.Long, new Token(next_2.Text, next_2.Source, head(tokens_1).Source));
-                            tokens_1_mut = takenBy(metadata_12, head(tokens_1), afterValue);
-                            continue loop;
-                            break;
-                        }
-                        case 5: {
-                            missingValue(name_2, metadata_13, head(tokens_1));
-                            break;
-                        }
-                        case 6: {
                             let negated;
                             if (startsWith(name_2, "--no-", 4)) {
                                 const option_2 = find(byLong, "--" + substring(name_2, 5));
@@ -555,7 +475,7 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                             else {
                                 negated = undefined;
                             }
-                            let matchResult_3, metadata_14;
+                            let matchResult_3, metadata_11;
                             if (negated == null) {
                                 if (inlineValue != null) {
                                     if (name_2 === "--help") {
@@ -571,7 +491,7 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                             }
                             else if (inlineValue == null) {
                                 matchResult_3 = 2;
-                                metadata_14 = negated;
+                                metadata_11 = negated;
                             }
                             else {
                                 matchResult_3 = 0;
@@ -586,11 +506,11 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                                     break;
                                 }
                                 case 2: {
-                                    add(metadata_14.Long, new Token("false", head(tokens_1).Source, head(tokens_1).OptionSource));
+                                    add(metadata_11.Long, new Token("false", head(tokens_1).Source, head(tokens_1).OptionSource));
                                     break;
                                 }
                                 case 3: {
-                                    fail(new CliErrorKind(/* UnknownOption */ 0, [name_2, closest(toList(delay(() => append(collect((metadata_15) => (!metadata_15.Hidden ? append(OptionMetadataModule_names(metadata_15), delay(() => (metadata_15.Negatable ? map(OptionMetadataModule_negation, OptionMetadataModule_names(metadata_15)) : empty_1()))) : empty_1()), options), delay(() => builtInOptions)))), name_2)]), head(tokens_1));
+                                    fail(new CliErrorKind(/* UnknownOption */ 0, [name_2, closest(toList(delay(() => append(collect((metadata_12) => (!metadata_12.Hidden ? append(OptionMetadataModule_names(metadata_12), delay(() => (metadata_12.Negatable ? map(OptionMetadataModule_negation, OptionMetadataModule_names(metadata_12)) : empty_1()))) : empty_1()), options), delay(() => builtInOptions)))), name_2)]), head(tokens_1));
                                     if (inlineValue == null) {
                                         markUncertain(tail(tokens_1));
                                     }
@@ -609,7 +529,7 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                         shorts:
                         while (true) {
                             const index_2 = index_2_mut, restFlag = restFlag_mut, rest_8 = rest_8_mut;
-                            let scan, opt_2;
+                            let scan, metadata_17, opt_2;
                             const finish = (rest_9) => {
                                 if (restFlag == null) {
                                     return rest_9;
@@ -641,7 +561,7 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                                                     return true;
                                                 }
                                                 else if (matchValue_7.Placeholder == null) {
-                                                    const metadata_17 = matchValue_7;
+                                                    const metadata_14 = matchValue_7;
                                                     index_1_mut = ((index_1 + 1) | 0);
                                                     continue scan;
                                                 }
@@ -658,7 +578,7 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                                         continue shorts;
                                     }
                                     else {
-                                        const width = ((((((((index_2 + 1) | 0) < text.length) && (~~(text[index_2] ?? getCharAtIndex(text, index_2)).charCodeAt(0) >= 55296)) && (~~(text[index_2] ?? getCharAtIndex(text, index_2)).charCodeAt(0) <= 56319)) && (~~getCharAtIndex(text, (index_2 + 1) | 0).charCodeAt(0) >= 56320)) && (~~getCharAtIndex(text, (index_2 + 1) | 0).charCodeAt(0) <= 57343)) ? 2 : 1) | 0;
+                                        const width = (isSurrogatePair(text, index_2) ? 2 : 1) | 0;
                                         fail(new CliErrorKind(/* UnknownOption */ 0, ["-" + substring(text, index_2, width), undefined]), head(tokens_1));
                                         if (((index_2 + width) | 0) === text.length) {
                                             markUncertain(rest_8);
@@ -670,33 +590,28 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                                     }
                                 }
                                 else if (matchValue_8.Placeholder == null) {
-                                    const metadata_22 = matchValue_8;
-                                    add(metadata_22.Long, new Token("true", head(tokens_1).Source, head(tokens_1).OptionSource));
+                                    const metadata_18 = matchValue_8;
+                                    add(metadata_18.Long, new Token("true", head(tokens_1).Source, head(tokens_1).OptionSource));
                                     index_2_mut = ((index_2 + 1) | 0);
-                                    restFlag_mut = ((metadata_22.RestName != null) ? metadata_22 : restFlag);
+                                    restFlag_mut = ((metadata_18.RestName != null) ? metadata_18 : restFlag);
                                     rest_8_mut = rest_8;
                                     continue shorts;
                                 }
-                                else if (((index_2 + 1) | 0) < text.length) {
-                                    const metadata_23 = matchValue_8;
-                                    add(metadata_23.Long, new Token(substring(text, (index_2 + 1) | 0), head(tokens_1).Source, head(tokens_1).OptionSource));
-                                    return finish(takenBy(metadata_23, head(tokens_1), rest_8));
-                                }
-                                else if (matchValue_8.ImplicitValue != null) {
-                                    const metadata_24 = matchValue_8;
-                                    add(metadata_24.Long, new Token((opt_2 = metadata_24.ImplicitValue, (opt_2 == null) ? throwOptionHasNoValue() : ((typeof opt_2 === "string") ? opt_2 : value_3(opt_2))), head(tokens_1).Source, head(tokens_1).OptionSource));
-                                    return finish(takenBy(metadata_24, head(tokens_1), rest_8));
+                                else if ((metadata_17 = matchValue_8, (((index_2 + 1) | 0) < text.length) ? true : (metadata_17.ImplicitValue != null))) {
+                                    const metadata_19 = matchValue_8;
+                                    add(metadata_19.Long, new Token((((index_2 + 1) | 0) < text.length) ? substring(text, (index_2 + 1) | 0) : ((opt_2 = metadata_19.ImplicitValue, (opt_2 == null) ? throwOptionHasNoValue() : ((typeof opt_2 === "string") ? opt_2 : value_3(opt_2)))), head(tokens_1).Source, head(tokens_1).OptionSource));
+                                    return finish(takenBy(metadata_19, head(tokens_1), rest_8));
                                 }
                                 else {
-                                    const metadata_25 = matchValue_8;
+                                    const metadata_20 = matchValue_8;
                                     if (isEmpty(rest_8)) {
-                                        missingValue("-" + (text[index_2] ?? getCharAtIndex(text, index_2)), metadata_25, head(tokens_1));
+                                        missingValue("-" + (text[index_2] ?? getCharAtIndex(text, index_2)), metadata_20, head(tokens_1));
                                         return empty();
                                     }
                                     else {
-                                        const next_3 = head(rest_8);
-                                        add(metadata_25.Long, new Token(next_3.Text, next_3.Source, head(tokens_1).Source));
-                                        return finish(takenBy(metadata_25, head(tokens_1), tail(rest_8)));
+                                        const next_4 = head(rest_8);
+                                        add(metadata_20.Long, new Token(next_4.Text, next_4.Source, head(tokens_1).Source));
+                                        return finish(takenBy(metadata_20, head(tokens_1), tail(rest_8)));
                                     }
                                 }
                             }
@@ -805,57 +720,38 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
     const enumerator_6 = getEnumerator(options);
     try {
         while (enumerator_6["System.Collections.IEnumerator.MoveNext"]()) {
-            const metadata_26 = enumerator_6["System.Collections.Generic.IEnumerator`1.get_Current"]();
-            const matchValue_11 = metadata_26.EnvironmentVariable;
-            let matchResult_4, name_6;
-            if (matchValue_11 != null) {
-                if (((typeof matchValue_11 === "string") ? matchValue_11 : value_3(matchValue_11), !values.has(metadata_26.Long))) {
-                    matchResult_4 = 0;
-                    name_6 = ((typeof matchValue_11 === "string") ? matchValue_11 : value_3(matchValue_11));
+            const metadata_21 = enumerator_6["System.Collections.Generic.IEnumerator`1.get_Current"]();
+            const fallback = (name_5, read, source_2) => {
+                let matchResult_4, name_7;
+                if (name_5 != null) {
+                    if (((typeof name_5 === "string") ? name_5 : value_3(name_5), !values.has(metadata_21.Long))) {
+                        matchResult_4 = 0;
+                        name_7 = ((typeof name_5 === "string") ? name_5 : value_3(name_5));
+                    }
+                    else {
+                        matchResult_4 = 1;
+                    }
                 }
                 else {
                     matchResult_4 = 1;
                 }
-            }
-            else {
-                matchResult_4 = 1;
-            }
-            switch (matchResult_4) {
-                case 0: {
-                    const matchValue_12 = environment(name_6);
-                    if (matchValue_12 == null) {
+                switch (matchResult_4) {
+                    case 0: {
+                        const matchValue_11 = read(name_7);
+                        if (matchValue_11 == null) {
+                        }
+                        else {
+                            add(metadata_21.Long, new Token((typeof matchValue_11 === "string") ? matchValue_11 : value_3(matchValue_11), source_2(name_7), source_2(name_7)));
+                        }
+                        break;
                     }
-                    else {
-                        add(metadata_26.Long, new Token((typeof matchValue_12 === "string") ? matchValue_12 : value_3(matchValue_12), new Source(/* EnvironmentVariable */ 1, [name_6]), new Source(/* EnvironmentVariable */ 1, [name_6])));
+                    case 1: {
+                        break;
                     }
-                    break;
                 }
-            }
-            const matchValue_13 = metadata_26.ConfigurationKey;
-            let matchResult_5, key_3;
-            if (matchValue_13 != null) {
-                if (((typeof matchValue_13 === "string") ? matchValue_13 : value_3(matchValue_13), !values.has(metadata_26.Long))) {
-                    matchResult_5 = 0;
-                    key_3 = ((typeof matchValue_13 === "string") ? matchValue_13 : value_3(matchValue_13));
-                }
-                else {
-                    matchResult_5 = 1;
-                }
-            }
-            else {
-                matchResult_5 = 1;
-            }
-            switch (matchResult_5) {
-                case 0: {
-                    const matchValue_14 = configuration(key_3);
-                    if (matchValue_14 == null) {
-                    }
-                    else {
-                        add(metadata_26.Long, new Token((typeof matchValue_14 === "string") ? matchValue_14 : value_3(matchValue_14), new Source(/* Configuration */ 2, [key_3]), new Source(/* Configuration */ 2, [key_3])));
-                    }
-                    break;
-                }
-            }
+            };
+            fallback(metadata_21.EnvironmentVariable, environment, (name_8) => (new Source(/* EnvironmentVariable */ 1, [name_8])));
+            fallback(metadata_21.ConfigurationKey, configuration, (key_2) => (new Source(/* Configuration */ 2, [key_2])));
         }
     }
     finally {

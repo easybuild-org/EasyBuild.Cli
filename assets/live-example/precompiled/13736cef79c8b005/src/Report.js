@@ -4,10 +4,10 @@ import { list_type, option_type, record_type, int32_type, string_type } from "fa
 import { Resolve_commandPath, Resolve_tokens, Resolve_resolve } from "./Resolve.js";
 import { ItemModule_options } from "./Advanced.js";
 import { ofArray, collect as collect_1, singleton, item as item_1, sumBy, length, map, ofSeq, empty, isEmpty, filter, mapIndexed, cons, take, choose, append } from "fable-library-js/List.js";
-import { defaultArg, value as value_1 } from "fable-library-js/Option.js";
+import { toArray, value } from "fable-library-js/Option.js";
 import { replace, join } from "fable-library-js/String.js";
+import { empty as empty_1, singleton as singleton_1, append as append_1, delay, toList, collect, exists } from "fable-library-js/Seq.js";
 import { tokenize } from "./Tokenizer.js";
-import { empty as empty_1, singleton as singleton_1, append as append_1, delay, toList, exists, collect } from "fable-library-js/Seq.js";
 import { CliErrorModule_message, CliError, CliErrorKind, ControlCharacters_visible } from "./Types.js";
 import { isWhiteSpace } from "fable-library-js/Char.js";
 import { max } from "fable-library-js/Double.js";
@@ -71,24 +71,24 @@ export function Report_commandPath(cli, arguments$) {
 }
 
 export function Report_deprecations(cli, arguments$) {
-    let patternInput, matchValue, stopAtFirstPositional, option_3, items, deprecatedOptions, tokenized;
+    let patternInput, matchValue, stopAtFirstPositional, items, deprecatedOptions, tokenized;
     const resolution = Report_resolve(cli, arguments$);
     return append(choose((tupledArg) => {
         let message;
         const option_1 = tupledArg[1].Deprecated;
         if (option_1 != null) {
-            return (message = ((typeof option_1 === "string") ? option_1 : value_1(option_1)), `'${join(" ", cons(cli.Name, take((tupledArg[0] + 1) | 0, resolution.Path))) || ""}' is deprecated: ${message || ""}`);
+            return (message = ((typeof option_1 === "string") ? option_1 : value(option_1)), `'${join(" ", cons(cli.Name, take((tupledArg[0] + 1) | 0, resolution.Path))) || ""}' is deprecated: ${message || ""}`);
         }
         else {
             return undefined;
         }
-    }, mapIndexed((index, command) => [index, command], resolution.Commands)), (patternInput = ((matchValue = resolution.Target, (matchValue.tag === 0) ? ((stopAtFirstPositional = defaultArg((option_3 = matchValue.fields[0], (option_3 != null) ? option_3.StopAtFirstPositional : undefined), false), [append(cli.Globals.Items, matchValue.fields[1].Items), stopAtFirstPositional, append(resolution.Pending, resolution.Rest)])) : [cli.Globals.Items, false, resolution.Pending])), (items = patternInput[0], (deprecatedOptions = filter((metadata) => (metadata.Deprecated != null), ItemModule_options(items)), isEmpty(deprecatedOptions) ? empty() : ((tokenized = tokenize((_arg_1) => undefined, (_arg_2) => undefined, patternInput[1], empty(), items, patternInput[2]), choose((metadata_1) => {
+    }, mapIndexed((index, command) => [index, command], resolution.Commands)), (patternInput = ((matchValue = resolution.Target, (matchValue.tag === 0) ? ((stopAtFirstPositional = exists((_arg) => _arg.StopAtFirstPositional, toArray(matchValue.fields[0])), [append(cli.Globals.Items, matchValue.fields[1].Items), stopAtFirstPositional, append(resolution.Pending, resolution.Rest)])) : [cli.Globals.Items, false, resolution.Pending])), (items = patternInput[0], (deprecatedOptions = filter((metadata) => (metadata.Deprecated != null), ItemModule_options(items)), isEmpty(deprecatedOptions) ? empty() : ((tokenized = tokenize((_arg_1) => undefined, (_arg_2) => undefined, patternInput[1], empty(), items, patternInput[2]), choose((metadata_1) => {
         const matchValue_1 = metadata_1.Deprecated;
         let matchResult, message_2;
         if (matchValue_1 != null) {
-            if (((typeof matchValue_1 === "string") ? matchValue_1 : value_1(matchValue_1), tokenized.Values.has(metadata_1.Long))) {
+            if (((typeof matchValue_1 === "string") ? matchValue_1 : value(matchValue_1), tokenized.Values.has(metadata_1.Long))) {
                 matchResult = 0;
-                message_2 = ((typeof matchValue_1 === "string") ? matchValue_1 : value_1(matchValue_1));
+                message_2 = ((typeof matchValue_1 === "string") ? matchValue_1 : value(matchValue_1));
             }
             else {
                 matchResult = 1;
@@ -124,7 +124,7 @@ function Report_withoutSuggestion(error) {
             if (matchValue.fields[1] != null) {
                 matchResult = 0;
                 name = matchValue.fields[0];
-                suggestion = ((typeof matchValue.fields[1] === "string") ? matchValue.fields[1] : value_1(matchValue.fields[1]));
+                suggestion = ((typeof matchValue.fields[1] === "string") ? matchValue.fields[1] : value(matchValue.fields[1]));
             }
             else {
                 matchResult = 2;
@@ -135,7 +135,7 @@ function Report_withoutSuggestion(error) {
             if (matchValue.fields[1] != null) {
                 matchResult = 1;
                 name_1 = matchValue.fields[0];
-                suggestion_1 = ((typeof matchValue.fields[1] === "string") ? matchValue.fields[1] : value_1(matchValue.fields[1]));
+                suggestion_1 = ((typeof matchValue.fields[1] === "string") ? matchValue.fields[1] : value(matchValue.fields[1]));
             }
             else {
                 matchResult = 2;
@@ -232,7 +232,7 @@ export function Report_renderWith(style, report) {
             return append_1(singleton_1("  " + location.CommandLine), delay(() => {
                 const carets = ("  " + (Array(location.Column + 1).join(" "))) + style.Pointer(Array(location.Length + 1).join("^"));
                 const matchValue_1 = item.Hint;
-                return (matchValue_1 == null) ? singleton_1(carets) : singleton_1((carets + " ") + style.Hint((typeof matchValue_1 === "string") ? matchValue_1 : value_1(matchValue_1)));
+                return (matchValue_1 == null) ? singleton_1(carets) : singleton_1((carets + " ") + style.Hint((typeof matchValue_1 === "string") ? matchValue_1 : value(matchValue_1)));
             }));
         }
     })))), report.Entries), ofArray(["", (style.Heading("Usage:") + " ") + replace(report.Usage, "\n", "\n       "), `Run '${style.Label(report.HelpCommand) || ""}' for more information.`])));

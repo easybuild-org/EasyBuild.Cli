@@ -2,12 +2,12 @@
 import { equals, physicalHash } from "fable-library-js/Util.js";
 import { FSharpRef, Record } from "fable-library-js/Types.js";
 import { ArgumentMetadata, Item, OptionMetadata, ArgumentMetadata_$reflection, OptionMetadata_$reflection } from "./Advanced.js";
-import { Value_format, Value_withPlaceholder, ValueHint, Value$1_$reflection } from "./Value.js";
+import { Value_format, Value_map, Value_withPlaceholder, ValueHint, Value$1_$reflection } from "./Value.js";
 import { record_type } from "fable-library-js/Reflection.js";
-import { reverse, takeWhile, length, map, partition, last, head, tail, isEmpty, singleton, append, empty } from "fable-library-js/List.js";
-import { Parsing_isFromCommandLine, Parsing_isOff, Parsing_parseAll, Parsing_parseToken, Parsing_tokensOf, Args$1, Parsing_parseSingle } from "./Args.js";
+import { tail, reverse, takeWhile, length, head, map, partition, last, isEmpty, append, singleton, empty } from "fable-library-js/List.js";
 import { CliErrorKind, CliErrorModule_create } from "./Types.js";
 import { Result_Map, FSharpResult$2 } from "fable-library-js/Result.js";
+import { Parsing_parseToken, Parsing_isFromCommandLine, Parsing_isOff, Parsing_tokensOf, Parsing_parseAll, Args$1, Parsing_parseSingle } from "./Args.js";
 import { some } from "fable-library-js/Option.js";
 import { tryParse } from "fable-library-js/Int32.js";
 
@@ -95,6 +95,10 @@ function CliOption_update(transform, definition) {
     return new OptionDefinition$1(transform(definition.Metadata), definition.Value);
 }
 
+function CliOption_missing(definition, unitVar) {
+    return new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingRequiredOption */ 4, [definition.Metadata.Long, definition.Value.Placeholder, definition.Metadata.EnvironmentVariable, definition.Metadata.ConfigurationKey]), undefined))]);
+}
+
 /**
  * Adds a long name that the user can type instead of <c>--lang</c>, for example <c>--language</c>.
  */
@@ -168,19 +172,15 @@ export function CliOption_withConfigurationKey(key, definition) {
  */
 export function CliOption_required(definition) {
     let bind$0040;
-    const long = definition.Metadata.Long;
-    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, true, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated))])), (values) => Parsing_parseSingle(definition.Value, long, values, () => (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingRequiredOption */ 4, [long, definition.Value.Placeholder, definition.Metadata.EnvironmentVariable, definition.Metadata.ConfigurationKey]), undefined))]))));
+    return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, true, bind$0040.Repeatable, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated))])), (values) => Parsing_parseSingle(definition.Value, definition.Metadata.Long, values, () => CliOption_missing(definition, undefined)));
 }
 
 /**
  * Accepts zero or one value.
  */
 export function CliOption_optional(definition) {
-    const long = definition.Metadata.Long;
-    return new Args$1(singleton(new Item(/* Option */ 0, [definition.Metadata])), (values) => {
-        const matchValue = Parsing_tokensOf(long, values);
-        return !isEmpty(matchValue) ? (!isEmpty(tail(matchValue)) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* RepeatedOption */ 6, [long]), head(tail(matchValue)).OptionSource))])) : Result_Map(some, Parsing_parseToken(definition.Value, long, head(matchValue)))) : (new FSharpResult$2(/* Ok */ 0, [undefined]));
-    });
+    const value = Value_map(some, definition.Value);
+    return new Args$1(singleton(new Item(/* Option */ 0, [definition.Metadata])), (values) => Parsing_parseSingle(value, definition.Metadata.Long, values, () => (new FSharpResult$2(/* Ok */ 0, [undefined]))));
 }
 
 /**
@@ -208,7 +208,7 @@ export function CliOption_atLeastOne(definition) {
     const long = definition.Metadata.Long;
     return new Args$1(singleton(new Item(/* Option */ 0, [(bind$0040 = definition.Metadata, new OptionMetadata(bind$0040.Long, bind$0040.Aliases, bind$0040.Short, bind$0040.Help, bind$0040.Placeholder, bind$0040.ImplicitValue, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, true, true, bind$0040.RestName, bind$0040.Negatable, bind$0040.EnvironmentVariable, bind$0040.ConfigurationKey, bind$0040.DefaultText, bind$0040.DefaultState, bind$0040.ValueNote, bind$0040.ValueMistakes, bind$0040.Hidden, bind$0040.Deprecated))])), (values) => {
         const matchValue = Parsing_tokensOf(long, values);
-        return isEmpty(matchValue) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingRequiredOption */ 4, [long, definition.Value.Placeholder, definition.Metadata.EnvironmentVariable, definition.Metadata.ConfigurationKey]), undefined))])) : Parsing_parseAll(definition.Value, long, matchValue);
+        return isEmpty(matchValue) ? CliOption_missing(definition, undefined) : Parsing_parseAll(definition.Value, long, matchValue);
     });
 }
 
@@ -459,13 +459,17 @@ export function Argument_withHelp(help, definition) {
     return new ArgumentDefinition$1((bind$0040 = definition.Metadata, new ArgumentMetadata(bind$0040.Name, help, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Required, bind$0040.Repeatable, bind$0040.DefaultText, bind$0040.ValueNote, bind$0040.ValueMistakes)), definition.Value);
 }
 
+function Argument_missing(name, unitVar) {
+    return new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingRequiredArgument */ 5, [name]), undefined))]);
+}
+
 /**
  * Accepts exactly one value. A missing value is a usage error.
  */
 export function Argument_required(definition) {
     let bind$0040;
     const name = definition.Metadata.Name;
-    return new Args$1(singleton(new Item(/* Argument */ 1, [(bind$0040 = definition.Metadata, new ArgumentMetadata(bind$0040.Name, bind$0040.Help, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, true, bind$0040.Repeatable, bind$0040.DefaultText, bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => Parsing_parseSingle(definition.Value, name, values, () => (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingRequiredArgument */ 5, [name]), undefined))]))));
+    return new Args$1(singleton(new Item(/* Argument */ 1, [(bind$0040 = definition.Metadata, new ArgumentMetadata(bind$0040.Name, bind$0040.Help, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, true, bind$0040.Repeatable, bind$0040.DefaultText, bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => Parsing_parseSingle(definition.Value, name, values, () => Argument_missing(name, undefined)));
 }
 
 /**
@@ -522,7 +526,7 @@ export function Argument_atLeastOne(definition) {
     const name = definition.Metadata.Name;
     return new Args$1(singleton(new Item(/* Argument */ 1, [(bind$0040 = definition.Metadata, new ArgumentMetadata(bind$0040.Name, bind$0040.Help, bind$0040.Choices, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, true, true, bind$0040.DefaultText, bind$0040.ValueNote, bind$0040.ValueMistakes))])), (values) => {
         const matchValue = Parsing_tokensOf(name, values);
-        return isEmpty(matchValue) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* MissingRequiredArgument */ 5, [name]), undefined))])) : Parsing_parseAll(definition.Value, name, matchValue);
+        return isEmpty(matchValue) ? Argument_missing(name, undefined) : Parsing_parseAll(definition.Value, name, matchValue);
     });
 }
 

@@ -3,11 +3,11 @@ import { Parsing_exclusiveGroups, Parsing_alternativeNames, Args_map2, Args_succ
 import { fold, collect as collect_1, exists as exists_1, contains, tryFind, choose, ofArrayWithTail, cons, reverse, filter, map, sortWith, singleton, ofArray, tail, head, isEmpty, append, ofSeq, empty } from "fable-library-js/List.js";
 import { Node$1 } from "./Command.js";
 import { CliProblemModule_message, CliProblemKind, CliProblem, CompletionCommand_args, CliResult$2, HelpDetail, Cli$2 } from "./Definition.js";
-import { isShortHelp, tokenize, optionTakingValue, restOption, isOption as isOption_1 } from "./Tokenizer.js";
-import { ItemModule_rest, ItemModule_arguments, ItemModule_flatten, OptionMetadataModule_negation, OptionMetadataModule_names, OptionMetadataModule_hasShort, OptionMetadataModule_hasName, ItemModule_options } from "./Advanced.js";
+import { ItemModule_rest, ItemModule_key, ItemModule_arguments, ItemModule_flatten, OptionMetadataModule_negation, OptionMetadataModule_names, OptionMetadataModule_hasShort, OptionMetadataModule_hasName, ItemModule_options } from "./Advanced.js";
 import { Resolve_helpTopic, Resolve_resolve, Resolve_tokens } from "./Resolve.js";
 import { Result_Map, Result_Bind, Result_MapError, FSharpResult$2 } from "fable-library-js/Result.js";
-import { toArray, defaultArg, some, value as value_5 } from "fable-library-js/Option.js";
+import { isShortHelp, tokenize, optionTakingValue, restOption, isOption } from "./Tokenizer.js";
+import { toArray, defaultArg, some, value as value_4 } from "fable-library-js/Option.js";
 import { CliErrorKind, CliErrorModule_create } from "./Types.js";
 import { closest } from "./Suggest.js";
 import { map as map_1, exists, empty as empty_1, singleton as singleton_1, collect, append as append_1, delay, toList } from "fable-library-js/Seq.js";
@@ -93,8 +93,6 @@ function helpDetail(text) {
     }
 }
 
-const isOption = isOption_1;
-
 function position(error) {
     const matchValue = error.Source;
     let matchResult, index;
@@ -125,7 +123,7 @@ function position(error) {
  * An <c>Error</c> contains all the usage errors, in the order of the command line.
  */
 export function parse(environment, arguments$, cli) {
-    let resolution, path_4, pending_4, matchValue_14, path, namesCommand_1, stopAtFirstPositional_1, option_9, args, pending_1, rest_9, options_3, builtIn, matchValue_9, option_5, patternInput, loop, tokenized, errors_5, blamed, options_1, both, opt_2;
+    let resolution, path_4, pending_4, afterPending_1, matchValue_14, path, namesCommand_1, stopAtFirstPositional_1, args, pending_1, rest_9, options_3, builtIn, matchValue_9, option_5, patternInput, loop, tokenized, errors_5, blamed, options_1, both, opt_2;
     const globalOptions = ItemModule_options(cli.Globals.Items);
     const tokens = Resolve_tokens(ofSeq(arguments$));
     const combine = (errors, result) => {
@@ -206,7 +204,7 @@ export function parse(environment, arguments$, cli) {
                             }
                         }
                         else {
-                            return some(value_5(matchValue_1));
+                            return some(value_4(matchValue_1));
                         }
                     }
                     else if (stopAtFirstPositional) {
@@ -233,17 +231,16 @@ export function parse(environment, arguments$, cli) {
             return singleton("--help");
         }
     };
-    const afterPending = (namesCommand_2, pending_3, run_1) => {
-        const matchValue_11 = tokenize(environment, cli.Configuration, false, builtInOptions(namesCommand_2), cli.Globals.Items, pending_3).Errors;
+    const unknownCommand = (path_1, commands, token_7) => (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* UnknownCommand */ 1, [token_7.Text, closest(toList(delay(() => append_1(collect((command_2) => (!command_2.Hidden ? singleton_1(command_2.Name) : empty_1()), commands), delay(() => append_1(isEmpty(path_1) ? singleton_1("completion") : empty_1(), delay(() => ((isEmpty(path_1) && cli.HelpCommand) ? singleton_1("help") : empty_1()))))))), token_7.Text)]), token_7.Source))]));
+    return Result_MapError((list_9) => sortWith((first_2, second) => (comparePrimitives(position(first_2), position(second)) | 0), list_9), !isEmpty(tokens) ? ((head(tokens).Text === "__complete") ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* Complete */ 4, [map((_arg_4) => _arg_4.Text, tail(tokens))])])) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path_4 = resolution.Path, (pending_4 = resolution.Pending, (afterPending_1 = ((run_1) => {
+        const matchValue_11 = tokenize(environment, cli.Configuration, false, builtInOptions(resolution.NamesCommand), cli.Globals.Items, pending_4).Errors;
         if (isEmpty(matchValue_11)) {
             return run_1();
         }
         else {
             return new FSharpResult$2(/* Error */ 1, [matchValue_11]);
         }
-    };
-    const unknownCommand = (path_1, commands, token_7) => (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* UnknownCommand */ 1, [token_7.Text, closest(toList(delay(() => append_1(collect((command_2) => (!command_2.Hidden ? singleton_1(command_2.Name) : empty_1()), commands), delay(() => append_1(isEmpty(path_1) ? singleton_1("completion") : empty_1(), delay(() => ((isEmpty(path_1) && cli.HelpCommand) ? singleton_1("help") : empty_1()))))))), token_7.Text)]), token_7.Source))]));
-    return Result_MapError((list_9) => sortWith((first_2, second) => (comparePrimitives(position(first_2), position(second)) | 0), list_9), !isEmpty(tokens) ? ((head(tokens).Text === "__complete") ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* Complete */ 4, [map((_arg_4) => _arg_4.Text, tail(tokens))])])) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path_4 = resolution.Path, (pending_4 = resolution.Pending, (matchValue_14 = resolution.Target, (matchValue_14.tag === 2) ? afterPending(resolution.NamesCommand, pending_4, () => {
+    }), (matchValue_14 = resolution.Target, (matchValue_14.tag === 2) ? afterPending_1(() => {
         const rest_10 = resolution.Rest;
         const matchValue_12 = scanOptions(ItemModule_options(CompletionCommand_args.Items), false, helpDetail, rest_10);
         if (matchValue_12 == null) {
@@ -260,14 +257,14 @@ export function parse(environment, arguments$, cli) {
                     }
                 }
                 else {
-                    return new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowCompletionScript */ 3, [shell, (typeof commandName === "string") ? commandName : value_5(commandName)])]);
+                    return new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowCompletionScript */ 3, [shell, (typeof commandName === "string") ? commandName : value_4(commandName)])]);
                 }
             }, combine(tokenized_2.Errors, CompletionCommand_args.Run(tokenized_2.Values)));
         }
         else {
             return new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [singleton("completion"), matchValue_12])]);
         }
-    }) : ((matchValue_14.tag === 3) ? afterPending(resolution.NamesCommand, pending_4, () => {
+    }) : ((matchValue_14.tag === 3) ? afterPending_1(() => {
         const matchValue_13 = Resolve_helpTopic(empty(), cli.Root, filter((token_8) => (helpDetail(token_8.Text) == null), resolution.Rest));
         let matchResult_2, path_2, token_16, token_17, token_18, commands_1, path_3, token_19, token_20;
         if (!isEmpty(matchValue_13[2])) {
@@ -369,7 +366,7 @@ export function parse(environment, arguments$, cli) {
             default:
                 return new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* UnexpectedArgument */ 7, [token_20.Text]), token_20.Source))]);
         }
-    }) : ((matchValue_14.tag === 1) ? ((matchValue_14.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_4, defaultArg(helpDetail(matchValue_14.fields[1].fields[0].Text), HelpDetail.Short)])])) : ((matchValue_14.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue_14.fields[1].fields[0].Source))])) : ((matchValue_14.fields[1].tag === 3) ? unknownCommand(path_4, matchValue_14.fields[0], matchValue_14.fields[1].fields[0]) : afterPending(resolution.NamesCommand, pending_4, () => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_4, HelpDetail.Short])])))))) : ((matchValue_14.tag === 0) ? ((path = path_4, (namesCommand_1 = resolution.NamesCommand, (stopAtFirstPositional_1 = defaultArg((option_9 = matchValue_14.fields[0], (option_9 != null) ? option_9.StopAtFirstPositional : undefined), false), (args = matchValue_14.fields[1], (pending_1 = pending_4, (rest_9 = resolution.Rest, (options_3 = append(globalOptions, ItemModule_options(args.Items)), (builtIn = ((text) => {
+    }) : ((matchValue_14.tag === 1) ? ((matchValue_14.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_4, defaultArg(helpDetail(matchValue_14.fields[1].fields[0].Text), HelpDetail.Short)])])) : ((matchValue_14.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue_14.fields[1].fields[0].Source))])) : ((matchValue_14.fields[1].tag === 3) ? unknownCommand(path_4, matchValue_14.fields[0], matchValue_14.fields[1].fields[0]) : afterPending_1(() => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_4, HelpDetail.Short])])))))) : ((matchValue_14.tag === 0) ? ((path = path_4, (namesCommand_1 = resolution.NamesCommand, (stopAtFirstPositional_1 = exists((_arg_5) => _arg_5.StopAtFirstPositional, toArray(matchValue_14.fields[0])), (args = matchValue_14.fields[1], (pending_1 = pending_4, (rest_9 = resolution.Rest, (options_3 = append(globalOptions, ItemModule_options(args.Items)), (builtIn = ((text) => {
         let opt_1;
         const matchValue_8 = helpDetail(text);
         if (matchValue_8 == null) {
@@ -377,7 +374,7 @@ export function parse(environment, arguments$, cli) {
                 return new CliResult$2(/* ShowHelp */ 1, [path, HelpDetail.Short]);
             }
             else if (((text === "--version") && !namesCommand_1) && (cli.Version != null)) {
-                return new CliResult$2(/* ShowVersion */ 2, [(opt_1 = cli.Version, (opt_1 == null) ? throwOptionHasNoValue() : ((typeof opt_1 === "string") ? opt_1 : value_5(opt_1)))]);
+                return new CliResult$2(/* ShowVersion */ 2, [(opt_1 = cli.Version, (opt_1 == null) ? throwOptionHasNoValue() : ((typeof opt_1 === "string") ? opt_1 : value_4(opt_1)))]);
             }
             else {
                 return undefined;
@@ -425,7 +422,7 @@ export function parse(environment, arguments$, cli) {
                         }
                         case 1: {
                             kept_mut = kept;
-                            errors_4_mut = cons(CliErrorModule_create(new CliErrorKind(/* MissingOptionValue */ 2, [startsWith(head(tokens_2).Text, "--", 4) ? head(tokens_2).Text : ("-" + substring(head(tokens_2).Text, (head(tokens_2).Text.length - 1) | 0)), (opt = metadata_2.Placeholder, (opt == null) ? throwOptionHasNoValue() : ((typeof opt === "string") ? opt : value_5(opt)))]), head(tokens_2).Source), errors_4);
+                            errors_4_mut = cons(CliErrorModule_create(new CliErrorKind(/* MissingOptionValue */ 2, [startsWith(head(tokens_2).Text, "--", 4) ? head(tokens_2).Text : ("-" + substring(head(tokens_2).Text, (head(tokens_2).Text.length - 1) | 0)), (opt = metadata_2.Placeholder, (opt == null) ? throwOptionHasNoValue() : ((typeof opt === "string") ? opt : value_4(opt)))]), head(tokens_2).Source), errors_4);
                             tokens_2_mut = tail(tokens_2);
                             continue loop;
                         }
@@ -460,7 +457,7 @@ export function parse(environment, arguments$, cli) {
             case 0: {
                 if (matchValue_4.fields[1] != null) {
                     matchResult_4 = 1;
-                    name_1 = ((typeof matchValue_4.fields[1] === "string") ? matchValue_4.fields[1] : value_5(matchValue_4.fields[1]));
+                    name_1 = ((typeof matchValue_4.fields[1] === "string") ? matchValue_4.fields[1] : value_4(matchValue_4.fields[1]));
                 }
                 else {
                     matchResult_4 = 2;
@@ -535,7 +532,15 @@ export function parse(environment, arguments$, cli) {
         else {
             return false;
         }
-    }, list_6), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9])))))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [(opt_2 = cli.Version, (opt_2 == null) ? throwOptionHasNoValue() : ((typeof opt_2 === "string") ? opt_2 : value_5(opt_2)))])]))))))))))) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path_4 = resolution.Path, (pending_4 = resolution.Pending, (matchValue_14 = resolution.Target, (matchValue_14.tag === 2) ? afterPending(resolution.NamesCommand, pending_4, () => {
+    }, list_6), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9])))))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [(opt_2 = cli.Version, (opt_2 == null) ? throwOptionHasNoValue() : ((typeof opt_2 === "string") ? opt_2 : value_4(opt_2)))])])))))))))))) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path_4 = resolution.Path, (pending_4 = resolution.Pending, (afterPending_1 = ((run_1) => {
+        const matchValue_11 = tokenize(environment, cli.Configuration, false, builtInOptions(resolution.NamesCommand), cli.Globals.Items, pending_4).Errors;
+        if (isEmpty(matchValue_11)) {
+            return run_1();
+        }
+        else {
+            return new FSharpResult$2(/* Error */ 1, [matchValue_11]);
+        }
+    }), (matchValue_14 = resolution.Target, (matchValue_14.tag === 2) ? afterPending_1(() => {
         const rest_10 = resolution.Rest;
         const matchValue_12 = scanOptions(ItemModule_options(CompletionCommand_args.Items), false, helpDetail, rest_10);
         if (matchValue_12 == null) {
@@ -552,14 +557,14 @@ export function parse(environment, arguments$, cli) {
                     }
                 }
                 else {
-                    return new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowCompletionScript */ 3, [shell, (typeof commandName === "string") ? commandName : value_5(commandName)])]);
+                    return new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowCompletionScript */ 3, [shell, (typeof commandName === "string") ? commandName : value_4(commandName)])]);
                 }
             }, combine(tokenized_2.Errors, CompletionCommand_args.Run(tokenized_2.Values)));
         }
         else {
             return new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [singleton("completion"), matchValue_12])]);
         }
-    }) : ((matchValue_14.tag === 3) ? afterPending(resolution.NamesCommand, pending_4, () => {
+    }) : ((matchValue_14.tag === 3) ? afterPending_1(() => {
         const matchValue_13 = Resolve_helpTopic(empty(), cli.Root, filter((token_8) => (helpDetail(token_8.Text) == null), resolution.Rest));
         let matchResult_5, path_2, token_16, token_17, token_18, commands_1, path_3, token_19, token_20;
         if (!isEmpty(matchValue_13[2])) {
@@ -661,7 +666,7 @@ export function parse(environment, arguments$, cli) {
             default:
                 return new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(new CliErrorKind(/* UnexpectedArgument */ 7, [token_20.Text]), token_20.Source))]);
         }
-    }) : ((matchValue_14.tag === 1) ? ((matchValue_14.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_4, defaultArg(helpDetail(matchValue_14.fields[1].fields[0].Text), HelpDetail.Short)])])) : ((matchValue_14.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue_14.fields[1].fields[0].Source))])) : ((matchValue_14.fields[1].tag === 3) ? unknownCommand(path_4, matchValue_14.fields[0], matchValue_14.fields[1].fields[0]) : afterPending(resolution.NamesCommand, pending_4, () => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_4, HelpDetail.Short])])))))) : ((matchValue_14.tag === 0) ? ((path = path_4, (namesCommand_1 = resolution.NamesCommand, (stopAtFirstPositional_1 = defaultArg((option_9 = matchValue_14.fields[0], (option_9 != null) ? option_9.StopAtFirstPositional : undefined), false), (args = matchValue_14.fields[1], (pending_1 = pending_4, (rest_9 = resolution.Rest, (options_3 = append(globalOptions, ItemModule_options(args.Items)), (builtIn = ((text) => {
+    }) : ((matchValue_14.tag === 1) ? ((matchValue_14.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_4, defaultArg(helpDetail(matchValue_14.fields[1].fields[0].Text), HelpDetail.Short)])])) : ((matchValue_14.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue_14.fields[1].fields[0].Source))])) : ((matchValue_14.fields[1].tag === 3) ? unknownCommand(path_4, matchValue_14.fields[0], matchValue_14.fields[1].fields[0]) : afterPending_1(() => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path_4, HelpDetail.Short])])))))) : ((matchValue_14.tag === 0) ? ((path = path_4, (namesCommand_1 = resolution.NamesCommand, (stopAtFirstPositional_1 = exists((_arg_5) => _arg_5.StopAtFirstPositional, toArray(matchValue_14.fields[0])), (args = matchValue_14.fields[1], (pending_1 = pending_4, (rest_9 = resolution.Rest, (options_3 = append(globalOptions, ItemModule_options(args.Items)), (builtIn = ((text) => {
         let opt_1;
         const matchValue_8 = helpDetail(text);
         if (matchValue_8 == null) {
@@ -669,7 +674,7 @@ export function parse(environment, arguments$, cli) {
                 return new CliResult$2(/* ShowHelp */ 1, [path, HelpDetail.Short]);
             }
             else if (((text === "--version") && !namesCommand_1) && (cli.Version != null)) {
-                return new CliResult$2(/* ShowVersion */ 2, [(opt_1 = cli.Version, (opt_1 == null) ? throwOptionHasNoValue() : ((typeof opt_1 === "string") ? opt_1 : value_5(opt_1)))]);
+                return new CliResult$2(/* ShowVersion */ 2, [(opt_1 = cli.Version, (opt_1 == null) ? throwOptionHasNoValue() : ((typeof opt_1 === "string") ? opt_1 : value_4(opt_1)))]);
             }
             else {
                 return undefined;
@@ -717,7 +722,7 @@ export function parse(environment, arguments$, cli) {
                         }
                         case 1: {
                             kept_mut_1 = kept;
-                            errors_4_mut_1 = cons(CliErrorModule_create(new CliErrorKind(/* MissingOptionValue */ 2, [startsWith(head(tokens_2).Text, "--", 4) ? head(tokens_2).Text : ("-" + substring(head(tokens_2).Text, (head(tokens_2).Text.length - 1) | 0)), (opt = metadata_2.Placeholder, (opt == null) ? throwOptionHasNoValue() : ((typeof opt === "string") ? opt : value_5(opt)))]), head(tokens_2).Source), errors_4);
+                            errors_4_mut_1 = cons(CliErrorModule_create(new CliErrorKind(/* MissingOptionValue */ 2, [startsWith(head(tokens_2).Text, "--", 4) ? head(tokens_2).Text : ("-" + substring(head(tokens_2).Text, (head(tokens_2).Text.length - 1) | 0)), (opt = metadata_2.Placeholder, (opt == null) ? throwOptionHasNoValue() : ((typeof opt === "string") ? opt : value_4(opt)))]), head(tokens_2).Source), errors_4);
                             tokens_2_mut_1 = tail(tokens_2);
                             continue loop;
                         }
@@ -752,7 +757,7 @@ export function parse(environment, arguments$, cli) {
             case 0: {
                 if (matchValue_4.fields[1] != null) {
                     matchResult_7 = 1;
-                    name_1 = ((typeof matchValue_4.fields[1] === "string") ? matchValue_4.fields[1] : value_5(matchValue_4.fields[1]));
+                    name_1 = ((typeof matchValue_4.fields[1] === "string") ? matchValue_4.fields[1] : value_4(matchValue_4.fields[1]));
                 }
                 else {
                     matchResult_7 = 2;
@@ -827,7 +832,7 @@ export function parse(environment, arguments$, cli) {
         else {
             return false;
         }
-    }, list_6), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9])))))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [(opt_2 = cli.Version, (opt_2 == null) ? throwOptionHasNoValue() : ((typeof opt_2 === "string") ? opt_2 : value_5(opt_2)))])])))))))))));
+    }, list_6), both.Run(tokenized.Values)))))))))) : (new FSharpResult$2(/* Ok */ 0, [matchValue_9])))))))))))) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [(opt_2 = cli.Version, (opt_2 == null) ? throwOptionHasNoValue() : ((typeof opt_2 === "string") ? opt_2 : value_4(opt_2)))])]))))))))))));
 }
 
 /**
@@ -966,12 +971,12 @@ export function verify(cli) {
                 const matchValue = metadata_2.ImplicitValue;
                 let matchResult, implicitValue_1;
                 if (matchValue != null) {
-                    if ((implicitValue = ((typeof matchValue === "string") ? matchValue : value_5(matchValue)), !isEmpty(metadata_2.Choices) && !contains(implicitValue, metadata_2.Choices, {
+                    if ((implicitValue = ((typeof matchValue === "string") ? matchValue : value_4(matchValue)), !isEmpty(metadata_2.Choices) && !contains(implicitValue, metadata_2.Choices, {
                         Equals: (x_7, y_6) => (x_7 === y_6),
                         GetHashCode: (x_7) => (stringHash(x_7) | 0),
                     }))) {
                         matchResult = 0;
-                        implicitValue_1 = ((typeof matchValue === "string") ? matchValue : value_5(matchValue));
+                        implicitValue_1 = ((typeof matchValue === "string") ? matchValue : value_4(matchValue));
                     }
                     else {
                         matchResult = 1;
@@ -999,6 +1004,15 @@ export function verify(cli) {
         checkNames(path_3, ItemModule_options(items_2), globalOptions, reservesVersion_1);
         const path_2 = path_3;
         const items = items_2;
+        const positionals = filter((_arg_3) => {
+            switch (_arg_3.tag) {
+                case 1:
+                case 2:
+                    return true;
+                default:
+                    return false;
+            }
+        }, ItemModule_flatten(items));
         const checkLast = (positionals_1_mut) => {
             checkLast:
             while (true) {
@@ -1059,15 +1073,7 @@ export function verify(cli) {
                 break;
             }
         };
-        checkLast(filter((_arg_3) => {
-            switch (_arg_3.tag) {
-                case 1:
-                case 2:
-                    return true;
-                default:
-                    return false;
-            }
-        }, ItemModule_flatten(items)));
+        checkLast(positionals);
         const checkOrder = (seenOptional, items_1) => fold((seenOptional_1, item) => {
             switch (item.tag) {
                 case 5:
@@ -1108,25 +1114,16 @@ export function verify(cli) {
             }
         }, seenOptional, items_1);
         checkOrder(false, items);
-        const positionalNames = choose((_arg_4) => {
-            switch (_arg_4.tag) {
-                case 1:
-                    return _arg_4.fields[0].Name;
-                case 2:
-                    return _arg_4.fields[0];
-                default:
-                    return undefined;
-            }
-        }, ItemModule_flatten(items_2));
+        const positionalNames = choose(ItemModule_key, positionals);
         const enumerator_9 = getEnumerator(List_distinct(positionalNames, {
             Equals: (x_8, y_7) => (x_8 === y_7),
             GetHashCode: (x_8) => (stringHash(x_8) | 0),
         }));
         try {
             while (enumerator_9["System.Collections.IEnumerator.MoveNext"]()) {
-                const name_5 = enumerator_9["System.Collections.Generic.IEnumerator`1.get_Current"]();
-                if (isNullOrWhiteSpace(name_5)) {
-                    report(path_3, new CliProblemKind(/* InvalidArgumentName */ 8, [name_5]));
+                const name_4 = enumerator_9["System.Collections.Generic.IEnumerator`1.get_Current"]();
+                if (isNullOrWhiteSpace(name_4)) {
+                    report(path_2, new CliProblemKind(/* InvalidArgumentName */ 8, [name_4]));
                 }
             }
         }
@@ -1136,9 +1133,9 @@ export function verify(cli) {
         const enumerator_10 = getEnumerator(duplicates(positionalNames));
         try {
             while (enumerator_10["System.Collections.IEnumerator.MoveNext"]()) {
-                const name_6 = enumerator_10["System.Collections.Generic.IEnumerator`1.get_Current"]();
-                if (!isNullOrWhiteSpace(name_6)) {
-                    report(path_3, new CliProblemKind(/* DuplicateArgument */ 7, [name_6]));
+                const name_5 = enumerator_10["System.Collections.Generic.IEnumerator`1.get_Current"]();
+                if (!isNullOrWhiteSpace(name_5)) {
+                    report(path_2, new CliProblemKind(/* DuplicateArgument */ 7, [name_5]));
                 }
             }
         }
@@ -1172,9 +1169,9 @@ export function verify(cli) {
         const enumerator_13 = getEnumerator(names_1);
         try {
             while (enumerator_13["System.Collections.IEnumerator.MoveNext"]()) {
-                const name_7 = enumerator_13["System.Collections.Generic.IEnumerator`1.get_Current"]();
-                if ((isNullOrWhiteSpace(name_7) ? true : startsWith(name_7, "-", 4)) ? true : (name_7.indexOf(" ") >= 0)) {
-                    report(path_4, new CliProblemKind(/* InvalidCommandName */ 12, [name_7]));
+                const name_6 = enumerator_13["System.Collections.Generic.IEnumerator`1.get_Current"]();
+                if ((isNullOrWhiteSpace(name_6) ? true : startsWith(name_6, "-", 4)) ? true : (name_6.indexOf(" ") >= 0)) {
+                    report(path_4, new CliProblemKind(/* InvalidCommandName */ 12, [name_6]));
                 }
             }
         }
@@ -1190,7 +1187,7 @@ export function verify(cli) {
         finally {
             disposeSafe(enumerator_14);
         }
-        const matchValue_1 = filter((_arg_5) => _arg_5.IsDefault, commands);
+        const matchValue_1 = filter((_arg_4) => _arg_4.IsDefault, commands);
         let matchResult_2, defaults;
         if (!isEmpty(matchValue_1)) {
             if (!isEmpty(tail(matchValue_1))) {
@@ -1206,7 +1203,7 @@ export function verify(cli) {
         }
         switch (matchResult_2) {
             case 0: {
-                report(path_4, new CliProblemKind(/* MultipleDefaultCommands */ 16, [map((_arg_6) => _arg_6.Name, defaults)]));
+                report(path_4, new CliProblemKind(/* MultipleDefaultCommands */ 16, [map((_arg_5) => _arg_5.Name, defaults)]));
                 break;
             }
         }
@@ -1214,9 +1211,9 @@ export function verify(cli) {
             const enumerator_15 = getEnumerator(names_1);
             try {
                 while (enumerator_15["System.Collections.IEnumerator.MoveNext"]()) {
-                    const name_9 = enumerator_15["System.Collections.Generic.IEnumerator`1.get_Current"]();
-                    if (((name_9 === "completion") ? true : (name_9 === "__complete")) ? true : (cli.HelpCommand && (name_9 === "help"))) {
-                        report(path_4, new CliProblemKind(/* ReservedCommand */ 14, [name_9]));
+                    const name_8 = enumerator_15["System.Collections.Generic.IEnumerator`1.get_Current"]();
+                    if (((name_8 === "completion") ? true : (name_8 === "__complete")) ? true : (cli.HelpCommand && (name_8 === "help"))) {
+                        report(path_4, new CliProblemKind(/* ReservedCommand */ 14, [name_8]));
                     }
                 }
             }
@@ -1264,7 +1261,7 @@ export function verify(cli) {
     if (matchValue_3 == null) {
     }
     else {
-        report(empty(), new CliProblemKind(/* GlobalArgument */ 6, [(typeof matchValue_3 === "string") ? matchValue_3 : value_5(matchValue_3)]));
+        report(empty(), new CliProblemKind(/* GlobalArgument */ 6, [(typeof matchValue_3 === "string") ? matchValue_3 : value_4(matchValue_3)]));
     }
     const matchValue_4 = cli.Root;
     if (matchValue_4.tag === 0) {
@@ -1287,6 +1284,9 @@ export function runWith(runtime, arguments$, handler, cli) {
         const codes = runtime.ExitCodes;
         const arguments$_1 = ofSeq(arguments$);
         const cancelled = () => isCancellationRequested(runtime.CancellationToken);
+        const error = (message) => {
+            runtime.Error((runtime.ErrorStyle.Error("error:") + " ") + message);
+        };
         return builder$0040.TryWith(builder$0040.Delay(() => {
             let style_1, invocation;
             const problems = runtime.Verify ? verify(cli) : empty();
@@ -1326,14 +1326,14 @@ export function runWith(runtime, arguments$, handler, cli) {
             }
             else {
                 return builder$0040.Combine(builder$0040.For(problems, (_arg) => {
-                    runtime.Error((runtime.ErrorStyle.Error("error:") + " ") + CliProblemModule_message(cli.Name, _arg));
+                    error(CliProblemModule_message(cli.Name, _arg));
                     return builder$0040.Zero();
                 }), builder$0040.Delay(() => builder$0040.Return(codes.HandlerFailure)));
             }
         }), (_arg_3) => {
-            const error = _arg_3;
+            const exn = _arg_3;
             const isInterrupted = cancelled();
-            return builder$0040.Combine(!(isInterrupted && isCancellation(error)) ? ((runtime.Error((runtime.ErrorStyle.Error("error:") + " ") + describe(runtime.Verify, error)), builder$0040.Zero())) : builder$0040.Zero(), builder$0040.Delay(() => (isInterrupted ? builder$0040.Return(codes.Interrupted) : builder$0040.Return(codes.HandlerFailure))));
+            return builder$0040.Combine(!(isInterrupted && isCancellation(exn)) ? ((error(describe(runtime.Verify, exn)), builder$0040.Zero())) : builder$0040.Zero(), builder$0040.Delay(() => (isInterrupted ? builder$0040.Return(codes.Interrupted) : builder$0040.Return(codes.HandlerFailure))));
         });
     }));
 }
