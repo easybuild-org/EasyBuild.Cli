@@ -23,11 +23,11 @@ let cli = Cli.create "my-app" |> Cli.withArgs port
 let environment = Map [ "MY_APP_PORT", "9000" ]
 
 match Cli.parse environment.TryFind [ "--port"; "80" ] cli with
-| Ok(CliResult.Parsed(_, 80)) -> printfn "The command line wins"
+| Ok(CliResult.Parsed(_, 80, _)) -> printfn "The command line wins"
 | other -> failwith $"Unexpected: %A{other}"
 
 match Cli.parse environment.TryFind [] cli with
-| Ok(CliResult.Parsed(_, 9000)) -> printfn "Then the environment variable"
+| Ok(CliResult.Parsed(_, 9000, _)) -> printfn "Then the environment variable"
 | other -> failwith $"Unexpected: %A{other}"
 ```
 

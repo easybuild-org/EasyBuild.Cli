@@ -126,7 +126,7 @@ let tests =
                                 arguments
                                 (Cli.create "app" |> Cli.withArgs bare)
                         with
-                        | Ok(CliResult.Parsed((), values)) -> Ok values
+                        | Ok(CliResult.Parsed((), values, _)) -> Ok values
                         | Ok other -> failwith $"unexpected %A{other}"
                         | Error errors -> Error(errors |> List.map _.Kind)
 

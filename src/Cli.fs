@@ -173,8 +173,8 @@ module Cli =
                     return codes.HandlerFailure
                 | [] ->
                     match parse runtime.Environment arguments cli with
-                    | Ok(CliResult.Parsed(globals, command)) ->
-                        for message in Report.deprecations cli arguments do
+                    | Ok(CliResult.Parsed(globals, command, warnings)) ->
+                        for message in warnings do
                             runtime.Error(Report.warning runtime.ErrorStyle message)
 
                         let! code = handler globals command runtime.CancellationToken

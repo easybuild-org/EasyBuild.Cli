@@ -70,8 +70,8 @@ module Shell =
 /// What the command line asks for.
 [<RequireQualifiedAccess>]
 type CliResult<'Globals, 'Command> =
-    /// Run a command with these values.
-    | Parsed of globals: 'Globals * command: 'Command
+    /// Run a command with these values. <c>warnings</c> are the deprecation warnings of the command line, as <c>Report.deprecations</c> gives them.
+    | Parsed of globals: 'Globals * command: 'Command * warnings: string list
     /// Show the help of the command at <c>path</c>.
     | ShowHelp of path: string list * detail: HelpDetail
     /// Show the version.

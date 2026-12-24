@@ -143,7 +143,7 @@ let private evaluate
         |> String.concat "\n"
     | [] ->
         match Cli.parse environment.TryFind arguments cli with
-        | Ok(CliResult.Parsed(globals, command)) ->
+        | Ok(CliResult.Parsed(globals, command, _)) ->
             let parsed = style.Hint "Parsed " + format types.Command (box command)
 
             if types.Globals = typeof<unit> then
