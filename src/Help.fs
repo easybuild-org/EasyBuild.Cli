@@ -312,8 +312,17 @@ module Help =
             }
         )
 
+    let rec private alternativeOptions (alternatives: Item list list) =
+        alternatives
+        |> List.collect (
+            function
+            | [ Item.Exclusive nested ]
+            | [ Item.Section(_, [ Item.Exclusive nested ]) ] -> alternativeOptions nested
+            | alternative -> [ Item.options alternative ]
+        )
+
     let private alternativeGroups (alternatives: Item list list) =
-        let groups = alternatives |> List.map Item.options
+        let groups = alternativeOptions alternatives
 
         if groups |> List.exists (fun options -> (visible options).Length > 1) then
             groups
