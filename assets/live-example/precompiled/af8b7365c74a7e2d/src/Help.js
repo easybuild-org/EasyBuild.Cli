@@ -1,6 +1,6 @@
 
 import { toStringOrEmpty, Record } from "fable-library-js/Types.js";
-import { option_type, char_type, list_type, record_type, lambda_type, string_type } from "fable-library-js/Reflection.js";
+import { option_type, char_type, bool_type, list_type, record_type, lambda_type, string_type } from "fable-library-js/Reflection.js";
 import { green, yellow, red, underline, bold } from "../fable_modules/Scriptorium.Ink.1.1.0/Ink.fs.js";
 import { reduce, max as max_1, reverse, fold, ofArray, tryLast, ofArrayWithTail, cons, tail, head, append as append_1, concat, length, choose, collect, exists, map, singleton, empty, isEmpty, filter } from "fable-library-js/List.js";
 import { Description_firstParagraph, Description_normalize } from "./Types.js";
@@ -58,15 +58,16 @@ export function HelpEntry_$reflection() {
  * A section of a help page.
  */
 export class HelpSection extends Record {
-    constructor(Title, Groups) {
+    constructor(Title, Groups, Wrap) {
         super();
         this.Title = Title;
         this.Groups = Groups;
+        this.Wrap = Wrap;
     }
 }
 
 export function HelpSection_$reflection() {
-    return record_type("EasyBuild.Cli.HelpSection", [], HelpSection, () => [["Title", string_type], ["Groups", list_type(list_type(HelpEntry_$reflection()))]]);
+    return record_type("EasyBuild.Cli.HelpSection", [], HelpSection, () => [["Title", string_type], ["Groups", list_type(list_type(HelpEntry_$reflection()))], ["Wrap", bool_type]]);
 }
 
 /**
@@ -96,7 +97,7 @@ function Help_groupedSection(title, groups) {
         return empty();
     }
     else {
-        return singleton(new HelpSection(title, matchValue));
+        return singleton(new HelpSection(title, matchValue, true));
     }
 }
 
@@ -448,10 +449,10 @@ function Help_installSection(detail, commandName) {
             return empty();
         }
         else {
-            return Help_section("Install", toList(delay(() => collect_1((shell) => {
+            return map((installSection) => (new HelpSection(installSection.Title, installSection.Groups, false)), Help_section("Install", toList(delay(() => collect_1((shell) => {
                 const invocation = CompletionInstall_invocation(commandName, shell, commandName);
                 return singleton_1(Help_entry(ShellModule_name(shell), join("\n", CompletionInstall_steps(shell, invocation, commandName))));
-            }, ShellModule_all))));
+            }, ShellModule_all)))));
         }
     }
     else {
@@ -606,11 +607,12 @@ export function Help_renderWith(style, width, page) {
     return join("\n\n", toList(delay(() => {
         let text;
         return append(!isNullOrEmpty(page.Description) ? singleton_1((text = page.Description, (width == null) ? text : join("\n", Help_wrap(width, text)))) : empty_1(), delay(() => append(singleton_1(usage), delay(() => append(map((helpSection) => {
+            let width_2;
             const labelWidth = max_1(map((item) => (item.Label.length | 0), concat(helpSection.Groups)), {
                 Compare: (x, y) => (comparePrimitives(x, y) | 0),
             }) | 0;
             const descriptionColumn = ((2 + labelWidth) + 2) | 0;
-            const stacked = (width == null) ? false : (((width - descriptionColumn) | 0) < Help_minimumDescriptionWidth);
+            const stacked = (width != null) && ((helpSection.Wrap) && ((width_2 = (width | 0), ((width_2 - descriptionColumn) | 0) < Help_minimumDescriptionWidth)));
             const indented = (column, line) => {
                 if (line === "") {
                     return "";
@@ -620,9 +622,9 @@ export function Help_renderWith(style, width, page) {
                 }
             };
             return join("\n", cons(style.Heading(helpSection.Title + ":"), reduce((first_1, second) => append_1(first_1, cons("", second)), map((list_4) => collect((item_1) => {
-                let width_3, width_4;
+                let width_4, width_5;
                 const label = "  " + style.Label(item_1.Label);
-                const descriptionLines = (width != null) ? ((stacked) ? ((width_3 = (width | 0), Help_wrap(max(1, (width_3 - Help_stackedIndent) | 0), item_1.Description))) : ((width_4 = (width | 0), Help_wrap((width_4 - descriptionColumn) | 0, item_1.Description)))) : ofArray(split(item_1.Description, ["\n"], undefined, 0));
+                const descriptionLines = !helpSection.Wrap ? ofArray(split(item_1.Description, ["\n"], undefined, 0)) : ((width != null) ? ((stacked) ? ((width_4 = (width | 0), Help_wrap(max(1, (width_4 - Help_stackedIndent) | 0), item_1.Description))) : ((width_5 = (width | 0), Help_wrap((width_5 - descriptionColumn) | 0, item_1.Description)))) : ofArray(split(item_1.Description, ["\n"], undefined, 0)));
                 if (isNullOrEmpty(item_1.Description)) {
                     return singleton(label);
                 }
