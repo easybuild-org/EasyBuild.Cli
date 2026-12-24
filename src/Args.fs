@@ -7,12 +7,13 @@ open EasyBuild.Cli.Advanced
 /// Help, completion and verification read the items without parsing.
 [<NoComparison; NoEquality>]
 type Args<'T> =
-    {
-        /// The options and arguments, as a tree.
-        Items: Item list
-        /// Converts the raw values to the result, or gives all the errors.
-        Run: ParsedValues -> Result<'T, CliError list>
-    }
+    internal
+        {
+            /// The options and arguments, as a tree.
+            Items: Item list
+            /// Converts the raw values to the result, or gives all the errors.
+            Run: ParsedValues -> Result<'T, CliError list>
+        }
 
 module internal Parsing =
 

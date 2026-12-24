@@ -3,7 +3,7 @@ namespace EasyBuild.Cli.Advanced
 open EasyBuild.Cli
 
 /// One raw value and its source.
-type Token =
+type internal Token =
     {
         /// The raw text.
         Text: string
@@ -15,7 +15,7 @@ type Token =
 
 /// The definition of an option or a flag that help, completion and verification read.
 [<NoComparison; NoEquality>]
-type OptionMetadata =
+type internal OptionMetadata =
     {
         /// The long name, for example <c>--port</c>.
         Long: string
@@ -84,7 +84,7 @@ module internal OptionMetadata =
 
 /// The definition of a positional argument that help, completion and verification read.
 [<NoComparison; NoEquality>]
-type ArgumentMetadata =
+type internal ArgumentMetadata =
     {
         /// The name in help, for example <c>&lt;PROJECT&gt;</c>.
         Name: string
@@ -112,7 +112,7 @@ type ArgumentMetadata =
 
 /// One node of the definition of an <c>Args&lt;'T&gt;</c>.
 [<RequireQualifiedAccess; NoComparison; NoEquality>]
-type Item =
+type internal Item =
     /// An option or a flag.
     | Option of OptionMetadata
     /// A positional argument.
@@ -127,11 +127,11 @@ type Item =
     | Section of heading: string * items: Item list
 
 /// The raw values of a command line, by option name or argument name.
-type ParsedValues = System.Collections.Generic.IReadOnlyDictionary<string, Token list>
+type internal ParsedValues = System.Collections.Generic.IReadOnlyDictionary<string, Token list>
 
 /// Functions to read the items of an <c>Args&lt;'T&gt;</c>.
 [<RequireQualifiedAccess>]
-module Item =
+module internal Item =
 
     /// <summary>
     /// Gives the options and arguments without the groups that contain them.

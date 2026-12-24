@@ -7,7 +7,7 @@ open type Scriptorium.Quill.Test
 
 let noEnvironment (_: string) : string option = None
 
-let items =
+let internal items =
     args {
         let! _ = Argument.create "<PROJECT>" Value.file |> Argument.required
 

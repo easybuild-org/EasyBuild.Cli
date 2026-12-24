@@ -14,7 +14,7 @@ type ValueHint =
     | Directory
 
 /// The path to complete in the text that the user typed.
-type PathCompletion =
+type internal PathCompletion =
     {
         /// The kind of path.
         Hint: ValueHint
@@ -36,26 +36,27 @@ type CompletionCandidate =
 /// Help, completion and error messages read the other fields.
 [<NoComparison; NoEquality>]
 type Value<'T> =
-    {
-        /// The name of the value in help, for example <c>&lt;INTEGER&gt;</c>.
-        Placeholder: string
-        /// Converts the raw text. An <c>Error</c> contains the message that the user sees.
-        Parse: string -> Result<'T, string>
-        /// Writes a value back as text. Help uses it to show a default value.
-        Format: ('T -> string) option
-        /// The accepted texts, when the list is closed. Completion offers them, and help shows them as possible values when the placeholder does not list them. <c>Cli.verify</c> reports an implicit value that is not in this list.
-        Choices: string list
-        /// The kind of path that completion offers.
-        Hint: ValueHint
-        /// Gives the path to complete in the typed text. Without it, completion uses <c>Hint</c> for the full text.
-        PathCompletion: (string -> PathCompletion) option
-        /// Gives completion candidates for the text that the user typed.
-        Complete: (string -> CompletionCandidate list) option
-        /// A short text that help shows in brackets after the description.
-        Note: string option
-        /// The mistakes in the definition of the value. <c>Cli.verify</c> reports them.
-        Mistakes: string list
-    }
+    internal
+        {
+            /// The name of the value in help, for example <c>&lt;INTEGER&gt;</c>.
+            Placeholder: string
+            /// Converts the raw text. An <c>Error</c> contains the message that the user sees.
+            Parse: string -> Result<'T, string>
+            /// Writes a value back as text. Help uses it to show a default value.
+            Format: ('T -> string) option
+            /// The accepted texts, when the list is closed. Completion offers them, and help shows them as possible values when the placeholder does not list them. <c>Cli.verify</c> reports an implicit value that is not in this list.
+            Choices: string list
+            /// The kind of path that completion offers.
+            Hint: ValueHint
+            /// Gives the path to complete in the typed text. Without it, completion uses <c>Hint</c> for the full text.
+            PathCompletion: (string -> PathCompletion) option
+            /// Gives completion candidates for the text that the user typed.
+            Complete: (string -> CompletionCandidate list) option
+            /// A short text that help shows in brackets after the description.
+            Note: string option
+            /// The mistakes in the definition of the value. <c>Cli.verify</c> reports them.
+            Mistakes: string list
+        }
 
 [<RequireQualifiedAccess>]
 type internal ValueCompletion =
