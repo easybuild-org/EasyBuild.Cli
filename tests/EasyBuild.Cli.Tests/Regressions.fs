@@ -1663,7 +1663,7 @@ let tests =
                         Help.page (Cli.create "app" |> Cli.withArgs heading) HelpDetail.Short []
 
                     assertThat
-                        (page.Sections |> List.map _.Title)
+                        (page.Sections |> List.map _.Heading)
                         (isEqualTo
                             [
                                 "Options"
@@ -2016,7 +2016,7 @@ let tests =
                     assertThat page.Usage (isEqualTo "app build [OPTIONS] --user <VALUE> [<FILE>]")
 
                     assertThat
-                        (page.Sections |> List.map _.Title)
+                        (page.Sections |> List.map _.Heading)
                         (isEqualTo
                             [
                                 "Arguments"

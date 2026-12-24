@@ -341,7 +341,7 @@ let tests =
                     let leafPage = Help.page leafCli HelpDetail.Long []
 
                     assertThat
-                        (leafPage.Sections |> List.map _.Title)
+                        (leafPage.Sections |> List.map _.Heading)
                         (isEqualTo
                             [
                                 "Options"
@@ -365,7 +365,7 @@ let tests =
                     let groupPage = Help.page groupCli HelpDetail.Long []
 
                     assertThat
-                        (groupPage.Sections |> List.map _.Title)
+                        (groupPage.Sections |> List.map _.Heading)
                         (isEqualTo
                             [
                                 "Commands"
