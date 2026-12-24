@@ -5,7 +5,7 @@ open EasyBuild.Cli.Advanced
 open Scriptorium.Nib.Assertion
 open type Scriptorium.Quill.Test
 
-let fromCommandLine (entries: (string * string list) list) : ParsedValues =
+let internal fromCommandLine (entries: (string * string list) list) : ParsedValues =
     let mutable index = 0
 
     entries
@@ -27,7 +27,7 @@ let fromCommandLine (entries: (string * string list) list) : ParsedValues =
     |> Map.ofList
     :> ParsedValues
 
-let fromEnvironment (key: string) (variable: string) (text: string) : ParsedValues =
+let internal fromEnvironment (key: string) (variable: string) (text: string) : ParsedValues =
     Map.ofList
         [
             key,
@@ -41,7 +41,7 @@ let fromEnvironment (key: string) (variable: string) (text: string) : ParsedValu
         ]
     :> ParsedValues
 
-let noValues: ParsedValues = Map.empty
+let internal noValues: ParsedValues = Map.empty
 
 let keys (args: Args<'T>) =
     args.Items |> Item.flatten |> List.choose Item.key

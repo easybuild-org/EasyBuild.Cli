@@ -43,6 +43,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="EasyBuild.Cli.Tests" />
+        <InternalsVisibleTo Include="Live" />
         <!-- What IsAotCompatible gives, without its Microsoft.NET.ILLink.Tasks reference, whose version follows the SDK and breaks the lock file. -->
         <AssemblyMetadata Include="IsTrimmable" Value="True" />
     </ItemGroup>

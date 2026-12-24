@@ -5,22 +5,23 @@ namespace EasyBuild.Cli
 /// <c>'Globals</c> is the value of the global options. <c>'Command</c> is the value of the command that the user runs.
 [<NoComparison; NoEquality>]
 type Cli<'Globals, 'Command> =
-    {
-        /// The program name in help and in error messages.
-        Name: string
-        /// The text that <c>--version</c> shows.
-        Version: string option
-        /// The description at the top of the root help.
-        Description: string
-        /// The global options. The user can give them before or after the command.
-        Globals: Args<'Globals>
-        /// The commands, or the options and arguments of a CLI without commands.
-        Root: Node<'Command>
-        /// Reads a configuration key. See <c>CliOption.withConfigurationKey</c>.
-        Configuration: string -> string option
-        /// True when <c>help</c> is a command of the root.
-        HelpCommand: bool
-    }
+    internal
+        {
+            /// The program name in help and in error messages.
+            Name: string
+            /// The text that <c>--version</c> shows.
+            Version: string option
+            /// The description at the top of the root help.
+            Description: string
+            /// The global options. The user can give them before or after the command.
+            Globals: Args<'Globals>
+            /// The commands, or the options and arguments of a CLI without commands.
+            Root: Node<'Command>
+            /// Reads a configuration key. See <c>CliOption.withConfigurationKey</c>.
+            Configuration: string -> string option
+            /// True when <c>help</c> is a command of the root.
+            HelpCommand: bool
+        }
 
 /// The quantity of help text.
 [<RequireQualifiedAccess>]

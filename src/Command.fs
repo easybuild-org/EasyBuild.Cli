@@ -6,26 +6,27 @@ open System.Threading.Tasks
 /// A command of the CLI. It has options and arguments, or it contains other commands.
 [<NoComparison; NoEquality>]
 type Command<'T> =
-    {
-        /// The name that the user types.
-        Name: string
-        /// The description in help. The first paragraph is the short description.
-        Description: string
-        /// Other names that the user can type.
-        Aliases: string list
-        /// Command lines that long help shows.
-        Examples: string list
-        /// True when help and completion do not show the command.
-        Hidden: bool
-        /// The message that the CLI shows when the user runs the command.
-        Deprecated: string option
-        /// True when the command runs when the user gives its group no command name.
-        IsDefault: bool
-        /// True when the parser reads all the tokens after the first positional value as positional values.
-        StopAtFirstPositional: bool
-        /// The options and arguments, or the commands of the group.
-        Node: Node<'T>
-    }
+    internal
+        {
+            /// The name that the user types.
+            Name: string
+            /// The description in help. The first paragraph is the short description.
+            Description: string
+            /// Other names that the user can type.
+            Aliases: string list
+            /// Command lines that long help shows.
+            Examples: string list
+            /// True when help and completion do not show the command.
+            Hidden: bool
+            /// The message that the CLI shows when the user runs the command.
+            Deprecated: string option
+            /// True when the command runs when the user gives its group no command name.
+            IsDefault: bool
+            /// True when the parser reads all the tokens after the first positional value as positional values.
+            StopAtFirstPositional: bool
+            /// The options and arguments, or the commands of the group.
+            Node: Node<'T>
+        }
 
 /// The content of a command.
 and [<RequireQualifiedAccess; NoComparison; NoEquality>] Node<'T> =
