@@ -30,6 +30,7 @@ let runIn (runtime: CliRuntime -> CliRuntime) (arguments: string seq) handler cl
             OutIsTerminal = false
             Width = None
             Verify = true
+            ShowExceptionDetails = true
             ExitCodes = ExitCodes.standard
             CancellationToken = CancellationToken.None
         }
@@ -122,7 +123,7 @@ let tests =
                         runIn
                             (fun runtime ->
                                 { runtime with
-                                    Verify = false
+                                    ShowExceptionDetails = false
                                 }
                             )
                             [
@@ -134,6 +135,51 @@ let tests =
 
                     assertThat outcome.Code (isEqualTo 1)
                     assertThat outcome.Error (isEqualTo [ "error: the build broke" ])
+                }
+            )
+
+            testAsync (
+                "ShowExceptionDetails alone prints the full exception of a failing handler",
+                async {
+                    let broken () : exn =
+                        // A Fable exception has no stack, a JavaScript Error has one.
+                        if Fable.Core.Compiler.isJavaScript then
+                            Fable.Core.JsInterop.emitJsExpr () "new Error('the build broke')"
+                        else
+                            Exception "the build broke"
+
+                    let failing (verify: bool) (details: bool) =
+                        runIn
+                            (fun runtime ->
+                                { runtime with
+                                    Verify = verify
+                                    ShowExceptionDetails = details
+                                }
+                            )
+                            [
+                                "build"
+                                "app.fsproj"
+                            ]
+                            (fun _ _ _ -> raise (broken ()))
+                            cli
+
+                    let! verifiedWithoutDetails = failing true false
+                    assertThat verifiedWithoutDetails.Error (isEqualTo [ "error: the build broke" ])
+
+                    for verify in
+                        [
+                            true
+                            false
+                        ] do
+                        let! detailed = failing verify true
+                        assertThat detailed.Code (isEqualTo 1)
+
+                        match detailed.Error with
+                        | [ message ] ->
+                            assertThat (message.StartsWith "error: ") isTrue
+                            assertThat (message.Contains "the build broke") isTrue
+                            assertThat (message = "error: the build broke") isFalse
+                        | lines -> failwithf "expected one error, got %A" lines
                 }
             )
 
@@ -377,7 +423,7 @@ let tests =
                         runIn
                             (fun runtime ->
                                 { runtime with
-                                    Verify = false
+                                    ShowExceptionDetails = false
                                 }
                             )
                             [

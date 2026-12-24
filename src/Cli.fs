@@ -229,7 +229,7 @@ module Cli =
                 let isInterrupted = cancelled ()
 
                 if not (isInterrupted && CliProcess.isCancellation exn) then
-                    error (CliProcess.describe runtime.Verify exn)
+                    error (CliProcess.describe runtime.ShowExceptionDetails exn)
 
                 if isInterrupted then
                     return codes.Interrupted

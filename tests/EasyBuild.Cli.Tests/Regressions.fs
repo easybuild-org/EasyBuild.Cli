@@ -2420,7 +2420,7 @@ let tests =
                         |> Run.runIn
                             (fun runtime ->
                                 { runtime with
-                                    Verify = false
+                                    ShowExceptionDetails = false
                                 }
                             )
                             []
@@ -2537,7 +2537,7 @@ let tests =
                         |> Run.runIn
                             (fun runtime ->
                                 { runtime with
-                                    Verify = false
+                                    ShowExceptionDetails = false
                                     CancellationToken = cancellation.Token
                                 }
                             )

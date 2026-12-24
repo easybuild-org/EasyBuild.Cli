@@ -53,8 +53,10 @@ type CliRuntime =
         OutIsTerminal: bool
         /// The number of columns that help wraps to. <c>None</c> does not wrap.
         Width: int option
-        /// True to run <c>Cli.verify</c> before the parser, and to show the full exception of a failed handler.
+        /// True to run <c>Cli.verify</c> before the parser.
         Verify: bool
+        /// True to print the full exception of a failed run, with its stack trace. False prints only its message.
+        ShowExceptionDetails: bool
         /// The exit codes.
         ExitCodes: ExitCodes
         /// The token that stops the handler.
@@ -128,8 +130,16 @@ module CliRuntime =
     /// Colors are on when the output is a terminal, <c>NO_COLOR</c> is not set and <c>TERM</c> is not <c>dumb</c>.
     /// <c>OutIsTerminal</c> is true when the standard output is not redirected.
     /// Help wraps to <c>COLUMNS</c>, else to the terminal width. Help does not wrap when the output is not a terminal and <c>COLUMNS</c> is not set.
-    /// Verification is on in a .NET debug build, and when <c>EASYBUILD_CLI_VERIFY</c> is <c>1</c> or <c>true</c>.
+    /// Verification and exception details are on in a .NET debug build, and when <c>EASYBUILD_CLI_VERIFY</c> is <c>1</c> or <c>true</c>.
     let system () : CliRuntime =
+        let debugging =
+            isDebugBuild ()
+            || (
+                match environment "EASYBUILD_CLI_VERIFY" with
+                | Some value -> value = "1" || value.ToLowerInvariant() = "true"
+                | None -> false
+            )
+
         {
             Environment = environment
             Out = fun text -> Console.Out.WriteLine text
@@ -146,13 +156,8 @@ module CliRuntime =
                     TextStyle.plain
             OutIsTerminal = not (isOutputRedirected ())
             Width = width ()
-            Verify =
-                isDebugBuild ()
-                || (
-                    match environment "EASYBUILD_CLI_VERIFY" with
-                    | Some value -> value = "1" || value.ToLowerInvariant() = "true"
-                    | None -> false
-                )
+            Verify = debugging
+            ShowExceptionDetails = debugging
             ExitCodes = ExitCodes.standard
             CancellationToken = CancellationToken.None
         }
