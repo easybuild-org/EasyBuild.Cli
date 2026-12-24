@@ -5,11 +5,11 @@ import { Resolve_commandPath, Resolve_tokens, Resolve_resolve } from "./Resolve.
 import { ItemModule_options } from "./Advanced.js";
 import { ofArray, collect as collect_1, singleton, item as item_1, sumBy, length, map, ofSeq, empty, isEmpty, filter, mapIndexed, cons, take, choose, append } from "fable-library-js/List.js";
 import { defaultArg, value as value_1 } from "fable-library-js/Option.js";
-import { replace, format, join } from "fable-library-js/String.js";
+import { replace, join } from "fable-library-js/String.js";
 import { tokenize } from "./Tokenizer.js";
-import { isWhiteSpace, isControl } from "fable-library-js/Char.js";
 import { empty as empty_1, singleton as singleton_1, append as append_1, delay, toList, exists, collect } from "fable-library-js/Seq.js";
-import { CliErrorModule_message, CliError, CliErrorKind } from "./Types.js";
+import { CliErrorModule_message, CliError, CliErrorKind, ControlCharacters_visible } from "./Types.js";
+import { isWhiteSpace } from "fable-library-js/Char.js";
 import { max } from "fable-library-js/Double.js";
 import { TextStyleModule_plain, Help_page } from "./Help.js";
 import { HelpDetail } from "./Definition.js";
@@ -106,27 +106,8 @@ export function Report_deprecations(cli, arguments$) {
     }, deprecatedOptions)))))));
 }
 
-function Report_visible(character) {
-    let copyOfStruct;
-    switch (character) {
-        case "\t":
-            return "\\t";
-        case "\n":
-            return "\\n";
-        case "\r":
-            return "\\r";
-        default:
-            if (isControl(character)) {
-                return "\\x" + ((copyOfStruct = ~~character.charCodeAt(0), format('{0:' + "x2" + '}', copyOfStruct)));
-            }
-            else {
-                return character;
-            }
-    }
-}
-
 function Report_quote(text) {
-    const text_1 = Array.from(collect(Report_visible, text.split(""))).join('');
+    const text_1 = Array.from(collect(ControlCharacters_visible, text.split(""))).join('');
     if ((text_1 === "") ? true : exists(isWhiteSpace, text_1.split(""))) {
         return ("\'" + replace(text_1, "\'", "\'\\\'\'")) + "\'";
     }

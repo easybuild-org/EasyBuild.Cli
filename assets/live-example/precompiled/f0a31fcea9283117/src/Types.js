@@ -1,8 +1,10 @@
 
 import { Record, Union } from "fable-library-js/Types.js";
 import { record_type, list_type, option_type, union_type, string_type, int32_type } from "fable-library-js/Reflection.js";
-import { join, substring, indexOf, replace } from "fable-library-js/String.js";
+import { isControl } from "fable-library-js/Char.js";
+import { join, substring, indexOf, replace, format } from "fable-library-js/String.js";
 import { value } from "fable-library-js/Option.js";
+import { collect } from "fable-library-js/Seq.js";
 
 /**
  * Where a raw value comes from.
@@ -54,6 +56,25 @@ export class CliError extends Record {
 
 export function CliError_$reflection() {
     return record_type("EasyBuild.Cli.CliError", [], CliError, () => [["Kind", CliErrorKind_$reflection()], ["Source", option_type(Source_$reflection())]]);
+}
+
+export function ControlCharacters_visible(character) {
+    let copyOfStruct;
+    switch (character) {
+        case "\t":
+            return "\\t";
+        case "\n":
+            return "\\n";
+        case "\r":
+            return "\\r";
+        default:
+            if (isControl(character)) {
+                return "\\x" + ((copyOfStruct = ~~character.charCodeAt(0), format('{0:' + "x2" + '}', copyOfStruct)));
+            }
+            else {
+                return character;
+            }
+    }
 }
 
 export function Description_normalize(text) {
@@ -138,37 +159,18 @@ function CliErrorModule_describe(error) {
 }
 
 /**
- * Gives the English message of an error. A value from the environment or the configuration names its source.
+ * Gives the English message of an error. A value from the environment or the configuration names its source. Control characters other than a line break are written as escapes, for example <c>\x1b</c>.
  */
 export function CliErrorModule_message(error) {
-    const matchValue = error.Source;
-    let matchResult, name, key;
-    if (matchValue != null) {
-        switch (matchValue.tag) {
-            case 1: {
-                matchResult = 0;
-                name = matchValue.fields[0];
-                break;
-            }
-            case 2: {
-                matchResult = 1;
-                key = matchValue.fields[0];
-                break;
-            }
-            default:
-                matchResult = 2;
+    let matchValue, name, key;
+    const str = Description_normalize((matchValue = error.Source, (matchValue != null) ? ((matchValue.tag === 1) ? ((name = matchValue.fields[0], `${CliErrorModule_describe(error) || ""} (from environment variable ${name || ""})`)) : ((matchValue.tag === 2) ? ((key = matchValue.fields[0], `${CliErrorModule_describe(error) || ""} (from configuration key ${key || ""})`)) : CliErrorModule_describe(error))) : CliErrorModule_describe(error)));
+    return Array.from(collect((character) => {
+        if (character === "\n") {
+            return "\n";
         }
-    }
-    else {
-        matchResult = 2;
-    }
-    switch (matchResult) {
-        case 0:
-            return `${CliErrorModule_describe(error) || ""} (from environment variable ${name || ""})`;
-        case 1:
-            return `${CliErrorModule_describe(error) || ""} (from configuration key ${key || ""})`;
-        default:
-            return CliErrorModule_describe(error);
-    }
+        else {
+            return ControlCharacters_visible(character);
+        }
+    }, str.split(""))).join('');
 }
 
