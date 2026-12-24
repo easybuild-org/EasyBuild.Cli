@@ -337,6 +337,26 @@ let tests =
             )
 
             test (
+                "list does not use the completion function of an item with choices",
+                fun _ ->
+                    let level =
+                        Value.choice
+                            [
+                                "debug", 1
+                                "info", 2
+                            ]
+                        |> Value.withCompletion (fun _ -> [ "other" ])
+
+                    assertThat
+                        ((Value.list ',' level).Complete.Value "debug," |> List.map _.Label)
+                        (isEqualTo
+                            [
+                                "debug,debug"
+                                "debug,info"
+                            ])
+            )
+
+            test (
                 "int64 parses integers beyond the range of int",
                 fun _ ->
                     assertThat (parse Value.int64 "9000000000") (isEqualTo (Ok 9_000_000_000L))
