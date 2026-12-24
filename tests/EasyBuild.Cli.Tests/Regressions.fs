@@ -2800,10 +2800,19 @@ let tests =
                         |> Cli.withHelpCommand
                         |> Cli.withCommands
                             [
-                                Args.map2
-                                    (fun verbose files -> verbose, files)
-                                    (Flag.create "--verbose" |> Flag.withShort 'v' |> Flag.bool)
-                                    (Argument.create "<FILE>" Value.string |> Argument.many)
+                                args {
+                                    let! verbose =
+                                        Flag.create "--verbose" |> Flag.withShort 'v' |> Flag.bool
+
+                                    and! _ =
+                                        CliOption.create "--output" Value.string
+                                        |> CliOption.optional
+
+                                    and! files =
+                                        Argument.create "<FILE>" Value.string |> Argument.many
+
+                                    return verbose, files
+                                }
                                 |> Command.create "build"
                                 |> asDefault
 
@@ -2822,6 +2831,15 @@ let tests =
                             ]
                             [
                                 "-v"
+                                "completion"
+                                "bash"
+                            ]
+                            [
+                                "--output"
+                                "help"
+                            ]
+                            [
+                                "--output"
                                 "completion"
                                 "bash"
                             ]

@@ -106,7 +106,9 @@ module internal Resolve =
                 commands |> List.exists (Command.matches token.Text)
 
             let isCommandOptionValue (value: Token) =
-                not (isCommandName value || Tokenizer.isOption value.Text)
+                match value with
+                | RootCommand _ when isRoot -> false
+                | _ -> not (isCommandName value || Tokenizer.isOption value.Text)
 
             let rec namesCommandAhead (tokens: Token list) =
                 match tokens with
