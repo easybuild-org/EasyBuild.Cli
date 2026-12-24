@@ -375,10 +375,8 @@ export function Value_list(separator, item) {
         const patternInput_1 = split(typed_2);
         return Value_withPrefix(patternInput_1[0], Value_pathOf(item, patternInput_1[1]));
     }, (isEmpty(item.Choices) && (item.Complete == null)) ? undefined : ((typed_1) => {
-        let matchValue_1, complete;
         const patternInput = split(typed_1);
-        const last = patternInput[1];
-        return map((candidate_1) => Value_withLabelPrefix(patternInput[0], candidate_1), filter((candidate) => startsWith(candidate.Label, last, 4), (matchValue_1 = item.Complete, (matchValue_1 == null) ? Value_labelled(item.Choices) : ((complete = matchValue_1, append(Value_labelled(item.Choices), complete(last)))))));
+        return map((candidate) => Value_withLabelPrefix(patternInput[0], candidate), Value_candidatesOf(item, patternInput[1]));
     }), (option_1 = Value_noteWithChoices(item), (option_1 != null) ? ("each: " + ((typeof option_1 === "string") ? option_1 : value_2(option_1))) : undefined), item.Mistakes);
 }
 
