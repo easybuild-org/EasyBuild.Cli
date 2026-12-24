@@ -64,6 +64,9 @@ let inDirectory (action: string -> unit) : unit =
             ] do
             File.WriteAllText(Path.Combine(directory, name), "")
 
+        Directory.CreateDirectory(Path.Combine(directory, "src")) |> ignore
+        File.WriteAllText(Path.Combine(directory, "src", "main.fs"), "")
+
         writeScript directory "marked" "easybuild-cli: completion" "shell-app"
         writeScript directory "unmarked" "" "echo ran > ran.log && shell-app"
         action directory

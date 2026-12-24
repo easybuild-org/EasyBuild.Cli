@@ -39,6 +39,14 @@ let private cases =
         "completes a new word after a relative path", input $"%s{marked} pick " "", "single"
     ]
 
+let private bashCases =
+    [
+        "completes a file after an open quote",
+        input "shell-app show --files \"my" "",
+        "my file.txt"
+        "completes a file in a directory", input "shell-app show --files sr" "ma\t", "src/main.fs"
+    ]
+
 /// fish gives the suggestion, and the other shells give the result of the command.
 let private suggestions =
     Map
@@ -66,7 +74,12 @@ let private shellTests (name: string) run (commandSuggestion: string option) =
         // A shell can take several seconds to start on a CI runner.
         Configurers.timeout 30000,
         [
-            for case, input, result in cases do
+            for case, input, result in
+                cases
+                @ (if name.StartsWith "bash" then
+                       bashCases
+                   else
+                       []) do
                 let expected =
                     if name = "fish" then
                         suggestions |> Map.tryFind case |> Option.defaultValue result

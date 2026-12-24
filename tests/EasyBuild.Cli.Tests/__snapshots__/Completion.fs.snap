@@ -1,7 +1,9 @@
 === Completion > a script registers the command name and calls __complete > bash ===
 __2e__2f_build_2e_sh_completion() {
     command grep -qF 'easybuild-cli: completion' ./build.sh 2>/dev/null || { compopt -o default 2>/dev/null; return 0; }
-    local IFS= directive path prefix kept line reply filenames action=-f
+    local IFS= directive path prefix kept line reply mode action=-f
+    # bash 3 has no compopt, so the script registers the completion with -o filenames.
+    [[ "$(type -t compopt)" == builtin ]] || mode=:filenames
     COMPREPLY=()
     {
         read -r directive
@@ -9,24 +11,26 @@ __2e__2f_build_2e_sh_completion() {
         read -r prefix
         read -r kept
         while read -r line; do COMPREPLY+=("$line"); done
-    } < <(./build.sh __complete :bash "${COMP_LINE:0:COMP_POINT}" "$2" 2>/dev/null | command tr -d '\r')
+    } < <(./build.sh __complete :bash "${COMP_LINE:0:COMP_POINT}" "$2" ${mode:+"$mode"} 2>/dev/null | command tr -d '\r')
     if [[ "$directive" == :[!n]* ]]; then
         if [[ "$directive" == ":directories" ]]; then action=-d; fi
-        # bash 3 has no compopt.
-        compopt -o filenames 2>/dev/null && filenames=1 || filenames=
+        compopt -o filenames 2>/dev/null
         while read -r line; do
             reply="$prefix$line"
             reply="${reply#"$kept"}"
             # bash adds the / only when the reply is the path.
-            if [[ -d "$line" && ( -z "$filenames" || "$reply" != "$line" ) ]]; then reply="$reply/"; fi
-            if [[ -z "$filenames" ]]; then reply=$(printf '%q' "$reply"); fi
+            if [[ -d "$line" && "$reply" != "$line" ]]; then reply="$reply/"; fi
             COMPREPLY+=("$reply")
         done < <(compgen "$action" -- "$path")
     fi
     if [[ ${#COMPREPLY[@]} -eq 1 && "${COMPREPLY[0]}" == *[/=:@,] ]]; then compopt -o nospace 2>/dev/null; fi
     return 0
 }
-complete -F __2e__2f_build_2e_sh_completion ./build.sh
+if [[ "$(type -t compopt)" == builtin ]]; then
+    complete -F __2e__2f_build_2e_sh_completion ./build.sh
+else
+    complete -o filenames -F __2e__2f_build_2e_sh_completion ./build.sh
+fi
 
 === end-snapshot ===
 
