@@ -6,8 +6,6 @@ import { CompletionDirectiveModule_name, CompletionResult_$reflection } from "./
 import { join, substring, startsWith } from "fable-library-js/String.js";
 import { defaultArg } from "fable-library-js/Option.js";
 import { ofArray, append, choose, filter, tryLast } from "fable-library-js/List.js";
-import { exists } from "fable-library-js/Seq.js";
-import { isControl } from "fable-library-js/Char.js";
 
 /**
  * The completion of one shell.
@@ -49,14 +47,7 @@ export function ShellDriverModule_answer(complete, words, kept, line) {
     const current = defaultArg(tryLast(words), "");
     const prefix = startsWith(current, result.PathPrefix, 4) ? result.PathPrefix : "";
     let candidates;
-    const list_2 = filter((candidate) => {
-        if (ShellDriverModule_without(kept, candidate.Label) !== "") {
-            return !exists(isControl, candidate.Label.split(""));
-        }
-        else {
-            return false;
-        }
-    }, result.Candidates);
+    const list_2 = filter((candidate) => (ShellDriverModule_without(kept, candidate.Label) !== ""), result.Candidates);
     candidates = choose(curry2(line)(result.Directive), list_2);
     return join("\n", append(ofArray([CompletionDirectiveModule_name(result.Directive), ShellDriverModule_without(prefix, current), prefix, kept]), candidates));
 }
