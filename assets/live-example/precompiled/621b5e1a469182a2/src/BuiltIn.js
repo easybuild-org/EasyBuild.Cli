@@ -2,9 +2,8 @@
 import { Union } from "fable-library-js/Types.js";
 import { union_type } from "fable-library-js/Reflection.js";
 import { empty, singleton, append, delay, toList } from "fable-library-js/Seq.js";
-import { tryFind } from "fable-library-js/List.js";
-import { startsWith, getCharAtIndex } from "fable-library-js/String.js";
-import { OptionMetadataModule_tryFindShort } from "./Advanced.js";
+import { isEmpty, forAll, tryFind } from "fable-library-js/List.js";
+import { ShapeModule_classify } from "./Shape.js";
 
 export class BuiltInOption extends Union {
     constructor(tag, fields) {
@@ -96,41 +95,26 @@ export function BuiltIn_isHelp(text) {
  * True for <c>-h</c>, also bundled with known short options: <c>-vh</c>, <c>-hv</c>, <c>-hp80</c>.
  */
 export function BuiltIn_isShortHelp(options, text) {
-    const shorts = (index_mut, seenHelp_mut) => {
-        shorts:
-        while (true) {
-            const index = index_mut, seenHelp = seenHelp_mut;
-            if (index >= text.length) {
-                return seenHelp;
-            }
-            else if ((text[index] ?? getCharAtIndex(text, index)) === BuiltIn_shortHelp) {
-                index_mut = ((index + 1) | 0);
-                seenHelp_mut = true;
-                continue shorts;
-            }
-            else {
-                const matchValue = OptionMetadataModule_tryFindShort(text[index] ?? getCharAtIndex(text, index), options);
-                if (matchValue == null) {
-                    return false;
-                }
-                else if (matchValue.Placeholder == null) {
-                    const metadata_1 = matchValue;
-                    index_mut = ((index + 1) | 0);
-                    seenHelp_mut = seenHelp;
-                    continue shorts;
-                }
-                else {
-                    return seenHelp;
-                }
-            }
-            break;
+    let x;
+    const matchValue = ShapeModule_classify(options, text);
+    let matchResult, unknown;
+    if (matchValue.tag === 2) {
+        if (!isEmpty(matchValue.fields[0].Unknown)) {
+            matchResult = 0;
+            unknown = matchValue.fields[0].Unknown;
         }
-    };
-    if ((startsWith(text, "-", 4) && (text.length > 1)) && !startsWith(text, "--", 4)) {
-        return shorts(1, false);
+        else {
+            matchResult = 1;
+        }
     }
     else {
-        return false;
+        matchResult = 1;
+    }
+    switch (matchResult) {
+        case 0:
+            return forAll((x = ("-" + BuiltIn_shortHelp), (y) => (x === y)), unknown);
+        default:
+            return false;
     }
 }
 

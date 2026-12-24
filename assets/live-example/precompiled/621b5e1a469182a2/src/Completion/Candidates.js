@@ -1,15 +1,14 @@
 
 import { Description_firstParagraph } from "../Types.js";
 import { ValueCompletionModule_prefixed, ValueCompletionModule_complete, CompletionCandidate } from "../Value.js";
-import { reverse, truncate, append, choose, exists, collect, fold, tail, length, head as head_1, cons, singleton, ofArray, tryFind, isEmpty, map, empty, filter } from "fable-library-js/List.js";
-import { getCharAtIndex, substring, split, startsWith } from "fable-library-js/String.js";
+import { reverse, tail, head as head_1, truncate, tryFind, ofArray, append, singleton, choose, exists, collect, fold, length, isEmpty, map, empty, filter } from "fable-library-js/List.js";
+import { substring, startsWith } from "fable-library-js/String.js";
 import { CompletionResult, CompletionDirective } from "./Types.js";
 import { value as value_2, toArray, ofNullable, defaultArg } from "fable-library-js/Option.js";
-import { ItemModule_rest, ItemModule_arguments, ItemModule_options, OptionMetadataModule_negation, OptionMetadataModule_names, ItemModule_flatten, ItemModule_key, OptionMetadata_$reflection, OptionMetadataModule_tryFindShort, OptionMetadataModule_hasName } from "../Advanced.js";
-import { arrayItem } from "fable-library-js/Array.js";
 import { Record } from "fable-library-js/Types.js";
 import { record_type, bool_type, int32_type, option_type, class_type, string_type } from "fable-library-js/Reflection.js";
-import { optionTakingValue, restOption, isOption } from "../Tokenizer.js";
+import { ItemModule_rest, OptionMetadataModule_hasName, ItemModule_arguments, ItemModule_options, OptionMetadataModule_negation, OptionMetadataModule_names, ItemModule_flatten, ItemModule_key, OptionMetadata_$reflection } from "../Advanced.js";
+import { ShapeModule_anyValue, ShapeModule_step } from "../Shape.js";
 import { FSharpSet__Contains, empty as empty_1, FSharpSet__Add } from "fable-library-js/Set.js";
 import { comparePrimitives } from "fable-library-js/Util.js";
 import { empty as empty_2, singleton as singleton_1, append as append_1, delay, toList, exists as exists_1, map as map_1 } from "fable-library-js/Seq.js";
@@ -75,64 +74,6 @@ function restValues(metadata, current) {
     }
 }
 
-function optionsIn(options, token) {
-    const long = (name) => {
-        const option_1 = tryFind((metadata) => OptionMetadataModule_hasName(name, metadata), options);
-        if (option_1 != null) {
-            return option_1.Long;
-        }
-        else {
-            return undefined;
-        }
-    };
-    if (startsWith(token, "--", 4)) {
-        const name_1 = arrayItem(0, split(token, ["="], undefined, 0));
-        const matchValue = long(name_1);
-        if (matchValue == null) {
-            if (startsWith(name_1, "--no-", 4)) {
-                return ofArray(toArray(long("--" + substring(name_1, 5))));
-            }
-            else {
-                return empty();
-            }
-        }
-        else {
-            return singleton((typeof matchValue === "string") ? matchValue : value_2(matchValue));
-        }
-    }
-    else {
-        const shorts = (index_mut, found_mut) => {
-            shorts:
-            while (true) {
-                const index = index_mut, found = found_mut;
-                if (index >= token.length) {
-                    return found;
-                }
-                else {
-                    const matchValue_1 = OptionMetadataModule_tryFindShort(token[index] ?? getCharAtIndex(token, index), options);
-                    if (matchValue_1 == null) {
-                        index_mut = ((index + 1) | 0);
-                        found_mut = found;
-                        continue shorts;
-                    }
-                    else if (matchValue_1.Placeholder != null) {
-                        const metadata_2 = matchValue_1;
-                        return cons(metadata_2.Long, found);
-                    }
-                    else {
-                        const metadata_3 = matchValue_1;
-                        index_mut = ((index + 1) | 0);
-                        found_mut = cons(metadata_3.Long, found);
-                        continue shorts;
-                    }
-                }
-                break;
-            }
-        };
-        return shorts(1, empty());
-    }
-}
-
 class Context extends Record {
     constructor(Used, Option, RestOption, Operands, OnlyOperands) {
         super();
@@ -153,42 +94,61 @@ function context(options, stopAtFirstPositional, tokens) {
         loop:
         while (true) {
             const context_1 = context_1_mut, tokens_1 = tokens_1_mut;
-            if (!isEmpty(tokens_1)) {
-                if (head_1(tokens_1) === "--") {
-                    return new Context(context_1.Used, context_1.Option, context_1.RestOption, (context_1.Operands + length(tail(tokens_1))) | 0, true);
-                }
-                else if (isOption(head_1(tokens_1))) {
-                    const context_2 = new Context(fold(FSharpSet__Add, context_1.Used, optionsIn(options, head_1(tokens_1))), context_1.Option, context_1.RestOption, context_1.Operands, context_1.OnlyOperands);
-                    const matchValue = restOption(options, head_1(tokens_1));
-                    const matchValue_1 = optionTakingValue(options, head_1(tokens_1));
-                    if (matchValue == null) {
+            const matchValue = ShapeModule_step(options, ShapeModule_anyValue, tokens_1);
+            if (matchValue != null) {
+                switch (matchValue.Shape.tag) {
+                    case 0: {
+                        const rest_1 = matchValue.Rest;
+                        return new Context(context_1.Used, context_1.Option, context_1.RestOption, (context_1.Operands + length(rest_1)) | 0, true);
+                    }
+                    case 2: {
+                        const option = matchValue.Shape.fields[0];
+                        const step = matchValue;
+                        const context_2 = new Context(fold((used, metadata) => FSharpSet__Add(used, metadata.Long), context_1.Used, option.Known), context_1.Option, context_1.RestOption, context_1.Operands, context_1.OnlyOperands);
+                        const matchValue_1 = option.Rest;
+                        const matchValue_2 = option.TakesNext;
+                        let matchResult, metadata_1, metadata_2;
                         if (matchValue_1 == null) {
-                            context_1_mut = context_2;
-                            tokens_1_mut = tail(tokens_1);
-                            continue loop;
-                        }
-                        else if (!isEmpty(tail(tokens_1))) {
-                            context_1_mut = context_2;
-                            tokens_1_mut = tail(tail(tokens_1));
-                            continue loop;
+                            if (matchValue_2 != null) {
+                                if (step.Value == null) {
+                                    matchResult = 1;
+                                    metadata_2 = matchValue_2;
+                                }
+                                else {
+                                    matchResult = 2;
+                                }
+                            }
+                            else {
+                                matchResult = 2;
+                            }
                         }
                         else {
-                            const metadata_1 = matchValue_1;
-                            return new Context(context_2.Used, metadata_1, context_2.RestOption, context_2.Operands, context_2.OnlyOperands);
+                            matchResult = 0;
+                            metadata_1 = matchValue_1;
+                        }
+                        switch (matchResult) {
+                            case 0:
+                                return new Context(context_2.Used, context_2.Option, metadata_1, context_2.Operands, context_2.OnlyOperands);
+                            case 1:
+                                return new Context(context_2.Used, metadata_2, context_2.RestOption, context_2.Operands, context_2.OnlyOperands);
+                            default: {
+                                context_1_mut = context_2;
+                                tokens_1_mut = step.Rest;
+                                continue loop;
+                            }
                         }
                     }
-                    else {
-                        const metadata = matchValue;
-                        return new Context(context_2.Used, context_2.Option, metadata, context_2.Operands, context_2.OnlyOperands);
-                    }
-                }
-                else if (stopAtFirstPositional) {
-                    return new Context(context_1.Used, context_1.Option, context_1.RestOption, ((context_1.Operands + 1) + length(tail(tokens_1))) | 0, true);
-                }
-                else {
-                    context_1_mut = (new Context(context_1.Used, context_1.Option, context_1.RestOption, (context_1.Operands + 1) | 0, context_1.OnlyOperands));
-                    tokens_1_mut = tail(tokens_1);
-                    continue loop;
+                    default:
+                        if ((matchValue.Rest, stopAtFirstPositional)) {
+                            const rest_2 = matchValue.Rest;
+                            return new Context(context_1.Used, context_1.Option, context_1.RestOption, ((context_1.Operands + 1) + length(rest_2)) | 0, true);
+                        }
+                        else {
+                            const rest_3 = matchValue.Rest;
+                            context_1_mut = (new Context(context_1.Used, context_1.Option, context_1.RestOption, (context_1.Operands + 1) | 0, context_1.OnlyOperands));
+                            tokens_1_mut = rest_3;
+                            continue loop;
+                        }
                 }
             }
             else {
@@ -380,11 +340,11 @@ function candidates(cli, words) {
     const globalItems = cli.Globals.Items;
     const globalOptions = ItemModule_options(globalItems);
     const resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, false, cli.Root, Resolve_tokens(patternInput[0]));
-    const pending = map((_arg) => _arg.Text, resolution.Pending);
-    const rest = map((_arg_1) => _arg_1.Text, resolution.Rest);
+    const pending = resolution.Pending;
+    const rest = resolution.Rest;
     const isRoot = isEmpty(resolution.Path);
-    const builtIns = map((_arg_2) => {
-        if (_arg_2.tag === 1) {
+    const builtIns = map((_arg) => {
+        if (_arg.tag === 1) {
             return candidate("--version", "Show the version");
         }
         else {
@@ -392,8 +352,8 @@ function candidates(cli, words) {
         }
     }, BuiltIn_options(cli.Version != null, resolution.NamesCommand));
     const completionCandidate = candidate("completion", "Print the shell completion script");
-    const builtInCommands = isRoot ? map((_arg_3) => {
-        if (_arg_3.tag === 1) {
+    const builtInCommands = isRoot ? map((_arg_1) => {
+        if (_arg_1.tag === 1) {
             return completionCandidate;
         }
         else {
@@ -458,7 +418,7 @@ function candidates(cli, words) {
         case 1:
             return completeArgs(singleton(helpCandidate), empty(), CompletionCommand_args.Items, false, rest, current);
         case 2:
-            return completeArgs(builtIns, globalItems, args.Items, exists_1((_arg_4) => _arg_4.StopAtFirstPositional, toArray(command_2)), append(pending, rest), current);
+            return completeArgs(builtIns, globalItems, args.Items, exists_1((_arg_2) => _arg_2.StopAtFirstPositional, toArray(command_2)), append(pending, rest), current);
         case 3: {
             let patternInput_1;
             const matchValue_3 = Resolve_defaultLeaf(commands_2);
