@@ -227,23 +227,34 @@ module Args =
         map2 (fun mapping value -> mapping value) accumulated next
 
     /// <summary>
-    /// Checks the complete result, and can change its type. The parser reports its error with the other usage errors.
+    /// Transforms the complete result with a function that can fail. An <c>Error</c> contains the message that the user sees.
+    ///
+    /// The parser reports the error with the other usage errors.
     /// </summary>
-    /// <param name="check">The function that gives the new result, or <c>Error message</c> for a wrong one.</param>
+    /// <param name="mapping">The function that transforms the result, or gives <c>Error message</c> for a wrong one.</param>
     /// <param name="args">The options and arguments.</param>
-    let validate (check: 'T -> Result<'U, string>) (args: Args<'T>) : Args<'U> =
+    let tryMap (mapping: 'T -> Result<'U, string>) (args: Args<'T>) : Args<'U> =
         {
             Items = args.Items
             Run =
                 fun values ->
                     args.Run values
                     |> Result.bind (fun value ->
-                        check value
+                        mapping value
                         |> Result.mapError (fun message ->
                             [ CliError.create (CliErrorKind.Validation message) None ]
                         )
                     )
         }
+
+    /// <summary>
+    /// Adds a check on the complete result. An <c>Error</c> contains the message that the user sees.
+    ///
+    /// The parser reports the error with the other usage errors.
+    /// </summary>
+    /// <param name="check">The function that gives <c>Error message</c> for a wrong result.</param>
+    /// <param name="args">The options and arguments.</param>
+    let validate (check: 'T -> Result<'T, string>) (args: Args<'T>) : Args<'T> = tryMap check args
 
     /// <summary>
     /// Accepts exactly one of the alternatives.

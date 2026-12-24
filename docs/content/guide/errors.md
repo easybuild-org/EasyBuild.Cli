@@ -63,7 +63,8 @@ Each mistake has its own message:
 You can write some of them yourself:
 
 - the text after `--port:` comes from the [value](values.md#your-own-values)
-- [`Args.validate`](combining.md#checking-several-options-together) sets the whole message
+- [`Args.validate` and `Args.tryMap`](combining.md#checking-several-options-together) set the whole
+  message
 
 A control character in a message, other than a line break, is written as an escape, for example
 `\x1b`.

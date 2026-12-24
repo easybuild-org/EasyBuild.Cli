@@ -790,12 +790,12 @@ let tests =
             )
 
             test (
-                "validate can change the type of the result",
+                "tryMap can change the type of the result",
                 fun _ ->
                     let jobs =
                         CliOption.create "--jobs" Value.int
                         |> CliOption.required
-                        |> Args.validate (fun jobs ->
+                        |> Args.tryMap (fun jobs ->
                             if jobs > 0 then
                                 Ok $"%i{jobs} jobs"
                             else
@@ -805,6 +805,26 @@ let tests =
                     assertThat
                         (jobs.Run(fromCommandLine [ "--jobs", [ "4" ] ]))
                         (isEqualTo (Ok "4 jobs"))
+
+                    assertThat
+                        (jobs.Run(fromCommandLine [ "--jobs", [ "0" ] ]) |> kinds)
+                        (isEqualTo [ CliErrorKind.Validation "--jobs must be positive" ])
+            )
+
+            test (
+                "validate keeps a valid result",
+                fun _ ->
+                    let jobs =
+                        CliOption.create "--jobs" Value.int
+                        |> CliOption.required
+                        |> Args.validate (fun jobs ->
+                            if jobs > 0 then
+                                Ok jobs
+                            else
+                                Error "--jobs must be positive"
+                        )
+
+                    assertThat (jobs.Run(fromCommandLine [ "--jobs", [ "4" ] ])) (isEqualTo (Ok 4))
 
                     assertThat
                         (jobs.Run(fromCommandLine [ "--jobs", [ "0" ] ]) |> kinds)
