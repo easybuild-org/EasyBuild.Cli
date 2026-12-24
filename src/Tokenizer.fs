@@ -13,6 +13,8 @@ type Tokenized =
         /// The keys are the main names: <c>Args.Run</c> never sees an alias or a short name.
         Values: ParsedValues
         Errors: CliError list
+        /// The main names of the options that have an error, and of the options that an unknown option suggests.
+        Blamed: string list
         /// The positional values from the one after an unknown option, which can be its value. Their place is not sure.
         Uncertain: Source list
     }
@@ -33,6 +35,7 @@ let tokenize
 
     let values = Dictionary<string, ResizeArray<Token>>()
     let errors = ResizeArray<CliError>()
+    let blamed = ResizeArray<string>()
     let operands = ResizeArray<Token>()
     let mutable uncertain: Token option = None
 
@@ -43,6 +46,11 @@ let tokenize
 
     let fail (kind: CliErrorKind) (token: Token) =
         errors.Add(CliError.create kind (Some token.Source))
+
+    let blame (name: string) =
+        match options |> List.tryFind (OptionMetadata.hasName name) with
+        | Some metadata -> blamed.Add metadata.Long
+        | None -> ()
 
     let missingValue (name: string) (metadata: OptionMetadata) (token: Token) =
         fail (CliErrorKind.MissingOptionValue(name, metadata.Placeholder.Value)) token
@@ -102,6 +110,7 @@ let tokenize
             // --verbose=x, where --verbose is a flag, or --help=x
             | [ metadata ] when isLong && option.Inline.IsSome && metadata.Placeholder.IsNone ->
                 fail (CliErrorKind.UnexpectedValue name) token
+                blame name
                 loop step.Rest
             | [] when isLong && option.Inline.IsSome && name = BuiltIn.optionName BuiltInOption.Help ->
                 fail (CliErrorKind.UnexpectedValue name) token
@@ -121,6 +130,7 @@ let tokenize
                             None
 
                     fail (CliErrorKind.UnknownOption(unknownName, suggested)) token
+                    suggested |> Option.iter blame
 
                 match List.tryLast unknown with
                 | Some last when
@@ -169,6 +179,11 @@ let tokenize
                                 "-" + string metadata.Short.Value
 
                         missingValue written metadata token
+
+                        if isLong then
+                            blame name
+                        else
+                            blamed.Add metadata.Long
 
                 match option.Rest with
                 | Some metadata -> loop (takenBy metadata token step.Rest)
@@ -262,6 +277,7 @@ let tokenize
     {
         Values = parsed
         Errors = List.ofSeq errors
+        Blamed = List.ofSeq blamed
         Uncertain =
             match uncertain with
             | None -> []

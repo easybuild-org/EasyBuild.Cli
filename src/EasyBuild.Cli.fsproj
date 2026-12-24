@@ -24,6 +24,8 @@
         <Compile Include="Command.fs" />
         <Compile Include="Resolve.fs" />
         <Compile Include="Definition.fs" />
+        <Compile Include="Verify.fs" />
+        <Compile Include="Parse.fs" />
         <Compile Include="Completion/Types.fs" />
         <Compile Include="Completion/Candidates.fs" />
         <Compile Include="Completion/Shell.fs" />
