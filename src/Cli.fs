@@ -109,10 +109,10 @@ module Cli =
         }
 
     let private helpDetail (text: string) =
-        match text with
-        | "-h" -> Some HelpDetail.Short
-        | "--help" -> Some HelpDetail.Long
-        | _ -> None
+        if text = BuiltIn.optionName BuiltInOption.Help then
+            HelpDetail.Long
+        else
+            HelpDetail.Short
 
     let private position (error: CliError) =
         match error.Source with
@@ -219,27 +219,22 @@ module Cli =
 
             loop [] [] pending
 
-        // --version only works before the first command name.
         let builtInOptions namesCommand =
-            if not namesCommand && cli.Version.IsSome then
-                [
-                    "--help"
-                    "--version"
-                ]
-            else
-                [ "--help" ]
+            BuiltIn.options cli.Version.IsSome namesCommand |> List.map BuiltIn.optionName
 
         let leaf path namesCommand stopAtFirstPositional (args: Args<'Command>) pending rest =
             let options = globalOptions @ Item.options args.Items
 
             let builtIn (text: string) =
-                match helpDetail text with
-                | Some detail -> Some(CliResult.ShowHelp(path, detail))
-                | None when Tokenizer.isShortHelp options text ->
-                    Some(CliResult.ShowHelp(path, HelpDetail.Short))
-                | None when text = "--version" && not namesCommand && cli.Version.IsSome ->
+                if BuiltIn.isHelpAmong options text then
+                    Some(CliResult.ShowHelp(path, helpDetail text))
+                elif
+                    BuiltIn.allowsVersion cli.Version.IsSome namesCommand
+                    && text = BuiltIn.optionName BuiltInOption.Version
+                then
                     Some(CliResult.ShowVersion cli.Version.Value)
-                | None -> None
+                else
+                    None
 
             // --help wins over usage errors.
             match
@@ -323,7 +318,13 @@ module Cli =
             | errors -> Error errors
 
         let completionCommand (rest: Token list) =
-            match scanOptions (Item.options CompletionCommand.args.Items) false helpDetail rest with
+            let help (text: string) =
+                if BuiltIn.isHelp text then
+                    Some(helpDetail text)
+                else
+                    None
+
+            match scanOptions (Item.options CompletionCommand.args.Items) false help rest with
             | Some detail -> Ok(CliResult.ShowHelp([ "completion" ], detail))
             | None ->
                 let tokenized =
@@ -331,7 +332,7 @@ module Cli =
                         (fun _ -> None)
                         (fun _ -> None)
                         false
-                        [ "--help" ]
+                        [ BuiltIn.optionName BuiltInOption.Help ]
                         CompletionCommand.args.Items
                         rest
 
@@ -362,9 +363,8 @@ module Cli =
                         if not command.Hidden then
                             command.Name
                     if List.isEmpty path then
-                        "completion"
-                    if List.isEmpty path && cli.HelpCommand then
-                        "help"
+                        for command in BuiltIn.rootCommands cli.HelpCommand do
+                            BuiltIn.commandName command
                 ]
 
             Error
@@ -375,7 +375,7 @@ module Cli =
                 ]
 
         let helpCommand (rest: Token list) =
-            let words = rest |> List.filter (fun token -> (helpDetail token.Text).IsNone)
+            let words = rest |> List.filter (fun token -> not (BuiltIn.isHelp token.Text))
 
             match Resolve.helpTopic [] cli.Root words with
             | path, _, [] -> Ok(CliResult.ShowHelp(path, HelpDetail.Long))
@@ -401,7 +401,7 @@ module Cli =
 
         let result =
             match tokens with
-            | first :: rest when first.Text = "__complete" ->
+            | first :: rest when first.Text = BuiltIn.completeCommand ->
                 Ok(CliResult.Complete(rest |> List.map _.Text))
             | _ ->
                 let resolution =
@@ -425,12 +425,7 @@ module Cli =
                 | Target.Group(_, GroupStop.End) ->
                     afterPending (fun () -> Ok(CliResult.ShowHelp(path, HelpDetail.Short)))
                 | Target.Group(_, GroupStop.Help token) ->
-                    Ok(
-                        CliResult.ShowHelp(
-                            path,
-                            helpDetail token.Text |> Option.defaultValue HelpDetail.Short
-                        )
-                    )
+                    Ok(CliResult.ShowHelp(path, helpDetail token.Text))
                 | Target.Group(_, GroupStop.DoubleDash token) ->
                     Error [ CliError.create CliErrorKind.MissingCommand (Some token.Source) ]
                 | Target.Group(commands, GroupStop.Unknown token) ->
@@ -479,8 +474,11 @@ module Cli =
             path
             (ownOptions: OptionMetadata list)
             (inherited: OptionMetadata list)
-            reservesVersion
+            namesCommand
             =
+            let reserved =
+                BuiltIn.options cli.Version.IsSome namesCommand |> List.map BuiltIn.optionName
+
             let all = inherited @ ownOptions
             let names = List.collect OptionMetadata.names
             // The check of the global options already reports these.
@@ -519,13 +517,13 @@ module Cli =
                     then
                         report path (CliProblemKind.InvalidOptionName name)
 
-                    if name = "--help" || (reservesVersion && name = "--version") then
+                    if List.contains name reserved then
                         report path (CliProblemKind.ReservedOption name)
 
                 if metadata.Short = Some '-' then
                     report path (CliProblemKind.InvalidOptionName "--")
 
-                if metadata.Short = Some 'h' then
+                if metadata.Short = Some BuiltIn.shortHelp then
                     report path (CliProblemKind.ReservedOption "-h")
 
                 if
@@ -629,8 +627,8 @@ module Cli =
                 if not (String.IsNullOrWhiteSpace name) then
                     report path (CliProblemKind.DuplicateArgument name)
 
-        let checkLeaf path (items: Item list) reservesVersion =
-            checkNames path (Item.options items) globalOptions reservesVersion
+        let checkLeaf path (items: Item list) namesCommand =
+            checkNames path (Item.options items) globalOptions namesCommand
             checkPositionals path items
 
             for argument in Item.arguments items do
@@ -660,9 +658,8 @@ module Cli =
             if List.isEmpty path then
                 for name in names do
                     if
-                        name = "completion"
-                        || name = "__complete"
-                        || (cli.HelpCommand && name = "help")
+                        name = BuiltIn.completeCommand
+                        || (BuiltIn.tryRootCommand cli.HelpCommand name).IsSome
                     then
                         report path (CliProblemKind.ReservedCommand name)
 
@@ -670,14 +667,14 @@ module Cli =
                 let commandPath = path @ [ command.Name ]
 
                 match command.Node with
-                | Node.Leaf args -> checkLeaf commandPath args.Items false
+                | Node.Leaf args -> checkLeaf commandPath args.Items true
                 | Node.Group [] -> report commandPath CliProblemKind.EmptyGroup
                 | Node.Group children -> checkGroup commandPath children
 
         if String.IsNullOrWhiteSpace cli.Name then
             report [] (CliProblemKind.InvalidCliName cli.Name)
 
-        checkNames [] globalOptions [] cli.Version.IsSome
+        checkNames [] globalOptions [] false
 
         for argument in Item.arguments cli.Globals.Items do
             report [] (CliProblemKind.GlobalArgument argument.Name)
@@ -688,7 +685,7 @@ module Cli =
 
         match cli.Root with
         | Node.Group commands -> checkGroup [] commands
-        | Node.Leaf args -> checkLeaf [] args.Items cli.Version.IsSome
+        | Node.Leaf args -> checkLeaf [] args.Items false
 
         List.ofSeq problems
 

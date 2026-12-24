@@ -60,23 +60,6 @@ let restOption (options: OptionMetadata list) (text: string) : OptionMetadata op
     else
         None
 
-/// True for <c>-h</c>, also bundled with known short options: <c>-vh</c>, <c>-hv</c>, <c>-hp80</c>.
-let isShortHelp (options: OptionMetadata list) (text: string) : bool =
-    let rec shorts (index: int) (seenHelp: bool) =
-        if index >= text.Length then
-            seenHelp
-        elif text.[index] = 'h' then
-            shorts (index + 1) true
-        else
-            match OptionMetadata.tryFindShort text.[index] options with
-            | Some metadata when metadata.Placeholder.IsNone -> shorts (index + 1) seenHelp
-            | Some _ -> seenHelp
-            | None -> false
-
-    isOption text
-    && not (text.StartsWith("--", StringComparison.Ordinal))
-    && shorts 1 false
-
 /// True when the token contains only these options: <c>--port=80</c>, <c>--no-color</c>, <c>-vp80</c>.
 let isOptionOf (options: OptionMetadata list) (text: string) : bool =
     if text.StartsWith("--", StringComparison.Ordinal) then
@@ -228,7 +211,7 @@ let tokenize
 
                 match negated, inlineValue with
                 | Some _, Some _ -> fail (CliErrorKind.UnexpectedValue name) token
-                | None, Some _ when name = "--help" ->
+                | None, Some _ when name = BuiltIn.optionName BuiltInOption.Help ->
                     fail (CliErrorKind.UnexpectedValue name) token
                 | Some metadata, None ->
                     add
@@ -268,7 +251,7 @@ let tokenize
                 let rec scan (index: int) =
                     if index >= text.Length then
                         false
-                    elif text.[index] = 'h' then
+                    elif text.[index] = BuiltIn.shortHelp then
                         scan (index + 1)
                     else
                         match find byShort text.[index] with
@@ -337,7 +320,7 @@ let tokenize
                             missingValue ("-" + string text.[index]) metadata token
                             []
                     // h in -hx, the built-in help next to an unknown short option
-                    | None when text.[index] = 'h' && hasUnknownShort () ->
+                    | None when text.[index] = BuiltIn.shortHelp && hasUnknownShort () ->
                         shorts (index + 1) restFlag rest
                     | None ->
                         let width =
