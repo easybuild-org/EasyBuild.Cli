@@ -88,33 +88,46 @@ module internal Resolve =
                         rest
                 )
 
-            let commandOptions =
-                lazy
-                    (let rec ofCommands (commands: Command<'Command> list) =
-                        commands
-                        |> List.collect (fun command ->
-                            match command.Node with
-                            | Node.Leaf args -> Item.options args.Items
-                            | Node.Group children -> ofCommands children
-                        )
+            let rec optionsOf (commands: Command<'Command> list) =
+                commands
+                |> List.collect (fun command ->
+                    match command.Node with
+                    | Node.Leaf args -> Item.options args.Items
+                    | Node.Group children -> optionsOf children
+                )
 
-                     ofCommands commands)
+            let commandOptions = lazy (optionsOf commands)
+            let defaultOptions = lazy (defaultCommand |> Option.toList |> optionsOf)
 
             let isCommandName (token: Token) =
                 commands |> List.exists (Command.matches token.Text)
+
+            let isCommandOptionValue (value: Token) =
+                not (isCommandName value || Tokenizer.isOption value.Text)
 
             let rec namesCommandAhead (tokens: Token list) =
                 match tokens with
                 | [] -> false
                 | token :: _ when token.Text = "--" -> false
-                | token :: _ when (Tokenizer.restOption commandOptions.Value token.Text).IsSome ->
+                | token :: _ when
+                    (Tokenizer.restOption (globalOptions @ defaultOptions.Value) token.Text).IsSome
+                    ->
                     false
+                | token :: rest when
+                    Tokenizer.isOption token.Text && Tokenizer.isOptionOf globalOptions token.Text
+                    ->
+                    match Tokenizer.optionTakingValue globalOptions token.Text, rest with
+                    | Some _, _ :: afterValue -> namesCommandAhead afterValue
+                    | _ -> namesCommandAhead rest
                 | token :: rest when Tokenizer.isOption token.Text ->
                     match Tokenizer.optionTakingValue commandOptions.Value token.Text, rest with
-                    | Some _, value :: afterValue when not (isCommandName value) ->
+                    | Some _, value :: afterValue when isCommandOptionValue value ->
                         namesCommandAhead afterValue
                     | _ -> namesCommandAhead rest
                 | token :: _ -> isCommandName token
+
+            // Once a command name is ahead, it stays ahead for the options after this one.
+            let commandAhead = ref false
 
             let orDefault reversedPending tokens otherwise =
                 match defaultCommand with
@@ -150,12 +163,14 @@ module internal Resolve =
                     | _ -> scan (token :: reversedPending) rest
                 | token :: rest when Tokenizer.isOption token.Text ->
                     match defaultCommand with
-                    | Some command when not (namesCommandAhead tokens) ->
+                    | Some command when not commandAhead.Value && not (namesCommandAhead tokens) ->
                         Choice1Of2(command, false, reversedPending, tokens)
                     // An option of a command can come before the command name. Step 2 reports it when it is unknown.
                     | _ ->
+                        commandAhead.Value <- true
+
                         match Tokenizer.optionTakingValue commandOptions.Value token.Text, rest with
-                        | Some _, value :: afterValue when not (isCommandName value) ->
+                        | Some _, value :: afterValue when isCommandOptionValue value ->
                             scan (value :: token :: reversedPending) afterValue
                         | _ -> scan (token :: reversedPending) rest
                 | token :: rest when isRoot && token.Text = "completion" ->
