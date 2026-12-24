@@ -869,6 +869,21 @@ let tests =
             )
 
             test (
+                "the install commands of completion are not wrapped",
+                fun _ ->
+                    let help =
+                        Help.page (Cli.create "./build.sh") HelpDetail.Long [ "completion" ]
+                        |> Help.renderWith TextStyle.plain (Some 60)
+
+                    assertThat
+                        (help.Contains
+                            "  bash  mkdir -p ~/.local/share/bash-completion && ./build.sh completion bash > ~/.local/share/bash-completion/build.sh.bash\n")
+                        isTrue
+
+                    assertThat (help.Contains "Shell to print the completion script for\n") isTrue
+            )
+
+            test (
                 "completion is built in for a CLI without commands",
                 fun _ ->
                     let single =
