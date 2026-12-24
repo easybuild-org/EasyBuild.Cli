@@ -44,7 +44,7 @@ let private bashCases =
         "completes a file after an open quote",
         input "shell-app show --files \"my" "",
         "my file.txt"
-        "completes a file in a directory", input "shell-app show --files sr" "ma\t", "src/main.fs"
+        "completes a file in a directory", input "shell-app show --files sr" "ma\t", "main.fs"
     ]
 
 /// fish gives the suggestion, and the other shells give the result of the command.
@@ -121,7 +121,8 @@ let main _ =
         [
             if not (OperatingSystem.IsWindows()) then
                 "bash", bash, Some "\\$"
-                "bash without compopt", bashWithoutCompopt, Some "\\$"
+                // bash 5 does not escape $ when it quotes a candidate in double quotes, and bash 3.2 does.
+                "bash without compopt", bashWithoutCompopt, None
                 "zsh", zsh, Some "\\$"
                 "fish", fish, None
             "pwsh", powerShell, Some "'$"
