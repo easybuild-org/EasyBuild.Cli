@@ -181,6 +181,91 @@ let tests =
             )
 
             test (
+                "a choice with a control character is not offered",
+                fun _ ->
+                    let colors =
+                        Cli.create "my-app"
+                        |> Cli.withArgs (
+                            CliOption.create
+                                "--color"
+                                (Value.choice
+                                    [
+                                        "red\tx", 1
+                                        "blue", 2
+                                    ])
+                            |> CliOption.optional
+                        )
+
+                    assertThat
+                        (Completion.answer
+                            colors
+                            [
+                                "--color"
+                                ""
+                            ])
+                        (isEqualTo "blue\n:nofiles")
+            )
+
+            test (
+                "a suggestion with a control character is not offered",
+                fun _ ->
+                    let names =
+                        Cli.create "my-app"
+                        |> Cli.withArgs (
+                            CliOption.create
+                                "--name"
+                                (Value.string
+                                 |> Value.withCompletion (fun _ ->
+                                     [
+                                         "a\u001b[31mb"
+                                         "ok"
+                                     ]
+                                 ))
+                            |> CliOption.optional
+                        )
+
+                    assertThat
+                        (Completion.answer
+                            names
+                            [
+                                "--name"
+                                ""
+                            ])
+                        (isEqualTo "ok\n:nofiles")
+            )
+
+            test (
+                "each control character of a description is a space",
+                fun _ ->
+                    let names =
+                        Cli.create "my-app"
+                        |> Cli.withArgs (
+                            CliOption.create
+                                "--name"
+                                (Value.string
+                                 |> Value.withCompletionCandidates (fun _ ->
+                                     [
+                                         {
+                                             Label = "ok"
+                                             Description = "x\u000bz\u001b[0m"
+                                         }
+                                     ]
+                                 ))
+                            |> CliOption.optional
+                        )
+
+                    assertThat
+                        (Completion.answer
+                            names
+                            [
+                                ":fish"
+                                "--name"
+                                ""
+                            ])
+                        (isEqualTo ":nofiles\n\n\n\nok\tx z [0m")
+            )
+
+            test (
                 "a command with nothing else to complete offers its options without a dash",
                 fun _ ->
                     assertThat

@@ -54,10 +54,7 @@ module internal ShellDriver =
 
         let candidates =
             result.Candidates
-            |> List.filter (fun candidate ->
-                without kept candidate.Label <> ""
-                && not (String.exists Char.IsControl candidate.Label)
-            )
+            |> List.filter (fun candidate -> without kept candidate.Label <> "")
             |> List.choose (line result.Directive)
 
         String.Join(
