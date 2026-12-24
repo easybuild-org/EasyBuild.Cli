@@ -2,7 +2,7 @@
 import { toStringOrEmpty, Record } from "fable-library-js/Types.js";
 import { option_type, char_type, bool_type, list_type, record_type, lambda_type, string_type } from "fable-library-js/Reflection.js";
 import { green, yellow, red, underline, bold } from "../fable_modules/Scriptorium.Ink.1.1.0/Ink.fs.js";
-import { reduce, max as max_1, reverse, fold, ofArray, tryLast, ofArrayWithTail, cons, tail, head, append as append_1, concat, length, choose, collect, exists, map, singleton, empty, isEmpty, filter } from "fable-library-js/List.js";
+import { reduce, max as max_1, reverse, fold, ofArray, tryLast, ofArrayWithTail, cons, append as append_1, concat, length, tail, head, choose, collect, exists, map, singleton, empty, isEmpty, filter } from "fable-library-js/List.js";
 import { Description_firstParagraph, Description_normalize } from "./Types.js";
 import { trimStart, split, isNullOrEmpty, join } from "fable-library-js/String.js";
 import { Item, ItemModule_options, OptionMetadata, ItemModule_arguments, ItemModule_rest, ArgumentMetadata, OptionMetadataModule_names, OptionMetadataModule_withoutDashes } from "./Advanced.js";
@@ -325,8 +325,72 @@ function Help_inGroup(options) {
     return map((metadata) => (new OptionMetadata(metadata.Long, metadata.Aliases, metadata.Short, metadata.Help, metadata.Placeholder, metadata.ImplicitValue, metadata.Choices, metadata.Hint, metadata.PathCompletion, metadata.Complete, false, metadata.Repeatable, metadata.RestName, metadata.Negatable, metadata.EnvironmentVariable, metadata.ConfigurationKey, metadata.DefaultText, metadata.DefaultState, metadata.ValueNote, metadata.ValueMistakes, metadata.Hidden, metadata.Deprecated)), options);
 }
 
+function Help_alternativeOptions(alternatives) {
+    return collect((_arg) => {
+        let matchResult, nested, alternative;
+        if (!isEmpty(_arg)) {
+            switch (head(_arg).tag) {
+                case 3: {
+                    if (isEmpty(tail(_arg))) {
+                        matchResult = 0;
+                        nested = head(_arg).fields[0];
+                    }
+                    else {
+                        matchResult = 1;
+                        alternative = _arg;
+                    }
+                    break;
+                }
+                case 5: {
+                    if (!isEmpty(head(_arg).fields[1])) {
+                        if (head(head(_arg).fields[1]).tag === 3) {
+                            if (isEmpty(tail(head(_arg).fields[1]))) {
+                                if (isEmpty(tail(_arg))) {
+                                    matchResult = 0;
+                                    nested = head(head(_arg).fields[1]).fields[0];
+                                }
+                                else {
+                                    matchResult = 1;
+                                    alternative = _arg;
+                                }
+                            }
+                            else {
+                                matchResult = 1;
+                                alternative = _arg;
+                            }
+                        }
+                        else {
+                            matchResult = 1;
+                            alternative = _arg;
+                        }
+                    }
+                    else {
+                        matchResult = 1;
+                        alternative = _arg;
+                    }
+                    break;
+                }
+                default: {
+                    matchResult = 1;
+                    alternative = _arg;
+                }
+            }
+        }
+        else {
+            matchResult = 1;
+            alternative = _arg;
+        }
+        switch (matchResult) {
+            case 0:
+                return Help_alternativeOptions(nested);
+            default:
+                return singleton(ItemModule_options(alternative));
+        }
+    }, alternatives);
+}
+
 function Help_alternativeGroups(alternatives) {
-    const groups = map(ItemModule_options, alternatives);
+    const groups = Help_alternativeOptions(alternatives);
     if (exists((options) => (length(Help_visible(options)) > 1), groups)) {
         return groups;
     }

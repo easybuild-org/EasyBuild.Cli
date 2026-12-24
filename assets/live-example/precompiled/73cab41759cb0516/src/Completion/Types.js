@@ -1,6 +1,7 @@
 
 import { Record, Union } from "fable-library-js/Types.js";
-import { list_type, record_type, string_type, union_type } from "fable-library-js/Reflection.js";
+import { record_type, string_type, list_type, union_type } from "fable-library-js/Reflection.js";
+import { CompletionCandidate_$reflection } from "../Value.js";
 
 /**
  * Tells the shell what to do after it shows the candidates.
@@ -35,21 +36,6 @@ export function CompletionDirectiveModule_name(directive) {
         default:
             return ":default";
     }
-}
-
-/**
- * A text that completion offers.
- */
-export class CompletionCandidate extends Record {
-    constructor(Label, Description) {
-        super();
-        this.Label = Label;
-        this.Description = Description;
-    }
-}
-
-export function CompletionCandidate_$reflection() {
-    return record_type("EasyBuild.Cli.CompletionCandidate", [], CompletionCandidate, () => [["Label", string_type], ["Description", string_type]]);
 }
 
 /**

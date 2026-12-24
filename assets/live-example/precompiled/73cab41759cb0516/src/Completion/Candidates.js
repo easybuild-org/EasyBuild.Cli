@@ -1,12 +1,12 @@
 
 import { getCharAtIndex, substring, split, indexOfAny, startsWith, replace } from "fable-library-js/String.js";
 import { Description_firstParagraph } from "../Types.js";
-import { CompletionResult, CompletionDirective, CompletionCandidate } from "./Types.js";
+import { PathCompletion, CompletionCandidate } from "../Value.js";
 import { reverse, truncate, append, choose, exists, collect, fold, tail, length, head, cons, singleton, ofArray, tryFind, map, isEmpty, empty, filter } from "fable-library-js/List.js";
-import { PathCompletion } from "../Value.js";
+import { CompletionResult, CompletionDirective } from "./Types.js";
+import { value as value_2, toArray, ofNullable, defaultArg } from "fable-library-js/Option.js";
 import { ItemModule_rest, ItemModule_arguments, ItemModule_options, OptionMetadataModule_negation, OptionMetadataModule_names, ItemModule_flatten, ItemModule_key, OptionMetadata_$reflection, OptionMetadataModule_hasShort, OptionMetadataModule_hasName } from "../Advanced.js";
 import { arrayItem } from "fable-library-js/Array.js";
-import { defaultArg, value as value_1, toArray } from "fable-library-js/Option.js";
 import { Record } from "fable-library-js/Types.js";
 import { record_type, bool_type, int32_type, option_type, class_type, string_type } from "fable-library-js/Reflection.js";
 import { optionTakingValue, restOption, isOption } from "../Tokenizer.js";
@@ -17,7 +17,7 @@ import { Resolve_defaultLeaf, Resolve_helpTopic, Resolve_tokens, Resolve_resolve
 import { CompletionCommand_args } from "../Definition.js";
 
 function candidate(label, description) {
-    return new CompletionCandidate(label, replace(Description_firstParagraph(description), "\n", " "));
+    return new CompletionCandidate(label, replace(replace(replace(Description_firstParagraph(description), "\n", " "), "\r", " "), "\t", " "));
 }
 
 function startingWith(current, candidates) {
@@ -30,7 +30,7 @@ function noFiles(candidates) {
 
 function suggestions(complete_1, current) {
     try {
-        return filter((label) => (indexOfAny(label, ["\n", "\r", "\t"]) === -1), complete_1(current));
+        return filter((suggestion) => (indexOfAny(suggestion.Label, ["\n", "\r", "\t"]) === -1), complete_1(current));
     }
     catch (matchValue) {
         return empty();
@@ -48,7 +48,7 @@ function values(choices, complete_1, hint, pathCompletion, current) {
             return paths();
         }
         else {
-            const matchValue_3 = startingWith(current, map((label) => candidate(label, ""), suggestions(complete_1, current)));
+            const matchValue_3 = startingWith(current, map((suggestion) => candidate(suggestion.Label, defaultArg(ofNullable(suggestion.Description), "")), suggestions(complete_1, current)));
             let matchResult, candidates_3;
             if (isEmpty(matchValue_3)) {
                 if (pathCompletion != null) {
@@ -128,7 +128,7 @@ function optionsIn(options, token) {
             }
         }
         else {
-            return singleton((typeof matchValue === "string") ? matchValue : value_1(matchValue));
+            return singleton((typeof matchValue === "string") ? matchValue : value_2(matchValue));
         }
     }
     else {
@@ -260,7 +260,7 @@ function optionCandidates(options, used, builtIns, current) {
     return noFiles(startingWith(current, append(collect((metadata_1) => {
         const matching = (names) => {
             let option_1;
-            return ofArray(toArray((option_1 = tryFind((name) => startsWith(name, current, 4), names), (option_1 != null) ? candidate((typeof option_1 === "string") ? option_1 : value_1(option_1), metadata_1.Help) : undefined)));
+            return ofArray(toArray((option_1 = tryFind((name) => startsWith(name, current, 4), names), (option_1 != null) ? candidate((typeof option_1 === "string") ? option_1 : value_2(option_1), metadata_1.Help) : undefined)));
         };
         const names_1 = OptionMetadataModule_names(metadata_1);
         return append(matching(names_1), metadata_1.Negatable ? matching(map(OptionMetadataModule_negation, names_1)) : empty());

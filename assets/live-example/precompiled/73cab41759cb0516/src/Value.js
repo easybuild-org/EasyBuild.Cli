@@ -55,6 +55,21 @@ export function PathCompletion_$reflection() {
 }
 
 /**
+ * A text that completion offers.
+ */
+export class CompletionCandidate extends Record {
+    constructor(Label, Description) {
+        super();
+        this.Label = Label;
+        this.Description = Description;
+    }
+}
+
+export function CompletionCandidate_$reflection() {
+    return record_type("EasyBuild.Cli.CompletionCandidate", [], CompletionCandidate, () => [["Label", string_type], ["Description", string_type]]);
+}
+
+/**
  * Converts one raw token from the command line to a value of type <c>'T</c>.
  * 
  * Help, completion and error messages read the other fields.
@@ -81,7 +96,7 @@ export class Value$1 extends Record {
 }
 
 export function Value$1_$reflection(gen0) {
-    return record_type("EasyBuild.Cli.Value`1", [gen0], Value$1, () => [["Placeholder", string_type], ["Parse", lambda_type(string_type, union_type("Microsoft.FSharp.Core.FSharpResult`2", [gen0, string_type], FSharpResult$2, () => [[["ResultValue", gen0]], [["ErrorValue", string_type]]]))], ["Format", option_type(lambda_type(gen0, string_type))], ["Choices", list_type(string_type)], ["Hint", ValueHint_$reflection()], ["PathCompletion", option_type(lambda_type(string_type, PathCompletion_$reflection()))], ["Complete", option_type(lambda_type(string_type, list_type(string_type)))], ["Note", option_type(string_type)], ["Mistakes", list_type(string_type)]]);
+    return record_type("EasyBuild.Cli.Value`1", [gen0], Value$1, () => [["Placeholder", string_type], ["Parse", lambda_type(string_type, union_type("Microsoft.FSharp.Core.FSharpResult`2", [gen0, string_type], FSharpResult$2, () => [[["ResultValue", gen0]], [["ErrorValue", string_type]]]))], ["Format", option_type(lambda_type(gen0, string_type))], ["Choices", list_type(string_type)], ["Hint", ValueHint_$reflection()], ["PathCompletion", option_type(lambda_type(string_type, PathCompletion_$reflection()))], ["Complete", option_type(lambda_type(string_type, list_type(CompletionCandidate_$reflection())))], ["Note", option_type(string_type)], ["Mistakes", list_type(string_type)]]);
 }
 
 /**
@@ -124,12 +139,21 @@ export function Value_withNote(note, value) {
 }
 
 /**
+ * Sets a function that gives completion candidates, with their descriptions, for the text that the user typed.
+ * 
+ * Completion does not use the function when the value has choices. bash shows no descriptions.
+ */
+export function Value_withCompletionCandidates(complete, value) {
+    return new Value$1(value.Placeholder, value.Parse, value.Format, value.Choices, value.Hint, value.PathCompletion, complete, value.Note, value.Mistakes);
+}
+
+/**
  * Sets a function that gives completion candidates for the text that the user typed.
  * 
- * Completion does not use the function when the value has choices.
+ * Completion does not use the function when the value has choices. To show a description next to each candidate, use <c>Value.withCompletionCandidates</c>.
  */
 export function Value_withCompletion(complete, value) {
-    return new Value$1(value.Placeholder, value.Parse, value.Format, value.Choices, value.Hint, value.PathCompletion, complete, value.Note, value.Mistakes);
+    return Value_withCompletionCandidates((arg) => map((label) => (new CompletionCandidate(label, "")), complete(arg)), value);
 }
 
 /**
@@ -280,9 +304,21 @@ function Value_withPrefix(prefix, path) {
     return new PathCompletion(path.Hint, prefix + path.Prefix);
 }
 
+function Value_labelled(choices) {
+    return map((choice) => (new CompletionCandidate(choice, "")), choices);
+}
+
+function Value_withLabelPrefix(prefix, candidate) {
+    return new CompletionCandidate(prefix + candidate.Label, candidate.Description);
+}
+
+function Value_withLabelSuffix(suffix, candidate) {
+    return new CompletionCandidate(candidate.Label + suffix, candidate.Description);
+}
+
 function Value_candidatesOf(value, typed) {
     let matchValue_1;
-    return filter((candidate) => startsWith(candidate, typed, 4), (matchValue_1 = value.Complete, isEmpty(value.Choices) ? ((matchValue_1 == null) ? empty() : matchValue_1(typed)) : value.Choices));
+    return filter((candidate) => startsWith(candidate.Label, typed, 4), (matchValue_1 = value.Complete, isEmpty(value.Choices) ? ((matchValue_1 == null) ? empty() : matchValue_1(typed)) : Value_labelled(value.Choices)));
 }
 
 function Value_noteWithChoices(value) {
@@ -339,10 +375,10 @@ export function Value_list(separator, item) {
         const patternInput_1 = split(typed_2);
         return Value_withPrefix(patternInput_1[0], Value_pathOf(item, patternInput_1[1]));
     }, (isEmpty(item.Choices) && (item.Complete == null)) ? undefined : ((typed_1) => {
-        let matchValue_1;
+        let matchValue_1, complete;
         const patternInput = split(typed_1);
         const last = patternInput[1];
-        return map((candidate_1) => (patternInput[0] + candidate_1), filter((candidate) => startsWith(candidate, last, 4), (matchValue_1 = item.Complete, (matchValue_1 == null) ? item.Choices : append(item.Choices, matchValue_1(last)))));
+        return map((candidate_1) => Value_withLabelPrefix(patternInput[0], candidate_1), filter((candidate) => startsWith(candidate.Label, last, 4), (matchValue_1 = item.Complete, (matchValue_1 == null) ? Value_labelled(item.Choices) : ((complete = matchValue_1, append(Value_labelled(item.Choices), complete(last)))))));
     }), (option_1 = Value_noteWithChoices(item), (option_1 != null) ? ("each: " + ((typeof option_1 === "string") ? option_1 : value_2(option_1))) : undefined), item.Mistakes);
 }
 
@@ -418,10 +454,10 @@ export function Value_keyValue(separator, key, value) {
         const matchValue_6 = split(typed_2);
         if (matchValue_6 != null) {
             const head_1 = matchValue_6[0];
-            return map((candidate_1) => (head_1 + candidate_1), Value_candidatesOf(value, matchValue_6[1]));
+            return map((candidate_1) => Value_withLabelPrefix(head_1, candidate_1), Value_candidatesOf(value, matchValue_6[1]));
         }
         else {
-            return map((candidate) => (candidate + separatorText), Value_candidatesOf(key, typed_2));
+            return map((candidate) => Value_withLabelSuffix(separatorText, candidate), Value_candidatesOf(key, typed_2));
         }
     }) : undefined, isEmpty(note_2) ? undefined : join(", ", note_2), append(key.Mistakes, value.Mistakes));
 }

@@ -3,7 +3,7 @@ import { Union, Record } from "fable-library-js/Types.js";
 import { union_type, bool_type, lambda_type, option_type, char_type, list_type, record_type, string_type } from "fable-library-js/Reflection.js";
 import { Source_$reflection } from "./Types.js";
 import { stringHash, physicalHash } from "fable-library-js/Util.js";
-import { PathCompletion_$reflection, ValueHint_$reflection } from "./Value.js";
+import { CompletionCandidate_$reflection, PathCompletion_$reflection, ValueHint_$reflection } from "./Value.js";
 import { tryPick, choose, singleton, collect, contains, cons } from "fable-library-js/List.js";
 import { substring, startsWith } from "fable-library-js/String.js";
 
@@ -61,7 +61,7 @@ export class OptionMetadata extends Record {
 }
 
 export function OptionMetadata_$reflection() {
-    return record_type("EasyBuild.Cli.Advanced.OptionMetadata", [], OptionMetadata, () => [["Long", string_type], ["Aliases", list_type(string_type)], ["Short", option_type(char_type)], ["Help", string_type], ["Placeholder", option_type(string_type)], ["ImplicitValue", option_type(string_type)], ["Choices", list_type(string_type)], ["Hint", ValueHint_$reflection()], ["PathCompletion", option_type(lambda_type(string_type, PathCompletion_$reflection()))], ["Complete", option_type(lambda_type(string_type, list_type(string_type)))], ["Required", bool_type], ["Repeatable", bool_type], ["RestName", option_type(string_type)], ["Negatable", bool_type], ["EnvironmentVariable", option_type(string_type)], ["ConfigurationKey", option_type(string_type)], ["DefaultText", option_type(string_type)], ["DefaultState", option_type(bool_type)], ["ValueNote", option_type(string_type)], ["ValueMistakes", list_type(string_type)], ["Hidden", bool_type], ["Deprecated", option_type(string_type)]]);
+    return record_type("EasyBuild.Cli.Advanced.OptionMetadata", [], OptionMetadata, () => [["Long", string_type], ["Aliases", list_type(string_type)], ["Short", option_type(char_type)], ["Help", string_type], ["Placeholder", option_type(string_type)], ["ImplicitValue", option_type(string_type)], ["Choices", list_type(string_type)], ["Hint", ValueHint_$reflection()], ["PathCompletion", option_type(lambda_type(string_type, PathCompletion_$reflection()))], ["Complete", option_type(lambda_type(string_type, list_type(CompletionCandidate_$reflection())))], ["Required", bool_type], ["Repeatable", bool_type], ["RestName", option_type(string_type)], ["Negatable", bool_type], ["EnvironmentVariable", option_type(string_type)], ["ConfigurationKey", option_type(string_type)], ["DefaultText", option_type(string_type)], ["DefaultState", option_type(bool_type)], ["ValueNote", option_type(string_type)], ["ValueMistakes", list_type(string_type)], ["Hidden", bool_type], ["Deprecated", option_type(string_type)]]);
 }
 
 export function OptionMetadataModule_hasShort(short, metadata) {
@@ -125,7 +125,7 @@ export class ArgumentMetadata extends Record {
 }
 
 export function ArgumentMetadata_$reflection() {
-    return record_type("EasyBuild.Cli.Advanced.ArgumentMetadata", [], ArgumentMetadata, () => [["Name", string_type], ["Help", string_type], ["Choices", list_type(string_type)], ["Hint", ValueHint_$reflection()], ["PathCompletion", option_type(lambda_type(string_type, PathCompletion_$reflection()))], ["Complete", option_type(lambda_type(string_type, list_type(string_type)))], ["Required", bool_type], ["Repeatable", bool_type], ["DefaultText", option_type(string_type)], ["ValueNote", option_type(string_type)], ["ValueMistakes", list_type(string_type)]]);
+    return record_type("EasyBuild.Cli.Advanced.ArgumentMetadata", [], ArgumentMetadata, () => [["Name", string_type], ["Help", string_type], ["Choices", list_type(string_type)], ["Hint", ValueHint_$reflection()], ["PathCompletion", option_type(lambda_type(string_type, PathCompletion_$reflection()))], ["Complete", option_type(lambda_type(string_type, list_type(CompletionCandidate_$reflection())))], ["Required", bool_type], ["Repeatable", bool_type], ["DefaultText", option_type(string_type)], ["ValueNote", option_type(string_type)], ["ValueMistakes", list_type(string_type)]]);
 }
 
 /**
