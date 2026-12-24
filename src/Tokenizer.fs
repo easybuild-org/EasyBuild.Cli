@@ -5,84 +5,8 @@ open System
 open System.Collections.Generic
 open EasyBuild.Cli.Advanced
 
-let private takesNextToken (metadata: OptionMetadata) =
-    metadata.Placeholder.IsSome && metadata.ImplicitValue.IsNone
-
-/// The option that takes the next token as its value: <c>--port</c>, or <c>p</c> in <c>-vp</c>. <c>--port=80</c> and <c>-p80</c> take no token, nor does an option with an implicit value.
-let optionTakingValue (options: OptionMetadata list) (text: string) : OptionMetadata option =
-    if text.StartsWith("--", StringComparison.Ordinal) && not (text.Contains "=") then
-        options
-        |> List.tryFind (fun metadata ->
-            OptionMetadata.hasName text metadata && takesNextToken metadata
-        )
-    elif
-        text.StartsWith("-", StringComparison.Ordinal)
-        && not (text.StartsWith("--", StringComparison.Ordinal))
-        && text.Length >= 2
-    then
-        let rec walk (index: int) =
-            match OptionMetadata.tryFindShort text.[index] options with
-            | Some metadata when metadata.Placeholder.IsSome ->
-                if index = text.Length - 1 && takesNextToken metadata then
-                    Some metadata
-                else
-                    None
-            | Some _ when index < text.Length - 1 -> walk (index + 1)
-            | _ -> None
-
-        walk 1
-    else
-        None
-
 let isOption (text: string) =
     text.StartsWith("-", StringComparison.Ordinal) && text.Length > 1
-
-/// The option in this token that takes all the tokens after it.
-let restOption (options: OptionMetadata list) (text: string) : OptionMetadata option =
-    if text.StartsWith("--", StringComparison.Ordinal) then
-        let name = text.Split('=').[0]
-
-        options
-        |> List.tryFind (fun metadata ->
-            OptionMetadata.hasName name metadata && metadata.RestName.IsSome
-        )
-    elif isOption text then
-        let rec shorts (index: int) =
-            if index >= text.Length then
-                None
-            else
-                match OptionMetadata.tryFindShort text.[index] options with
-                | Some metadata when metadata.RestName.IsSome -> Some metadata
-                | Some metadata when metadata.Placeholder.IsSome -> None
-                | _ -> shorts (index + 1)
-
-        shorts 1
-    else
-        None
-
-/// True when the token contains only these options: <c>--port=80</c>, <c>--no-color</c>, <c>-vp80</c>.
-let isOptionOf (options: OptionMetadata list) (text: string) : bool =
-    if text.StartsWith("--", StringComparison.Ordinal) then
-        let name = text.Split('=').[0]
-
-        options
-        |> List.exists (fun metadata ->
-            OptionMetadata.hasName name metadata
-            || (metadata.Negatable
-                && OptionMetadata.names metadata
-                   |> List.exists (fun other -> OptionMetadata.negation other = name))
-        )
-    else
-        let rec shorts (index: int) =
-            if index >= text.Length then
-                true
-            else
-                match OptionMetadata.tryFindShort text.[index] options with
-                | Some metadata when metadata.Placeholder.IsSome -> true
-                | Some _ -> shorts (index + 1)
-                | None -> false
-
-        isOption text && shorts 1
 
 type Tokenized =
     {
@@ -106,23 +30,6 @@ let tokenize
     let options = Item.options items
     let arguments = Item.arguments items
     let restName = Item.rest items
-
-    let byLong = Dictionary<string, OptionMetadata>()
-    let byShort = Dictionary<char, OptionMetadata>()
-
-    for metadata in options do
-        for name in OptionMetadata.names metadata do
-            if not (byLong.ContainsKey name) then
-                byLong.[name] <- metadata
-
-        match metadata.Short with
-        | Some short when not (byShort.ContainsKey short) -> byShort.[short] <- metadata
-        | _ -> ()
-
-    let find (table: Dictionary<'Key, OptionMetadata>) (key: 'Key) =
-        match table.TryGetValue key with
-        | true, metadata -> Some metadata
-        | false, _ -> None
 
     let values = Dictionary<string, ResizeArray<Token>>()
     let errors = ResizeArray<CliError>()
@@ -160,187 +67,117 @@ let tokenize
             uncertain <- Some next
         | _ -> ()
 
+    let suggestion (name: string) =
+        let candidates =
+            [
+                for metadata in options do
+                    if not metadata.Hidden then
+                        yield! OptionMetadata.names metadata
+
+                        if metadata.Negatable then
+                            yield! OptionMetadata.names metadata |> List.map OptionMetadata.negation
+                yield! builtInOptions
+            ]
+
+        Suggest.closest candidates name
+
+    let shortHelp = "-" + string BuiltIn.shortHelp
+
     let rec loop (tokens: Token list) =
-        match tokens with
-        | [] -> ()
+        match Shape.step options Shape.anyValue tokens with
+        | None -> ()
         // -- a --b: all the tokens after -- are positional values
-        | token :: rest when token.Text = "--" -> operands.AddRange rest
-        | token :: rest when token.Text.StartsWith("--", StringComparison.Ordinal) ->
-            let name, inlineValue =
-                match token.Text.IndexOf '=' with
-                | -1 -> token.Text, None
-                | index -> token.Text.Substring(0, index), Some(token.Text.Substring(index + 1))
+        | Some {
+                   Shape = Shape.DoubleDash
+                   Rest = rest
+               } -> operands.AddRange rest
+        | Some({
+                   Token = token
+                   Shape = Shape.Option option
+               } as step) ->
+            let isLong = token.Text.StartsWith("--", StringComparison.Ordinal)
+            let name = token.Text.Split('=').[0]
 
-            match find byLong name, inlineValue, rest with
-            // --verbose=x, where --verbose is a flag
-            | Some metadata, Some _, _ when metadata.Placeholder.IsNone ->
+            match option.Known with
+            // --verbose=x, where --verbose is a flag, or --help=x
+            | [ metadata ] when isLong && option.Inline.IsSome && metadata.Placeholder.IsNone ->
                 fail (CliErrorKind.UnexpectedValue name) token
-                loop rest
-            // --port 80: the next token is the value, even when it starts with -
-            | Some metadata, None, next :: afterValue when takesNextToken metadata ->
-                add
-                    metadata.Long
-                    { next with
-                        OptionSource = token.Source
-                    }
+                loop step.Rest
+            | [] when isLong && option.Inline.IsSome && name = BuiltIn.optionName BuiltInOption.Help ->
+                fail (CliErrorKind.UnexpectedValue name) token
+                loop step.Rest
+            | known ->
+                // h in -hx, the built-in help next to an unknown short option
+                let unknown =
+                    match option.Unknown |> List.filter ((<>) shortHelp) with
+                    | [] -> option.Unknown
+                    | others -> others
 
-                loop (takenBy metadata token afterValue)
-            // --port, at the end of the command line
-            | Some metadata, None, [] when takesNextToken metadata ->
-                missingValue name metadata token
-            // --verbose, --port=80, or --pre-release where --pre-release has an implicit value
-            | Some metadata, _, _ ->
-                add
-                    metadata.Long
-                    { token with
-                        Text =
-                            match inlineValue with
-                            | Some value -> value
-                            | None when metadata.Placeholder.IsNone -> "true"
-                            | None -> metadata.ImplicitValue.Value
-                    }
+                for unknownName in unknown do
+                    let suggested =
+                        if isLong then
+                            suggestion unknownName
+                        else
+                            None
 
-                loop (takenBy metadata token rest)
-            // --no-color, or an unknown option
-            | None, _, _ ->
-                let negated =
-                    if name.StartsWith("--no-", StringComparison.Ordinal) then
-                        find byLong ("--" + name.Substring 5) |> Option.filter _.Negatable
-                    else
-                        None
+                    fail (CliErrorKind.UnknownOption(unknownName, suggested)) token
 
-                match negated, inlineValue with
-                | Some _, Some _ -> fail (CliErrorKind.UnexpectedValue name) token
-                | None, Some _ when name = BuiltIn.optionName BuiltInOption.Help ->
-                    fail (CliErrorKind.UnexpectedValue name) token
-                | Some metadata, None ->
-                    add
-                        metadata.Long
-                        { token with
-                            Text = "false"
-                        }
-                | None, _ ->
-                    let candidates =
-                        [
-                            for metadata in options do
-                                if not metadata.Hidden then
-                                    yield! OptionMetadata.names metadata
+                match List.tryLast unknown with
+                | Some last when
+                    option.Inline.IsNone
+                    && token.Text.EndsWith(last.Substring 1, StringComparison.Ordinal)
+                    ->
+                    markUncertain step.Rest
+                | _ -> ()
 
-                                    if metadata.Negatable then
-                                        yield!
-                                            OptionMetadata.names metadata
-                                            |> List.map OptionMetadata.negation
-                            yield! builtInOptions
-                        ]
-
-                    let suggestion = Suggest.closest candidates name
-
-                    fail (CliErrorKind.UnknownOption(name, suggestion)) token
-
-                    if inlineValue.IsNone then
-                        markUncertain rest
-
-                loop rest
-        // -v, -p 80, -p80, -vp 80: a lone - is a positional value
-        | token :: rest when
-            token.Text.StartsWith("-", StringComparison.Ordinal) && token.Text.Length > 1
-            ->
-            let text = token.Text
-
-            let hasUnknownShort () =
-                let rec scan (index: int) =
-                    if index >= text.Length then
-                        false
-                    elif text.[index] = BuiltIn.shortHelp then
-                        scan (index + 1)
-                    else
-                        match find byShort text.[index] with
-                        | Some metadata when metadata.Placeholder.IsNone -> scan (index + 1)
-                        | Some _ -> false
-                        | None -> true
-
-                scan 1
-
-            // Gives the tokens that the loop must still read. The last rest flag of the token takes them.
-            let rec shorts
-                (index: int)
-                (restFlag: OptionMetadata option)
-                (rest: Token list)
-                : Token list
-                =
-                let finish rest =
-                    match restFlag with
-                    | Some metadata -> takenBy metadata token rest
-                    | None -> rest
-
-                if index >= text.Length then
-                    finish rest
-                else
-                    match find byShort text.[index] with
-                    // v in -vp
-                    | Some metadata when metadata.Placeholder.IsNone ->
-                        add
-                            metadata.Long
-                            { token with
-                                Text = "true"
-                            }
-
-                        let restFlag =
-                            if metadata.RestName.IsSome then
-                                Some metadata
-                            else
-                                restFlag
-
-                        shorts (index + 1) restFlag rest
-                    // p in -p80, or in -vp where -p has an implicit value
-                    | Some metadata when index + 1 < text.Length || metadata.ImplicitValue.IsSome ->
+                for metadata in known do
+                    match metadata.Placeholder, option.Inline, step.Value with
+                    | None, _, _ ->
                         add
                             metadata.Long
                             { token with
                                 Text =
-                                    if index + 1 < text.Length then
-                                        text.Substring(index + 1)
+                                    if isLong && not (OptionMetadata.hasName name metadata) then
+                                        "false"
                                     else
-                                        metadata.ImplicitValue.Value
+                                        "true"
                             }
-
-                        rest |> takenBy metadata token |> finish
-                    // p in -vp 80
-                    | Some metadata ->
-                        match rest with
-                        | next :: afterValue ->
-                            add
-                                metadata.Long
-                                { next with
-                                    OptionSource = token.Source
-                                }
-
-                            afterValue |> takenBy metadata token |> finish
-                        | [] ->
-                            missingValue ("-" + string text.[index]) metadata token
-                            []
-                    // h in -hx, the built-in help next to an unknown short option
-                    | None when text.[index] = BuiltIn.shortHelp && hasUnknownShort () ->
-                        shorts (index + 1) restFlag rest
-                    | None ->
-                        let width =
-                            if Char.IsSurrogatePair(text, index) then
-                                2
+                    | Some _, Some text, _ ->
+                        add
+                            metadata.Long
+                            { token with
+                                Text = text
+                            }
+                    | Some _, None, _ when metadata.ImplicitValue.IsSome ->
+                        add
+                            metadata.Long
+                            { token with
+                                Text = metadata.ImplicitValue.Value
+                            }
+                    // --port 80: the next token is the value, even when it starts with -
+                    | Some _, None, Some value ->
+                        add
+                            metadata.Long
+                            { value with
+                                OptionSource = token.Source
+                            }
+                    | Some _, None, None ->
+                        let written =
+                            if isLong then
+                                name
                             else
-                                1
+                                "-" + string metadata.Short.Value
 
-                        fail
-                            (CliErrorKind.UnknownOption("-" + text.Substring(index, width), None))
-                            token
+                        missingValue written metadata token
 
-                        if index + width = text.Length then
-                            markUncertain rest
-
-                        shorts (index + width) restFlag rest
-
-            loop (shorts 1 None rest)
+                match option.Rest with
+                | Some metadata -> loop (takenBy metadata token step.Rest)
+                | None -> loop step.Rest
         // A positional value
-        | token :: rest ->
+        | Some {
+                   Token = token
+                   Rest = rest
+               } ->
             operands.Add token
 
             if stopAtFirstPositional then

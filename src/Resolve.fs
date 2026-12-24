@@ -99,41 +99,39 @@ module internal Resolve =
                     | Node.Group children -> optionsOf children
                 )
 
-            let commandOptions = lazy (optionsOf commands)
-            let defaultOptions = lazy (defaultCommand |> Option.toList |> optionsOf)
+            let defaultOptions = defaultCommand |> Option.toList |> optionsOf
+            let options = globalOptions @ defaultOptions @ optionsOf commands
+
+            let isAmong (options: OptionMetadata list) (metadata: OptionMetadata) =
+                options |> List.exists (fun other -> other.Long = metadata.Long)
 
             let isCommandName (token: Token) =
                 commands |> List.exists (Command.matches token.Text)
 
-            let isCommandOptionValue (value: Token) =
+            let accepts (metadata: OptionMetadata) (value: Token) =
                 match value with
+                | _ when isAmong globalOptions metadata -> true
                 | RootCommand _ when isRoot -> false
                 | _ -> not (isCommandName value || Tokenizer.isOption value.Text)
+
+            let (|OptionStep|_|) (tokens: Token list) =
+                match Shape.step options accepts tokens with
+                | Some({
+                           Shape = Shape.Option option
+                       } as step) -> Some(option, step.Token :: Option.toList step.Value, step.Rest)
+                | _ -> None
 
             let rec namesCommandAhead (tokens: Token list) =
                 match tokens with
                 | [] -> false
-                | token :: _ when token.Text = "--" -> false
-                | token :: _ when
-                    (Tokenizer.restOption (globalOptions @ defaultOptions.Value) token.Text).IsSome
-                    ->
-                    false
-                | token :: rest when
-                    Tokenizer.isOption token.Text && Tokenizer.isOptionOf globalOptions token.Text
-                    ->
-                    match Tokenizer.optionTakingValue globalOptions token.Text, rest with
-                    | Some _, _ :: afterValue -> namesCommandAhead afterValue
-                    | _ -> namesCommandAhead rest
-                | token :: rest when Tokenizer.isOption token.Text ->
-                    match Tokenizer.optionTakingValue commandOptions.Value token.Text, rest with
-                    | Some _, value :: afterValue when isCommandOptionValue value ->
-                        namesCommandAhead afterValue
+                | OptionStep(option, _, rest) ->
+                    match option.Rest with
+                    | Some metadata when isAmong (globalOptions @ defaultOptions) metadata -> false
                     | _ -> namesCommandAhead rest
                 | RootCommand _ :: _ when isRoot -> true
                 | token :: _ -> isCommandName token
 
-            // Once a command name is ahead, it stays ahead for the options after this one.
-            let commandAhead = ref false
+            let commandAhead = lazy (namesCommandAhead tokens)
 
             let orDefault reversedPending tokens otherwise =
                 match defaultCommand with
@@ -158,28 +156,21 @@ module internal Resolve =
                         reversedPending
                         tokens
                         (fun () -> stop reversedPending (GroupStop.DoubleDash token) rest)
-                | token :: rest when (Tokenizer.restOption globalOptions token.Text).IsSome ->
+                | OptionStep(option, taken, rest) ->
+                    let pending = List.rev taken @ reversedPending
+
+                    match option.Rest, defaultCommand with
                     // A rest option takes all the tokens, so no command name can follow.
-                    scan (List.rev rest @ token :: reversedPending) []
-                | token :: rest when
-                    Tokenizer.isOption token.Text && Tokenizer.isOptionOf globalOptions token.Text
-                    ->
-                    match Tokenizer.optionTakingValue globalOptions token.Text, rest with
-                    | Some _, value :: afterValue ->
-                        scan (value :: token :: reversedPending) afterValue
-                    | _ -> scan (token :: reversedPending) rest
-                | token :: rest when Tokenizer.isOption token.Text ->
-                    match defaultCommand with
-                    | Some command when not commandAhead.Value && not (namesCommandAhead tokens) ->
+                    | Some metadata, _ when isAmong globalOptions metadata ->
+                        scan (List.rev rest @ pending) []
+                    | _ when
+                        option.Unknown.IsEmpty && List.forall (isAmong globalOptions) option.Known
+                        ->
+                        scan pending rest
+                    | _, Some command when not commandAhead.Value ->
                         Choice1Of2(command, false, reversedPending, tokens)
                     // An option of a command can come before the command name. Step 2 reports it when it is unknown.
-                    | _ ->
-                        commandAhead.Value <- true
-
-                        match Tokenizer.optionTakingValue commandOptions.Value token.Text, rest with
-                        | Some _, value :: afterValue when isCommandOptionValue value ->
-                            scan (value :: token :: reversedPending) afterValue
-                        | _ -> scan (token :: reversedPending) rest
+                    | _ -> scan pending rest
                 | RootCommand command :: rest when isRoot ->
                     final reversedPending (target command) rest
                 | token :: rest ->

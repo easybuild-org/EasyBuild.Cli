@@ -67,32 +67,6 @@ let private restValues (metadata: OptionMetadata) (current: string) : Completion
         }
     | result -> result
 
-/// The main names of the options in a token.
-let private optionsIn (options: OptionMetadata list) (token: string) : string list =
-    let long (name: string) =
-        options |> List.tryFind (OptionMetadata.hasName name) |> Option.map _.Long
-
-    if token.StartsWith("--", StringComparison.Ordinal) then
-        let name = token.Split('=').[0]
-
-        match long name with
-        | Some long -> [ long ]
-        | None when name.StartsWith("--no-", StringComparison.Ordinal) ->
-            long ("--" + name.Substring 5) |> Option.toList
-        | None -> []
-    else
-        let rec shorts (index: int) (found: string list) =
-            if index >= token.Length then
-                found
-            else
-                match OptionMetadata.tryFindShort token.[index] options with
-                // p in -vp80: the value follows
-                | Some metadata when metadata.Placeholder.IsSome -> metadata.Long :: found
-                | Some metadata -> shorts (index + 1) (metadata.Long :: found)
-                | None -> shorts (index + 1) found
-
-        shorts 1 []
-
 /// What the tokens before the cursor say about the word to complete.
 type private Context =
     {
@@ -111,44 +85,50 @@ type private Context =
 let private context
     (options: OptionMetadata list)
     (stopAtFirstPositional: bool)
-    (tokens: string list)
+    (tokens: Token list)
     : Context
     =
-    let rec loop (context: Context) (tokens: string list) =
-        match tokens with
-        | [] -> context
-        | "--" :: rest ->
+    let rec loop (context: Context) (tokens: Token list) =
+        match Shape.step options Shape.anyValue tokens with
+        | None -> context
+        | Some {
+                   Shape = Shape.DoubleDash
+                   Rest = rest
+               } ->
             { context with
                 Operands = context.Operands + rest.Length
                 OnlyOperands = true
             }
-        | token :: rest when Tokenizer.isOption token ->
+        | Some({
+                   Shape = Shape.Option option
+               } as step) ->
             let context =
                 { context with
                     Used =
-                        (context.Used, optionsIn options token)
-                        ||> List.fold (fun used name -> used.Add name)
+                        (context.Used, option.Known)
+                        ||> List.fold (fun used metadata -> used.Add metadata.Long)
                 }
 
-            match
-                Tokenizer.restOption options token, Tokenizer.optionTakingValue options token, rest
-            with
+            match option.Rest, option.TakesNext, step.Value with
             | Some metadata, _, _ ->
                 { context with
                     RestOption = Some metadata
                 }
-            | None, Some metadata, [] ->
+            | None, Some metadata, None ->
                 { context with
                     Option = Some metadata
                 }
-            | None, Some _, _ :: afterValue -> loop context afterValue
-            | None, None, _ -> loop context rest
-        | _ :: rest when stopAtFirstPositional ->
+            | None, _, _ -> loop context step.Rest
+        | Some {
+                   Rest = rest
+               } when stopAtFirstPositional ->
             { context with
                 Operands = context.Operands + 1 + rest.Length
                 OnlyOperands = true
             }
-        | _ :: rest ->
+        | Some {
+                   Rest = rest
+               } ->
             loop
                 { context with
                     Operands = context.Operands + 1
@@ -224,7 +204,7 @@ let private completeArgs
     (globalItems: Item list)
     (items: Item list)
     (stopAtFirstPositional: bool)
-    (tokens: string list)
+    (tokens: Token list)
     (current: string)
     : CompletionResult
     =
@@ -339,8 +319,8 @@ let private candidates (cli: Cli<'Globals, 'Command>) (words: string list) : Com
             cli.Root
             (Resolve.tokens previous)
 
-    let pending = resolution.Pending |> List.map _.Text
-    let rest = resolution.Rest |> List.map _.Text
+    let pending = resolution.Pending
+    let rest = resolution.Rest
     let isRoot = List.isEmpty resolution.Path
 
     let builtIns =

@@ -153,19 +153,20 @@ module Cli =
             rest
             =
             let rec scan (tokens: Token list) =
-                match tokens with
-                | [] -> None
-                | token :: _ when token.Text = "--" -> None
-                | token :: rest when Tokenizer.isOption token.Text ->
-                    match pick token.Text with
+                match Shape.step options Shape.anyValue tokens with
+                | None
+                | Some {
+                           Shape = Shape.DoubleDash
+                       } -> None
+                | Some({
+                           Shape = Shape.Option option
+                       } as step) ->
+                    match pick step.Token.Text with
                     | Some found -> Some found
-                    | None when (Tokenizer.restOption options token.Text).IsSome -> None
-                    | None ->
-                        match Tokenizer.optionTakingValue options token.Text, rest with
-                        | Some _, _ :: afterValue -> scan afterValue
-                        | _ -> scan rest
-                | _ :: rest when stopAtFirstPositional -> None
-                | _ :: rest -> scan rest
+                    | None when option.Rest.IsSome -> None
+                    | None -> scan step.Rest
+                | Some _ when stopAtFirstPositional -> None
+                | Some step -> scan step.Rest
 
             scan rest
 
@@ -189,33 +190,40 @@ module Cli =
 
         // app --port build: the value of a command option cannot come from after the command name.
         let withoutMisplaced (options: OptionMetadata list) (pending: Token list) =
+            let isGlobal (metadata: OptionMetadata) =
+                globalOptions |> List.exists (fun other -> other.Long = metadata.Long)
+
+            // Resolve takes no option as the value of a command option.
+            let accepts (metadata: OptionMetadata) (value: Token) =
+                isGlobal metadata || not (Tokenizer.isOption value.Text)
+
             let rec loop kept errors (tokens: Token list) =
-                match tokens with
-                | [] -> List.rev kept, List.rev errors
-                | token :: rest when (Tokenizer.restOption globalOptions token.Text).IsSome ->
-                    List.rev kept @ token :: rest, List.rev errors
-                | token :: rest ->
-                    match
-                        Tokenizer.optionTakingValue globalOptions token.Text,
-                        Tokenizer.optionTakingValue options token.Text,
-                        rest
-                    with
-                    | Some _, _, value :: afterValue ->
-                        loop (value :: token :: kept) errors afterValue
-                    | None, Some metadata, _ ->
-                        let name =
-                            if token.Text.StartsWith("--", System.StringComparison.Ordinal) then
-                                token.Text
-                            else
-                                "-" + token.Text.Substring(token.Text.Length - 1)
+                match Shape.step options accepts tokens with
+                | None -> List.rev kept, List.rev errors
+                | Some {
+                           Shape = Shape.Option {
+                                                    Rest = Some metadata
+                                                }
+                       } when isGlobal metadata -> List.rev kept @ tokens, List.rev errors
+                | Some({
+                           Token = token
+                           Shape = Shape.Option {
+                                                    TakesNext = Some metadata
+                                                }
+                       } as step) when not (isGlobal metadata) ->
+                    let name =
+                        if token.Text.StartsWith("--", System.StringComparison.Ordinal) then
+                            token.Text
+                        else
+                            "-" + token.Text.Substring(token.Text.Length - 1)
 
-                        let error =
-                            CliError.create
-                                (CliErrorKind.MissingOptionValue(name, metadata.Placeholder.Value))
-                                (Some token.Source)
+                    let error =
+                        CliError.create
+                            (CliErrorKind.MissingOptionValue(name, metadata.Placeholder.Value))
+                            (Some token.Source)
 
-                        loop kept (error :: errors) rest
-                    | _ -> loop (token :: kept) errors rest
+                    loop kept (error :: errors) step.Rest
+                | Some step -> loop (Option.toList step.Value @ step.Token :: kept) errors step.Rest
 
             loop [] [] pending
 
