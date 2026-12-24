@@ -2669,5 +2669,127 @@ let tests =
                                 "high"
                             ])
             )
+
+            test (
+                "an option before a command name does not select the default command",
+                fun _ ->
+                    let port = CliOption.create "--port" Value.int |> CliOption.defaultTo 8080
+
+                    let command name =
+                        Args.map2
+                            (fun port target -> name, port, target)
+                            port
+                            (Argument.create "<TARGET>" Value.string |> Argument.optional)
+                        |> Command.create name
+
+                    let cli asDefault =
+                        Cli.create "app"
+                        |> Cli.withCommands
+                            [
+                                command "serve" |> asDefault
+                                command "deploy"
+                            ]
+
+                    let commands asDefault line =
+                        Cli.parse noEnvironment line (cli asDefault)
+                        |> Result.map (
+                            function
+                            | CliResult.Parsed((), parsed) -> Some parsed
+                            | _ -> None
+                        )
+                        |> Result.mapError (List.map _.Kind)
+
+                    for asDefault in
+                        [
+                            Command.asDefault
+                            id
+                        ] do
+                        assertThat
+                            (commands
+                                asDefault
+                                [
+                                    "--port=1"
+                                    "deploy"
+                                ])
+                            (isEqualTo (Ok(Some("deploy", 1, None))))
+
+                        assertThat
+                            (commands
+                                asDefault
+                                [
+                                    "--port"
+                                    "1"
+                                    "deploy"
+                                ])
+                            (isEqualTo (
+                                Error [ CliErrorKind.MissingOptionValue("--port", "<INTEGER>") ]
+                            ))
+
+                    assertThat
+                        (commands
+                            Command.asDefault
+                            [
+                                "--port"
+                                "1"
+                                "x"
+                            ])
+                        (isEqualTo (Ok(Some("serve", 1, Some "x"))))
+
+                    let named (cli: Cli<'Globals, string * int * string option>) line =
+                        Cli.parse noEnvironment line cli
+                        |> Result.map (
+                            function
+                            | CliResult.Parsed(_, (name, _, _)) -> name
+                            | _ -> ""
+                        )
+
+                    let withGlobal =
+                        cli Command.asDefault
+                        |> Cli.withGlobals (
+                            CliOption.create "--env" Value.string |> CliOption.optional
+                        )
+
+                    assertThat
+                        (named
+                            withGlobal
+                            [
+                                "--port=1"
+                                "--env"
+                                "prod"
+                                "deploy"
+                            ])
+                        (isEqualTo (Ok "deploy"))
+
+                    let withRest =
+                        Cli.create "app"
+                        |> Cli.withCommands
+                            [
+                                command "serve" |> Command.asDefault
+                                command "deploy"
+                                CliOption.create "--port" Value.string
+                                |> CliOption.rest
+                                |> Args.map (fun _ -> "run", 0, None)
+                                |> Command.create "run"
+                            ]
+
+                    assertThat
+                        (named
+                            withRest
+                            [
+                                "--port=1"
+                                "deploy"
+                            ])
+                        (isEqualTo (Ok "deploy"))
+
+                    assertThat
+                        (Cli.parse
+                            noEnvironment
+                            [
+                                "--port"
+                                "--help"
+                            ]
+                            (cli id))
+                        (isEqualTo (Ok(CliResult.ShowHelp([], HelpDetail.Long))))
+            )
         ]
     )
