@@ -83,7 +83,11 @@ let private values
     | [], Some complete ->
         match
             suggestions complete current
-            |> List.map (fun suggestion -> candidate suggestion.Label suggestion.Description)
+            |> List.map (fun suggestion ->
+                candidate
+                    suggestion.Label
+                    (suggestion.Description |> Option.ofObj |> Option.defaultValue "")
+            )
             |> startingWith current
         with
         | [] when pathCompletion.IsSome -> paths ()

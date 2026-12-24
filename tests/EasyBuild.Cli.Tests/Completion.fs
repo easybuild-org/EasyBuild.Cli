@@ -152,7 +152,7 @@ let tests =
                                          }
                                          {
                                              Label = "us-east"
-                                             Description = ""
+                                             Description = null
                                          }
                                      ]
                                  ))
