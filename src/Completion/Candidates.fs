@@ -20,36 +20,17 @@ let private noFiles (candidates: CompletionCandidate list) : CompletionResult =
         PathPrefix = ""
     }
 
-// An exception must not reach the shell at each Tab.
-let private suggestions
-    (complete: string -> CompletionCandidate list)
-    (current: string)
-    : CompletionCandidate list
-    =
-    try
-        complete current
-        |> List.filter (fun suggestion -> not (String.exists Char.IsControl suggestion.Label))
-    with _ ->
-        []
-
-let private values
-    (choices: string list)
-    (complete: (string -> CompletionCandidate list) option)
-    (hint: ValueHint)
-    (pathCompletion: (string -> PathCompletion) option)
-    (current: string)
-    : CompletionResult
-    =
-    let paths () =
-        let path: PathCompletion =
-            match pathCompletion with
-            | Some pathCompletion -> pathCompletion current
-            | None ->
-                {
-                    Hint = hint
-                    Prefix = ""
-                }
-
+let private result (completion: ValueCompletion) : CompletionResult =
+    match completion with
+    | ValueCompletion.Candidates candidates ->
+        candidates
+        |> List.map (fun suggestion ->
+            candidate
+                suggestion.Label
+                (suggestion.Description |> Option.ofObj |> Option.defaultValue "")
+        )
+        |> noFiles
+    | ValueCompletion.Path path ->
         {
             Candidates = []
             Directive =
@@ -63,28 +44,16 @@ let private values
                 | _ -> path.Prefix
         }
 
-    match choices, complete with
-    | _ :: _, _ ->
-        choices
-        |> List.map (fun choice -> candidate choice "")
-        |> startingWith current
-        |> noFiles
-    | [], Some complete ->
-        match
-            suggestions complete current
-            |> List.map (fun suggestion ->
-                candidate
-                    suggestion.Label
-                    (suggestion.Description |> Option.ofObj |> Option.defaultValue "")
-            )
-            |> startingWith current
-        with
-        | [] when pathCompletion.IsSome -> paths ()
-        | candidates -> noFiles candidates
-    | [], None -> paths ()
+let private optionCompletion (metadata: OptionMetadata) (typed: string) : ValueCompletion =
+    ValueCompletion.complete
+        metadata.Choices
+        metadata.Complete
+        metadata.Hint
+        metadata.PathCompletion
+        typed
 
 let private optionValues (metadata: OptionMetadata) (current: string) : CompletionResult =
-    values metadata.Choices metadata.Complete metadata.Hint metadata.PathCompletion current
+    optionCompletion metadata current |> result
 
 /// The tokens after a rest option are often a command, so the shell completes them when the value has no candidates.
 let private restValues (metadata: OptionMetadata) (current: string) : CompletionResult =
@@ -295,24 +264,10 @@ let private completeArgs
         match context.Option, inlineOption with
         | Some metadata, _ -> optionValues metadata current
         | None, Some(metadata, prefix) ->
-            let result = optionValues metadata prefix
             // The shell replaces the full word, so each candidate includes "--port=".
-            let option = current.Substring(0, current.Length - prefix.Length)
-
-            { result with
-                Candidates =
-                    result.Candidates
-                    |> List.map (fun candidate ->
-                        { candidate with
-                            Label = option + candidate.Label
-                        }
-                    )
-                PathPrefix =
-                    match result.Directive with
-                    | CompletionDirective.Files
-                    | CompletionDirective.Directories -> option + result.PathPrefix
-                    | _ -> result.PathPrefix
-            }
+            optionCompletion metadata prefix
+            |> ValueCompletion.prefixed (current.Substring(0, current.Length - prefix.Length))
+            |> result
         | None, None when current.StartsWith("-", StringComparison.Ordinal) && canBeOption ->
             offerOptions ()
         | None, None ->
@@ -328,12 +283,13 @@ let private completeArgs
 
             match pick context.Operands arguments |> Option.filter isAvailable with
             | Some argument ->
-                values
+                ValueCompletion.complete
                     argument.Choices
                     argument.Complete
                     argument.Hint
                     argument.PathCompletion
                     current
+                |> result
             | None ->
                 match Item.rest items with
                 | Some _ ->
