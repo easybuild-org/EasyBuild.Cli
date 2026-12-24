@@ -21,10 +21,7 @@ let optionTakingValue (options: OptionMetadata list) (text: string) : OptionMeta
         && text.Length >= 2
     then
         let rec walk (index: int) =
-            match
-                options
-                |> List.tryFind (fun metadata -> OptionMetadata.hasShort text.[index] metadata)
-            with
+            match OptionMetadata.tryFindShort text.[index] options with
             | Some metadata when metadata.Placeholder.IsSome ->
                 if index = text.Length - 1 && takesNextToken metadata then
                     Some metadata
@@ -54,10 +51,7 @@ let restOption (options: OptionMetadata list) (text: string) : OptionMetadata op
             if index >= text.Length then
                 None
             else
-                match
-                    options
-                    |> List.tryFind (fun metadata -> OptionMetadata.hasShort text.[index] metadata)
-                with
+                match OptionMetadata.tryFindShort text.[index] options with
                 | Some metadata when metadata.RestName.IsSome -> Some metadata
                 | Some metadata when metadata.Placeholder.IsSome -> None
                 | _ -> shorts (index + 1)
@@ -65,17 +59,6 @@ let restOption (options: OptionMetadata list) (text: string) : OptionMetadata op
         shorts 1
     else
         None
-
-/// The first rest option that is not the value of another option.
-let rec findRestOption (options: OptionMetadata list) (tokens: string list) =
-    match tokens with
-    | []
-    | "--" :: _ -> None
-    | token :: rest ->
-        match restOption options token, optionTakingValue options token, rest with
-        | Some metadata, _, _ -> Some metadata
-        | None, Some _, _ :: afterValue -> findRestOption options afterValue
-        | None, _, _ -> findRestOption options rest
 
 /// True for <c>-h</c>, also bundled with known short options: <c>-vh</c>, <c>-hv</c>, <c>-hp80</c>.
 let isShortHelp (options: OptionMetadata list) (text: string) : bool =
@@ -85,10 +68,7 @@ let isShortHelp (options: OptionMetadata list) (text: string) : bool =
         elif text.[index] = 'h' then
             shorts (index + 1) true
         else
-            match
-                options
-                |> List.tryFind (fun metadata -> OptionMetadata.hasShort text.[index] metadata)
-            with
+            match OptionMetadata.tryFindShort text.[index] options with
             | Some metadata when metadata.Placeholder.IsNone -> shorts (index + 1) seenHelp
             | Some _ -> seenHelp
             | None -> false
@@ -114,10 +94,7 @@ let isOptionOf (options: OptionMetadata list) (text: string) : bool =
             if index >= text.Length then
                 true
             else
-                match
-                    options
-                    |> List.tryFind (fun metadata -> OptionMetadata.hasShort text.[index] metadata)
-                with
+                match OptionMetadata.tryFindShort text.[index] options with
                 | Some metadata when metadata.Placeholder.IsSome -> true
                 | Some _ -> shorts (index + 1)
                 | None -> false
@@ -216,35 +193,8 @@ let tokenize
             | Some metadata, Some _, _ when metadata.Placeholder.IsNone ->
                 fail (CliErrorKind.UnexpectedValue name) token
                 loop rest
-            // --verbose
-            | Some metadata, _, _ when metadata.Placeholder.IsNone ->
-                add
-                    metadata.Long
-                    { token with
-                        Text = "true"
-                    }
-
-                loop (takenBy metadata token rest)
-            // --pre-release, where --pre-release has an implicit value
-            | Some metadata, None, _ when metadata.ImplicitValue.IsSome ->
-                add
-                    metadata.Long
-                    { token with
-                        Text = metadata.ImplicitValue.Value
-                    }
-
-                loop (takenBy metadata token rest)
-            // --port=80
-            | Some metadata, Some value, _ ->
-                add
-                    metadata.Long
-                    { token with
-                        Text = value
-                    }
-
-                loop (takenBy metadata token rest)
             // --port 80: the next token is the value, even when it starts with -
-            | Some metadata, None, next :: afterValue ->
+            | Some metadata, None, next :: afterValue when takesNextToken metadata ->
                 add
                     metadata.Long
                     { next with
@@ -253,7 +203,21 @@ let tokenize
 
                 loop (takenBy metadata token afterValue)
             // --port, at the end of the command line
-            | Some metadata, None, [] -> missingValue name metadata token
+            | Some metadata, None, [] when takesNextToken metadata ->
+                missingValue name metadata token
+            // --verbose, --port=80, or --pre-release where --pre-release has an implicit value
+            | Some metadata, _, _ ->
+                add
+                    metadata.Long
+                    { token with
+                        Text =
+                            match inlineValue with
+                            | Some value -> value
+                            | None when metadata.Placeholder.IsNone -> "true"
+                            | None -> metadata.ImplicitValue.Value
+                    }
+
+                loop (takenBy metadata token rest)
             // --no-color, or an unknown option
             | None, _, _ ->
                 let negated =
@@ -345,21 +309,16 @@ let tokenize
                                 restFlag
 
                         shorts (index + 1) restFlag rest
-                    // p in -p80
-                    | Some metadata when index + 1 < text.Length ->
+                    // p in -p80, or in -vp where -p has an implicit value
+                    | Some metadata when index + 1 < text.Length || metadata.ImplicitValue.IsSome ->
                         add
                             metadata.Long
                             { token with
-                                Text = text.Substring(index + 1)
-                            }
-
-                        rest |> takenBy metadata token |> finish
-                    // p in -vp, where -p has an implicit value
-                    | Some metadata when metadata.ImplicitValue.IsSome ->
-                        add
-                            metadata.Long
-                            { token with
-                                Text = metadata.ImplicitValue.Value
+                                Text =
+                                    if index + 1 < text.Length then
+                                        text.Substring(index + 1)
+                                    else
+                                        metadata.ImplicitValue.Value
                             }
 
                         rest |> takenBy metadata token |> finish
@@ -382,13 +341,7 @@ let tokenize
                         shorts (index + 1) restFlag rest
                     | None ->
                         let width =
-                            if
-                                index + 1 < text.Length
-                                && int text.[index] >= 0xD800
-                                && int text.[index] <= 0xDBFF
-                                && int text.[index + 1] >= 0xDC00
-                                && int text.[index + 1] <= 0xDFFF
-                            then
+                            if Char.IsSurrogatePair(text, index) then
                                 2
                             else
                                 1
@@ -458,34 +411,28 @@ let tokenize
     assign arguments (List.ofSeq operands)
 
     for metadata in options do
-        // Priority: command line, environment variable, configuration key. Args.Run applies the default.
-        match metadata.EnvironmentVariable with
-        | Some name when not (values.ContainsKey metadata.Long) ->
-            match environment name with
-            | Some text ->
-                add
-                    metadata.Long
-                    {
-                        Text = text
-                        Source = Source.EnvironmentVariable name
-                        OptionSource = Source.EnvironmentVariable name
-                    }
-            | None -> ()
-        | _ -> ()
+        let fallback
+            (name: string option)
+            (read: string -> string option)
+            (source: string -> Source)
+            =
+            match name with
+            | Some name when not (values.ContainsKey metadata.Long) ->
+                match read name with
+                | Some text ->
+                    add
+                        metadata.Long
+                        {
+                            Text = text
+                            Source = source name
+                            OptionSource = source name
+                        }
+                | None -> ()
+            | _ -> ()
 
-        match metadata.ConfigurationKey with
-        | Some key when not (values.ContainsKey metadata.Long) ->
-            match configuration key with
-            | Some text ->
-                add
-                    metadata.Long
-                    {
-                        Text = text
-                        Source = Source.Configuration key
-                        OptionSource = Source.Configuration key
-                    }
-            | None -> ()
-        | _ -> ()
+        // Priority: command line, environment variable, configuration key. Args.Run applies the default.
+        fallback metadata.EnvironmentVariable environment Source.EnvironmentVariable
+        fallback metadata.ConfigurationKey configuration Source.Configuration
 
     let parsed = Dictionary<string, Token list>()
 

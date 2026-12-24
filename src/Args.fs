@@ -101,9 +101,6 @@ module internal Parsing =
             | _ -> tokens
         )
 
-    let selectingTokens (items: Item list) (values: ParsedValues) : Token list =
-        selectingKeys items values |> List.map snd
-
     let rec describe (items: Item list) : string =
         let join (separator: string) (names: string list) =
             System.String.Join(separator, names |> List.filter (fun name -> name <> ""))
@@ -299,7 +296,7 @@ module Args =
             Items = [ Item.AllOrNone group.Items ]
             Run =
                 fun values ->
-                    if (selectingTokens group.Items values).IsEmpty then
+                    if (selectingKeys group.Items values).IsEmpty then
                         Ok None
                     else
                         group.Run values |> Result.map Some

@@ -65,10 +65,10 @@ type OptionMetadata =
 
 module internal OptionMetadata =
 
-    let hasShort (short: char) (metadata: OptionMetadata) =
-        match metadata.Short with
-        | Some value -> value = short
-        | None -> false
+    let hasShort (short: char) (metadata: OptionMetadata) = metadata.Short = Some short
+
+    let tryFindShort (short: char) (options: OptionMetadata list) =
+        options |> List.tryFind (hasShort short)
 
     let names (metadata: OptionMetadata) = metadata.Long :: metadata.Aliases
 

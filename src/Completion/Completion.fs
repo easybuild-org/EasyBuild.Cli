@@ -13,7 +13,7 @@ module internal CompletionInstall =
             |]
         >= 0
 
-    let private baseName (name: string) = name.Split('/', '\\') |> Array.last
+    let baseName (name: string) = name.Split('/', '\\') |> Array.last
 
     /// The command that prints the script of <c>shell</c> for <c>commandName</c>.
     let invocation (cliName: string) (shell: Shell) (commandName: string) : string =
@@ -148,8 +148,6 @@ module Completion =
             )
             |> fun name -> "_" + name + "_completion"
 
-        let baseName = commandName.Split('/', '\\') |> Array.last
-
         let guardLine =
             if isRelativePath commandName then
                 driver.Guard
@@ -159,5 +157,5 @@ module Completion =
         driver.Script
             .Replace("__GUARD__", guardLine)
             .Replace("__FUNCTION__", functionName)
-            .Replace("__BASENAME__", baseName)
+            .Replace("__BASENAME__", CompletionInstall.baseName commandName)
             .Replace("__COMMAND__", commandName)
