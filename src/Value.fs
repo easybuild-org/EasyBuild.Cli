@@ -22,6 +22,15 @@ type PathCompletion =
         Prefix: string
     }
 
+/// A text that completion offers.
+type CompletionCandidate =
+    {
+        /// The text that the shell inserts.
+        Label: string
+        /// The description that the shell shows next to the label. It can be empty.
+        Description: string
+    }
+
 /// Converts one raw token from the command line to a value of type <c>'T</c>.
 ///
 /// Help, completion and error messages read the other fields.
@@ -41,7 +50,7 @@ type Value<'T> =
         /// Gives the path to complete in the typed text. Without it, completion uses <c>Hint</c> for the full text.
         PathCompletion: (string -> PathCompletion) option
         /// Gives completion candidates for the text that the user typed.
-        Complete: (string -> string list) option
+        Complete: (string -> CompletionCandidate list) option
         /// A short text that help shows in brackets after the description.
         Note: string option
         /// The mistakes in the definition of the value. <c>Cli.verify</c> reports them.
@@ -121,16 +130,38 @@ module Value =
         }
 
     /// <summary>
+    /// Sets a function that gives completion candidates, with their descriptions, for the text that the user typed.
+    ///
+    /// Completion does not use the function when the value has choices. bash shows no descriptions.
+    /// </summary>
+    /// <param name="complete">The function that receives the typed text and gives the candidates.</param>
+    /// <param name="value">The value.</param>
+    let withCompletionCandidates
+        (complete: string -> CompletionCandidate list)
+        (value: Value<'T>)
+        : Value<'T>
+        =
+        { value with
+            Complete = Some complete
+        }
+
+    /// <summary>
     /// Sets a function that gives completion candidates for the text that the user typed.
     ///
-    /// Completion does not use the function when the value has choices.
+    /// Completion does not use the function when the value has choices. To show a description next to each candidate, use <c>Value.withCompletionCandidates</c>.
     /// </summary>
     /// <param name="complete">The function that receives the typed text and gives the candidates.</param>
     /// <param name="value">The value.</param>
     let withCompletion (complete: string -> string list) (value: Value<'T>) : Value<'T> =
-        { value with
-            Complete = Some complete
-        }
+        withCompletionCandidates
+            (complete
+             >> List.map (fun label ->
+                 {
+                     Label = label
+                     Description = ""
+                 }
+             ))
+            value
 
     /// <summary>
     /// Transforms the parsed value with a function that can fail. An <c>Error</c> contains the message that the user sees.
@@ -293,12 +324,33 @@ module Value =
             Prefix = prefix + path.Prefix
         }
 
+    let private labelled (choices: string list) : CompletionCandidate list =
+        choices
+        |> List.map (fun choice ->
+            {
+                Label = choice
+                Description = ""
+            }
+        )
+
+    let private withLabelPrefix (prefix: string) (candidate: CompletionCandidate) =
+        { candidate with
+            Label = prefix + candidate.Label
+        }
+
+    let private withLabelSuffix (suffix: string) (candidate: CompletionCandidate) =
+        { candidate with
+            Label = candidate.Label + suffix
+        }
+
     let private candidatesOf (value: Value<'T>) (typed: string) =
         match value.Choices, value.Complete with
-        | _ :: _, _ -> value.Choices
+        | _ :: _, _ -> labelled value.Choices
         | [], Some complete -> complete typed
         | [], None -> []
-        |> List.filter (fun candidate -> candidate.StartsWith(typed, StringComparison.Ordinal))
+        |> List.filter (fun candidate ->
+            candidate.Label.StartsWith(typed, StringComparison.Ordinal)
+        )
 
     let private noteWithChoices (value: Value<'T>) : string option =
         let hiddenChoices =
@@ -352,12 +404,14 @@ module Value =
 
             let candidates =
                 match item.Complete with
-                | Some complete -> item.Choices @ complete last
-                | None -> item.Choices
+                | Some complete -> labelled item.Choices @ complete last
+                | None -> labelled item.Choices
 
             candidates
-            |> List.filter (fun candidate -> candidate.StartsWith(last, StringComparison.Ordinal))
-            |> List.map (fun candidate -> head + candidate)
+            |> List.filter (fun candidate ->
+                candidate.Label.StartsWith(last, StringComparison.Ordinal)
+            )
+            |> List.map (withLabelPrefix head)
 
         {
             Placeholder = item.Placeholder + separatorText + "..."
@@ -445,10 +499,9 @@ module Value =
                     Some(fun typed ->
                         match split typed with
                         | None ->
-                            candidatesOf key typed
-                            |> List.map (fun candidate -> candidate + separatorText)
+                            candidatesOf key typed |> List.map (withLabelSuffix separatorText)
                         | Some(head, rest) ->
-                            candidatesOf value rest |> List.map (fun candidate -> head + candidate)
+                            candidatesOf value rest |> List.map (withLabelPrefix head)
                     )
                 else
                     None

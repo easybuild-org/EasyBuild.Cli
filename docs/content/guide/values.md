@@ -212,3 +212,4 @@ These functions change how a value is presented:
 | `Value.withFormat string{:fsharp}` | Writes the default value in the help |
 | `Value.withHint ValueHint.File{:fsharp}` | Completes with files. Also `ValueHint.Directory{:fsharp}`, and `ValueHint.Any{:fsharp}` for neither. |
 | `Value.withCompletion (fun typed -> [ ... ]){:fsharp}` | Completes with your own suggestions (ignored when `Value.choice{:fsharp}` is used) |
+| `Value.withCompletionCandidates (fun typed -> [ ... ]){:fsharp}` | Same, with a [description](completion.md#completing-values) next to each suggestion |

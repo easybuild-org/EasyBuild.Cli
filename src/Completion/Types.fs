@@ -22,15 +22,6 @@ module internal CompletionDirective =
         | CompletionDirective.Files -> ":files"
         | CompletionDirective.Directories -> ":directories"
 
-/// A text that completion offers.
-type CompletionCandidate =
-    {
-        /// The text that the shell inserts.
-        Label: string
-        /// The description that the shell shows next to the label. It can be empty.
-        Description: string
-    }
-
 /// The answer to a completion request.
 type CompletionResult =
     {

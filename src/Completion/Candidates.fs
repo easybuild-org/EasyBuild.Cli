@@ -6,7 +6,11 @@ open EasyBuild.Cli.Advanced
 let private candidate (label: string) (description: string) : CompletionCandidate =
     {
         Label = label
-        Description = (Description.firstParagraph description).Replace("\n", " ")
+        Description =
+            (Description.firstParagraph description)
+                .Replace("\n", " ")
+                .Replace("\r", " ")
+                .Replace("\t", " ")
     }
 
 let private startingWith (current: string) (candidates: CompletionCandidate list) =
@@ -21,11 +25,15 @@ let private noFiles (candidates: CompletionCandidate list) : CompletionResult =
     }
 
 // An exception must not reach the shell at each Tab. The protocol gives one candidate on each line.
-let private suggestions (complete: string -> string list) (current: string) : string list =
+let private suggestions
+    (complete: string -> CompletionCandidate list)
+    (current: string)
+    : CompletionCandidate list
+    =
     try
         complete current
-        |> List.filter (fun label ->
-            label.IndexOfAny
+        |> List.filter (fun suggestion ->
+            suggestion.Label.IndexOfAny
                 [|
                     '\n'
                     '\r'
@@ -37,7 +45,7 @@ let private suggestions (complete: string -> string list) (current: string) : st
 
 let private values
     (choices: string list)
-    (complete: (string -> string list) option)
+    (complete: (string -> CompletionCandidate list) option)
     (hint: ValueHint)
     (pathCompletion: (string -> PathCompletion) option)
     (current: string)
@@ -75,7 +83,11 @@ let private values
     | [], Some complete ->
         match
             suggestions complete current
-            |> List.map (fun label -> candidate label "")
+            |> List.map (fun suggestion ->
+                candidate
+                    suggestion.Label
+                    (suggestion.Description |> Option.ofObj |> Option.defaultValue "")
+            )
             |> startingWith current
         with
         | [] when pathCompletion.IsSome -> paths ()

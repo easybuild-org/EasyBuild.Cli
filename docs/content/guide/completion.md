@@ -181,8 +181,21 @@ The suggestions depend on the [value](values.md):
 | `Value.choice{:fsharp}` | The words of the list |
 | `Value.file{:fsharp}`, `Value.directory{:fsharp}` | Files or directories |
 | `Value.withCompletion{:fsharp}` | The ones your function returns |
+| `Value.withCompletionCandidates{:fsharp}` | The ones your function returns, with a description next to each |
 
 `Value.list` and `Value.keyValue` complete each of their parts.
+
+zsh, fish and PowerShell show the descriptions. bash shows only the candidates:
+
+```fsharp
+Value.string
+|> Value.withCompletionCandidates (fun _ ->
+    [
+        { Label = "eu-west"; Description = "Ireland" }
+        { Label = "us-east"; Description = "Virginia" }
+    ]
+)
+```
 
 ## Supporting another shell
 

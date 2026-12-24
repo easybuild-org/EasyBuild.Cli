@@ -36,7 +36,7 @@ type OptionMetadata =
         /// Gives the path to complete in the typed text.
         PathCompletion: (string -> PathCompletion) option
         /// Gives completion candidates for the value.
-        Complete: (string -> string list) option
+        Complete: (string -> CompletionCandidate list) option
         /// True when the option must have a value.
         Required: bool
         /// True when the option can occur more than once.
@@ -97,7 +97,7 @@ type ArgumentMetadata =
         /// Gives the path to complete in the typed text.
         PathCompletion: (string -> PathCompletion) option
         /// Gives completion candidates for the value.
-        Complete: (string -> string list) option
+        Complete: (string -> CompletionCandidate list) option
         /// True when the argument must have a value.
         Required: bool
         /// True when the argument takes all the remaining positional values.
