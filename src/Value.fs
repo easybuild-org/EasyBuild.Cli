@@ -401,17 +401,7 @@ module Value =
 
         let complete (typed: string) =
             let head, last = split typed
-
-            let candidates =
-                match item.Complete with
-                | Some complete -> labelled item.Choices @ complete last
-                | None -> labelled item.Choices
-
-            candidates
-            |> List.filter (fun candidate ->
-                candidate.Label.StartsWith(last, StringComparison.Ordinal)
-            )
-            |> List.map (withLabelPrefix head)
+            candidatesOf item last |> List.map (withLabelPrefix head)
 
         {
             Placeholder = item.Placeholder + separatorText + "..."
