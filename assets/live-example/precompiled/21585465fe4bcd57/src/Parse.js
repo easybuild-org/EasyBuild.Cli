@@ -5,12 +5,12 @@ import { record_type, list_type, lambda_type, option_type, string_type } from "f
 import { ItemModule_options, Token, OptionMetadata_$reflection } from "./Advanced.js";
 import { BuiltIn_completeCommand, BuiltIn_rootCommands, BuiltIn_commandName, BuiltIn_isHelp, BuiltIn_allowsVersion, BuiltIn_isHelpAmong, BuiltIn_options, BuiltInOption, BuiltIn_optionName } from "./BuiltIn.js";
 import { Result_Bind, Result_MapError, Result_Map, FSharpResult$2 } from "fable-library-js/Result.js";
-import { sortWith, ofSeq, head, tail, singleton, collect, contains, filter, map, empty, ofArray, cons, reverse, exists, isEmpty, append } from "fable-library-js/List.js";
+import { sortWith, ofSeq, head, tail, singleton, collect, contains, filter, mapIndexed, take, choose, map, empty, ofArray, cons, reverse, exists, isEmpty, append } from "fable-library-js/List.js";
 import { ShapeModule_anyValue, ShapeModule_step } from "./Shape.js";
 import { toArray, some, value as value_1 } from "fable-library-js/Option.js";
 import { tokenize, isOption } from "./Tokenizer.js";
 import { CliErrorKind, CliErrorModule_create } from "./Types.js";
-import { substring, startsWith } from "fable-library-js/String.js";
+import { join, substring, startsWith } from "fable-library-js/String.js";
 import { comparePrimitives, stringHash, safeHash, equals, throwOptionHasNoValue } from "fable-library-js/Util.js";
 import { map as map_1, empty as empty_1, singleton as singleton_1, collect as collect_1, append as append_1, delay, toList, exists as exists_1 } from "fable-library-js/Seq.js";
 import { Args_map2, Parsing_exclusiveGroups, Parsing_alternativeNames } from "./Args.js";
@@ -258,7 +258,42 @@ function builtInOptions(cli, namesCommand) {
     return map(BuiltIn_optionName, BuiltIn_options(cli.Version != null, namesCommand));
 }
 
-function leaf(context, path, namesCommand, stopAtFirstPositional, args, pending, rest) {
+export function deprecations(cli, resolution) {
+    let patternInput, matchValue, stopAtFirstPositional, items, deprecatedOptions, tokenized;
+    return append(choose((tupledArg) => {
+        let message;
+        const option_1 = tupledArg[1].Deprecated;
+        if (option_1 != null) {
+            return (message = ((typeof option_1 === "string") ? option_1 : value_1(option_1)), `'${join(" ", cons(cli.Name, take((tupledArg[0] + 1) | 0, resolution.Path))) || ""}' is deprecated: ${message || ""}`);
+        }
+        else {
+            return undefined;
+        }
+    }, mapIndexed((index, command) => [index, command], resolution.Commands)), (patternInput = ((matchValue = resolution.Target, (matchValue.tag === 0) ? ((stopAtFirstPositional = exists_1((_arg) => _arg.StopAtFirstPositional, toArray(matchValue.fields[0])), [append(cli.Globals.Items, matchValue.fields[1].Items), stopAtFirstPositional, append(resolution.Pending, resolution.Rest)])) : [cli.Globals.Items, false, resolution.Pending])), (items = patternInput[0], (deprecatedOptions = filter((metadata) => (metadata.Deprecated != null), ItemModule_options(items)), isEmpty(deprecatedOptions) ? empty() : ((tokenized = tokenize((_arg_1) => undefined, (_arg_2) => undefined, patternInput[1], empty(), items, patternInput[2]), choose((metadata_1) => {
+        const matchValue_1 = metadata_1.Deprecated;
+        let matchResult, message_2;
+        if (matchValue_1 != null) {
+            if (((typeof matchValue_1 === "string") ? matchValue_1 : value_1(matchValue_1), tokenized.Values.has(metadata_1.Long))) {
+                matchResult = 0;
+                message_2 = ((typeof matchValue_1 === "string") ? matchValue_1 : value_1(matchValue_1));
+            }
+            else {
+                matchResult = 1;
+            }
+        }
+        else {
+            matchResult = 1;
+        }
+        switch (matchResult) {
+            case 0:
+                return `'${metadata_1.Long || ""}' is deprecated: ${message_2 || ""}`;
+            default:
+                return undefined;
+        }
+    }, deprecatedOptions)))))));
+}
+
+function leaf(context, path, namesCommand, stopAtFirstPositional, args, pending, rest, warnings) {
     const cli = context.Cli;
     const options = append(context.GlobalOptions, ItemModule_options(args.Items));
     const builtIn = (text) => {
@@ -281,7 +316,7 @@ function leaf(context, path, namesCommand, stopAtFirstPositional, args, pending,
         const tokenized = tokenize(context.Environment, cli.Configuration, stopAtFirstPositional, builtInOptions(cli, namesCommand), append(cli.Globals.Items, args.Items), append(patternInput[0], rest));
         const errors = append(patternInput[1], tokenized.Errors);
         const blamed = append(patternInput[2], tokenized.Blamed);
-        return Result_Map((tupledArg) => (new CliResult$2(/* Parsed */ 0, [tupledArg[0], tupledArg[1]])), combine(errors, Result_MapError((list_3) => filter((error) => {
+        return Result_Map((tupledArg) => (new CliResult$2(/* Parsed */ 0, [tupledArg[0], tupledArg[1], warnings])), combine(errors, Result_MapError((list_3) => filter((error) => {
             if (!exists_1((source) => contains(source, tokenized.Uncertain, {
                 Equals: equals,
                 GetHashCode: (x) => (safeHash(x) | 0),
@@ -477,6 +512,6 @@ export function commandLine(environment, arguments$, cli) {
     const globalOptions = ItemModule_options(cli.Globals.Items);
     const context = new Context$2(cli, environment, globalOptions);
     const tokens = Resolve_tokens(ofSeq(arguments$));
-    return Result_MapError((list_1) => sortWith((first_2, second) => (comparePrimitives(position(first_2), position(second)) | 0), list_1), !isEmpty(tokens) ? ((head(tokens).Text === BuiltIn_completeCommand) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* Complete */ 4, [map((_arg) => _arg.Text, tail(tokens))])])) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path = resolution.Path, (pending = resolution.Pending, (afterPending_1 = ((run) => afterPending(context, resolution.NamesCommand, pending, run)), (matchValue = resolution.Target, (matchValue.tag === 2) ? afterPending_1(() => completionCommand(cli, resolution.Rest)) : ((matchValue.tag === 3) ? afterPending_1(() => helpCommand(cli, resolution.Rest)) : ((matchValue.tag === 1) ? ((matchValue.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path, helpDetail(matchValue.fields[1].fields[0].Text)])])) : ((matchValue.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue.fields[1].fields[0].Source))])) : ((matchValue.fields[1].tag === 3) ? unknownCommand(cli, path, matchValue.fields[0], matchValue.fields[1].fields[0]) : afterPending_1(() => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path, HelpDetail.Short])])))))) : ((matchValue.tag === 0) ? leaf(context, path, resolution.NamesCommand, exists_1((_arg_1) => _arg_1.StopAtFirstPositional, toArray(matchValue.fields[0])), matchValue.fields[1], pending, resolution.Rest) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [(opt = cli.Version, (opt == null) ? throwOptionHasNoValue() : ((typeof opt === "string") ? opt : value_1(opt)))])])))))))))))) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path = resolution.Path, (pending = resolution.Pending, (afterPending_1 = ((run) => afterPending(context, resolution.NamesCommand, pending, run)), (matchValue = resolution.Target, (matchValue.tag === 2) ? afterPending_1(() => completionCommand(cli, resolution.Rest)) : ((matchValue.tag === 3) ? afterPending_1(() => helpCommand(cli, resolution.Rest)) : ((matchValue.tag === 1) ? ((matchValue.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path, helpDetail(matchValue.fields[1].fields[0].Text)])])) : ((matchValue.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue.fields[1].fields[0].Source))])) : ((matchValue.fields[1].tag === 3) ? unknownCommand(cli, path, matchValue.fields[0], matchValue.fields[1].fields[0]) : afterPending_1(() => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path, HelpDetail.Short])])))))) : ((matchValue.tag === 0) ? leaf(context, path, resolution.NamesCommand, exists_1((_arg_1) => _arg_1.StopAtFirstPositional, toArray(matchValue.fields[0])), matchValue.fields[1], pending, resolution.Rest) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [(opt = cli.Version, (opt == null) ? throwOptionHasNoValue() : ((typeof opt === "string") ? opt : value_1(opt)))])]))))))))))));
+    return Result_MapError((list_1) => sortWith((first_2, second) => (comparePrimitives(position(first_2), position(second)) | 0), list_1), !isEmpty(tokens) ? ((head(tokens).Text === BuiltIn_completeCommand) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* Complete */ 4, [map((_arg) => _arg.Text, tail(tokens))])])) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path = resolution.Path, (pending = resolution.Pending, (afterPending_1 = ((run) => afterPending(context, resolution.NamesCommand, pending, run)), (matchValue = resolution.Target, (matchValue.tag === 2) ? afterPending_1(() => completionCommand(cli, resolution.Rest)) : ((matchValue.tag === 3) ? afterPending_1(() => helpCommand(cli, resolution.Rest)) : ((matchValue.tag === 1) ? ((matchValue.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path, helpDetail(matchValue.fields[1].fields[0].Text)])])) : ((matchValue.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue.fields[1].fields[0].Source))])) : ((matchValue.fields[1].tag === 3) ? unknownCommand(cli, path, matchValue.fields[0], matchValue.fields[1].fields[0]) : afterPending_1(() => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path, HelpDetail.Short])])))))) : ((matchValue.tag === 0) ? leaf(context, path, resolution.NamesCommand, exists_1((_arg_1) => _arg_1.StopAtFirstPositional, toArray(matchValue.fields[0])), matchValue.fields[1], pending, resolution.Rest, deprecations(cli, resolution)) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [(opt = cli.Version, (opt == null) ? throwOptionHasNoValue() : ((typeof opt === "string") ? opt : value_1(opt)))])])))))))))))) : ((resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, true, cli.Root, tokens), (path = resolution.Path, (pending = resolution.Pending, (afterPending_1 = ((run) => afterPending(context, resolution.NamesCommand, pending, run)), (matchValue = resolution.Target, (matchValue.tag === 2) ? afterPending_1(() => completionCommand(cli, resolution.Rest)) : ((matchValue.tag === 3) ? afterPending_1(() => helpCommand(cli, resolution.Rest)) : ((matchValue.tag === 1) ? ((matchValue.fields[1].tag === 1) ? (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path, helpDetail(matchValue.fields[1].fields[0].Text)])])) : ((matchValue.fields[1].tag === 2) ? (new FSharpResult$2(/* Error */ 1, [singleton(CliErrorModule_create(CliErrorKind.MissingCommand, matchValue.fields[1].fields[0].Source))])) : ((matchValue.fields[1].tag === 3) ? unknownCommand(cli, path, matchValue.fields[0], matchValue.fields[1].fields[0]) : afterPending_1(() => (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowHelp */ 1, [path, HelpDetail.Short])])))))) : ((matchValue.tag === 0) ? leaf(context, path, resolution.NamesCommand, exists_1((_arg_1) => _arg_1.StopAtFirstPositional, toArray(matchValue.fields[0])), matchValue.fields[1], pending, resolution.Rest, deprecations(cli, resolution)) : (new FSharpResult$2(/* Ok */ 0, [new CliResult$2(/* ShowVersion */ 2, [(opt = cli.Version, (opt == null) ? throwOptionHasNoValue() : ((typeof opt === "string") ? opt : value_1(opt)))])]))))))))))));
 }
 

@@ -7,7 +7,7 @@ import { commandLine } from "./Parse.js";
 import { cli as cli_1 } from "./Verify.js";
 import { task } from "fable-library-js/TaskBuilder.js";
 import { startAsPromise, cancel, createCancellationToken, isCancellationRequested } from "fable-library-js/Async.js";
-import { Report_warning, Report_deprecations, Report_create, Report_renderWith } from "./Report.js";
+import { Report_warning, Report_create, Report_renderWith } from "./Report.js";
 import { Help_page, Help_renderWith } from "./Help.js";
 import { join, trimEnd } from "fable-library-js/String.js";
 import { Completion_answer, CompletionInstall_steps, CompletionInstall_tryIt, CompletionInstall_invocation, Completion_script } from "./Completion/Completion.js";
@@ -137,7 +137,7 @@ export function runWith(runtime, arguments$, handler, cli) {
                             return builder$0040.Return(codes.Success);
                         }
                         default:
-                            return builder$0040.Combine(builder$0040.For(Report_deprecations(cli, arguments$_1), (_arg_1) => {
+                            return builder$0040.Combine(builder$0040.For(matchValue.fields[0].fields[2], (_arg_1) => {
                                 runtime.Error(Report_warning(runtime.ErrorStyle, _arg_1));
                                 return builder$0040.Zero();
                             }), builder$0040.Delay(() => builder$0040.Bind(handler(matchValue.fields[0].fields[0], matchValue.fields[0].fields[1], runtime.CancellationToken), (_arg_2) => (cancelled() ? builder$0040.Return(codes.Interrupted) : builder$0040.Return(_arg_2)))));

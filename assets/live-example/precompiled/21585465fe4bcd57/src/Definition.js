@@ -116,7 +116,7 @@ export class CliResult$2 extends Union {
 }
 
 export function CliResult$2_$reflection(gen0, gen1) {
-    return union_type("EasyBuild.Cli.CliResult`2", [gen0, gen1], CliResult$2, () => [[["globals", gen0], ["command", gen1]], [["path", list_type(string_type)], ["detail", HelpDetail_$reflection()]], [["version", string_type]], [["shell", Shell_$reflection()], ["commandName", string_type]], [["words", list_type(string_type)]]]);
+    return union_type("EasyBuild.Cli.CliResult`2", [gen0, gen1], CliResult$2, () => [[["globals", gen0], ["command", gen1], ["warnings", list_type(string_type)]], [["path", list_type(string_type)], ["detail", HelpDetail_$reflection()]], [["version", string_type]], [["shell", Shell_$reflection()], ["commandName", string_type]], [["words", list_type(string_type)]]]);
 }
 
 /**

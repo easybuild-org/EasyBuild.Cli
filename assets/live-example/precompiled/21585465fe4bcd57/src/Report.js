@@ -3,13 +3,13 @@ import { Record } from "fable-library-js/Types.js";
 import { list_type, option_type, record_type, int32_type, string_type } from "fable-library-js/Reflection.js";
 import { Resolve_commandPath, Resolve_tokens, Resolve_resolve } from "./Resolve.js";
 import { ItemModule_options } from "./Advanced.js";
-import { ofArray, collect as collect_1, singleton, item as item_1, sumBy, length, map, ofSeq, empty, isEmpty, filter, mapIndexed, cons, take, choose, append } from "fable-library-js/List.js";
-import { toArray, value } from "fable-library-js/Option.js";
-import { replace, join } from "fable-library-js/String.js";
-import { empty as empty_1, singleton as singleton_1, append as append_1, delay, toList, collect, exists } from "fable-library-js/Seq.js";
-import { tokenize } from "./Tokenizer.js";
+import { deprecations } from "./Parse.js";
+import { empty, singleton as singleton_1, append as append_1, delay, toList, exists, collect } from "fable-library-js/Seq.js";
 import { CliErrorModule_message, CliError, CliErrorKind, ControlCharacters_visible } from "./Types.js";
 import { isWhiteSpace } from "fable-library-js/Char.js";
+import { join, replace } from "fable-library-js/String.js";
+import { value } from "fable-library-js/Option.js";
+import { ofArray, collect as collect_1, singleton, append, item as item_1, take, sumBy, length, cons, map, ofSeq } from "fable-library-js/List.js";
 import { max } from "fable-library-js/Double.js";
 import { TextStyleModule_plain, Help_page } from "./Help.js";
 import { HelpDetail } from "./Definition.js";
@@ -70,40 +70,13 @@ export function Report_commandPath(cli, arguments$) {
     return Resolve_commandPath(Report_resolve(cli, arguments$));
 }
 
+/**
+ * Gives the deprecation warnings of a command line: one message for each deprecated command on the path, and for each deprecated option or flag given.
+ * 
+ * <c>CliResult.Parsed</c> carries the same messages.
+ */
 export function Report_deprecations(cli, arguments$) {
-    let patternInput, matchValue, stopAtFirstPositional, items, deprecatedOptions, tokenized;
-    const resolution = Report_resolve(cli, arguments$);
-    return append(choose((tupledArg) => {
-        let message;
-        const option_1 = tupledArg[1].Deprecated;
-        if (option_1 != null) {
-            return (message = ((typeof option_1 === "string") ? option_1 : value(option_1)), `'${join(" ", cons(cli.Name, take((tupledArg[0] + 1) | 0, resolution.Path))) || ""}' is deprecated: ${message || ""}`);
-        }
-        else {
-            return undefined;
-        }
-    }, mapIndexed((index, command) => [index, command], resolution.Commands)), (patternInput = ((matchValue = resolution.Target, (matchValue.tag === 0) ? ((stopAtFirstPositional = exists((_arg) => _arg.StopAtFirstPositional, toArray(matchValue.fields[0])), [append(cli.Globals.Items, matchValue.fields[1].Items), stopAtFirstPositional, append(resolution.Pending, resolution.Rest)])) : [cli.Globals.Items, false, resolution.Pending])), (items = patternInput[0], (deprecatedOptions = filter((metadata) => (metadata.Deprecated != null), ItemModule_options(items)), isEmpty(deprecatedOptions) ? empty() : ((tokenized = tokenize((_arg_1) => undefined, (_arg_2) => undefined, patternInput[1], empty(), items, patternInput[2]), choose((metadata_1) => {
-        const matchValue_1 = metadata_1.Deprecated;
-        let matchResult, message_2;
-        if (matchValue_1 != null) {
-            if (((typeof matchValue_1 === "string") ? matchValue_1 : value(matchValue_1), tokenized.Values.has(metadata_1.Long))) {
-                matchResult = 0;
-                message_2 = ((typeof matchValue_1 === "string") ? matchValue_1 : value(matchValue_1));
-            }
-            else {
-                matchResult = 1;
-            }
-        }
-        else {
-            matchResult = 1;
-        }
-        switch (matchResult) {
-            case 0:
-                return `'${metadata_1.Long || ""}' is deprecated: ${message_2 || ""}`;
-            default:
-                return undefined;
-        }
-    }, deprecatedOptions)))))));
+    return deprecations(cli, Report_resolve(cli, arguments$));
 }
 
 function Report_quote(text) {
@@ -225,7 +198,7 @@ export function Report_renderWith(style, report) {
     return join("\n", append(collect_1((item) => toList(delay(() => append_1(singleton_1((style.Error("error:") + " ") + item.Message), delay(() => {
         const matchValue = item.Location;
         if (matchValue == null) {
-            return empty_1();
+            return empty();
         }
         else {
             const location = matchValue;
