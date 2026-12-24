@@ -6,11 +6,7 @@ open EasyBuild.Cli.Advanced
 let private candidate (label: string) (description: string) : CompletionCandidate =
     {
         Label = label
-        Description =
-            (Description.firstParagraph description)
-                .Replace("\n", " ")
-                .Replace("\r", " ")
-                .Replace("\t", " ")
+        Description = Description.firstParagraph description
     }
 
 let private startingWith (current: string) (candidates: CompletionCandidate list) =
@@ -24,7 +20,7 @@ let private noFiles (candidates: CompletionCandidate list) : CompletionResult =
         PathPrefix = ""
     }
 
-// An exception must not reach the shell at each Tab. The protocol gives one candidate on each line.
+// An exception must not reach the shell at each Tab.
 let private suggestions
     (complete: string -> CompletionCandidate list)
     (current: string)
@@ -32,14 +28,7 @@ let private suggestions
     =
     try
         complete current
-        |> List.filter (fun suggestion ->
-            suggestion.Label.IndexOfAny
-                [|
-                    '\n'
-                    '\r'
-                    '\t'
-                |] = -1
-        )
+        |> List.filter (fun suggestion -> not (String.exists Char.IsControl suggestion.Label))
     with _ ->
         []
 
@@ -356,7 +345,27 @@ let private completeArgs
                 | None when current = "" && canBeOption -> offerOptions ()
                 | None -> noFiles []
 
-let complete (cli: Cli<'Globals, 'Command>) (words: string list) : CompletionResult =
+// The protocol gives one candidate on each line, with a tab before its description.
+let private printable (result: CompletionResult) : CompletionResult =
+    { result with
+        Candidates =
+            result.Candidates
+            |> List.filter (fun candidate -> not (String.exists Char.IsControl candidate.Label))
+            |> List.map (fun candidate ->
+                { candidate with
+                    Description =
+                        candidate.Description
+                        |> String.map (fun character ->
+                            if Char.IsControl character then
+                                ' '
+                            else
+                                character
+                        )
+                }
+            )
+    }
+
+let private candidates (cli: Cli<'Globals, 'Command>) (words: string list) : CompletionResult =
     let previous, current =
         match List.rev words with
         | [] -> [], ""
@@ -454,3 +463,6 @@ let complete (cli: Cli<'Globals, 'Command>) (words: string list) : CompletionRes
                 }
     | Target.Group _
     | Target.Version -> noFiles []
+
+let complete (cli: Cli<'Globals, 'Command>) (words: string list) : CompletionResult =
+    candidates cli words |> printable

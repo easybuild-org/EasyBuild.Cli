@@ -185,6 +185,9 @@ The suggestions depend on the [value](values.md):
 
 `Value.list` and `Value.keyValue` complete each of their parts.
 
+A suggestion that contains a control character, like a tab, is not offered. Each control character in a
+description is shown as a space.
+
 zsh, fish and PowerShell show the descriptions. bash shows only the candidates:
 
 ```fsharp
