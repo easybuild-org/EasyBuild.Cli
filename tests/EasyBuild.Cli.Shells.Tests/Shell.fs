@@ -168,9 +168,10 @@ let private scripts (shell: string) =
     ]
     |> List.map (fun name -> $"shell-app completion %s{shell} --as %s{name}")
 
-let bash (directory: string) (input: Input) : string =
+let private bashWith (preamble: string list) (directory: string) (input: Input) : string =
     let setup =
         [
+            yield! preamble
             "wrapped() { shell-app \"$@\"; }"
             for script in scripts "bash" do
                 $"source <(%s{script})"
@@ -180,6 +181,12 @@ let bash (directory: string) (input: Input) : string =
 
     File.WriteAllLines(Path.Combine(directory, "setup"), setup)
     inTerminal "exec bash --noprofile --rcfile setup -i" directory input
+
+let bash (directory: string) (input: Input) : string = bashWith [] directory input
+
+/// Bash 3, the bash of macOS, has no compopt.
+let bashWithoutCompopt (directory: string) (input: Input) : string =
+    bashWith [ "compopt() { return 1; }" ] directory input
 
 let zsh (directory: string) (input: Input) : string =
     let setup =

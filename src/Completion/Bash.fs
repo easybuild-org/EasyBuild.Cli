@@ -103,7 +103,7 @@ let private answer (complete: string list -> CompletionResult) (words: string li
 
 let private script =
     """__FUNCTION__() {
-__GUARD__    local IFS= directive path prefix kept line reply action=-f
+__GUARD__    local IFS= directive path prefix kept line reply filenames action=-f
     COMPREPLY=()
     {
         read -r directive
@@ -114,17 +114,16 @@ __GUARD__    local IFS= directive path prefix kept line reply action=-f
     } < <(__COMMAND__ __complete :bash "${COMP_LINE:0:COMP_POINT}" "$2" 2>/dev/null | command tr -d '\r')
     if [[ "$directive" == :[!n]* ]]; then
         if [[ "$directive" == ":directories" ]]; then action=-d; fi
+        # bash 3 has no compopt.
+        compopt -o filenames 2>/dev/null && filenames=1 || filenames=
         while read -r line; do
             reply="$prefix$line"
             reply="${reply#"$kept"}"
             # bash adds the / only when the reply is the path.
-            if [[ -d "$line" && "$reply" != "$line" ]]; then reply="$reply/"; fi
+            if [[ -d "$line" && ( -z "$filenames" || "$reply" != "$line" ) ]]; then reply="$reply/"; fi
+            if [[ -z "$filenames" ]]; then reply=$(printf '%q' "$reply"); fi
             COMPREPLY+=("$reply")
         done < <(compgen "$action" -- "$path")
-        # bash 3 has no compopt.
-        if ! compopt -o filenames 2>/dev/null; then
-            for line in "${!COMPREPLY[@]}"; do printf -v "COMPREPLY[line]" '%q' "${COMPREPLY[line]}"; done
-        fi
     fi
     if [[ ${#COMPREPLY[@]} -eq 1 && "${COMPREPLY[0]}" == *[/=:@,] ]]; then compopt -o nospace 2>/dev/null; fi
     return 0

@@ -108,6 +108,7 @@ let main _ =
         [
             if not (OperatingSystem.IsWindows()) then
                 "bash", bash, Some "\\$"
+                "bash without compopt", bashWithoutCompopt, Some "\\$"
                 "zsh", zsh, Some "\\$"
                 "fish", fish, None
             "pwsh", powerShell, Some "'$"
@@ -118,7 +119,7 @@ let main _ =
     runTests
         [
             for name, run, commandSuggestion in shells do
-                if isContinuousIntegration || isInstalled name then
+                if isContinuousIntegration || isInstalled (name.Split ' ').[0] then
                     shellTests name run commandSuggestion
                 else
                     printfn $"%s{name} is not installed: its tests do not run"
