@@ -60,7 +60,7 @@ type HelpEntry =
 type HelpSection =
     {
         /// The heading, for example <c>Options</c>.
-        Title: string
+        Heading: string
         /// The lines of the section, in groups. Help writes a blank line between two groups.
         Groups: HelpEntry list list
         /// Whether help wraps the descriptions at the width. The commands in the <c>Install</c> section of <c>completion</c> are not wrapped.
@@ -90,20 +90,20 @@ module Help =
             Description = description
         }
 
-    let private groupedSection (title: string) (groups: HelpEntry list list) : HelpSection list =
+    let private groupedSection (heading: string) (groups: HelpEntry list list) : HelpSection list =
         match groups |> List.filter (List.isEmpty >> not) with
         | [] -> []
         | groups ->
             [
                 {
-                    Title = title
+                    Heading = heading
                     Groups = groups
                     Wrap = true
                 }
             ]
 
-    let private section (title: string) (entries: HelpEntry list) : HelpSection list =
-        groupedSection title [ entries ]
+    let private section (heading: string) (entries: HelpEntry list) : HelpSection list =
+        groupedSection heading [ entries ]
 
     let private describe (detail: HelpDetail) (text: string) =
         match detail with
@@ -201,16 +201,20 @@ module Help =
 
     let private optionGroupSection
         (detail: HelpDetail)
-        (title: string)
+        (heading: string)
         (groups: OptionMetadata list list)
         =
         groups
         |> List.map (visible >> List.map (optionLine detail))
         |> optionGroups
-        |> groupedSection title
+        |> groupedSection heading
 
-    let private optionSection (detail: HelpDetail) (title: string) (options: OptionMetadata list) =
-        optionGroupSection detail title [ options ]
+    let private optionSection
+        (detail: HelpDetail)
+        (heading: string)
+        (options: OptionMetadata list)
+        =
+        optionGroupSection detail heading [ options ]
 
     /// The options that are not in a group. Only these can be required on their own.
     let rec private alwaysPresent (items: Item list) : OptionMetadata list =
@@ -602,7 +606,7 @@ module Help =
 
             String.Join(
                 "\n",
-                style.Heading(helpSection.Title + ":")
+                style.Heading(helpSection.Heading + ":")
                 :: (helpSection.Groups
                     |> List.map (List.collect entryLines)
                     |> List.reduce (fun first second -> first @ "" :: second))

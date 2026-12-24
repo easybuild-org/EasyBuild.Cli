@@ -77,7 +77,7 @@ The help adds these notes to the descriptions:
 ## Sections
 
 [`Args.withHeading`](combining.md#help-sections) puts options in their own section. These functions
-also create a section, and add a note to its title:
+also create a section, and add a note to its heading:
 
 | Note | Comes from |
 | --- | --- |
