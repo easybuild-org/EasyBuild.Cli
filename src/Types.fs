@@ -41,7 +41,7 @@ type CliErrorKind =
     | MissingAlternative of alternatives: string list
     /// Two alternatives of <c>Args.oneOf</c> are on the command line.
     | ConflictingAlternatives of first: string * second: string
-    /// A message from <c>Args.validate</c>.
+    /// A message from <c>Args.validate</c> or <c>Args.tryMap</c>.
     | Validation of message: string
 
 /// A usage error.

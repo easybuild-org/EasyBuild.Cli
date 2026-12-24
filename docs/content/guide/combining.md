@@ -244,8 +244,10 @@ Cli.create "todo"
 
 ## Checking several options together
 
-`Args.validate` runs once every option has been parsed. It returns the result, which can have another
-type, or an error message:
+`Args.validate` runs once every option has been parsed. It returns the result, or an error message.
+
+`Args.tryMap` also runs once every option has been parsed. It returns a result of another type, or an
+error message:
 
 ```fsharp live collapse={28-32}
 open EasyBuild.Cli
@@ -262,7 +264,7 @@ let range =
         and! maximum = CliOption.create "--max" Value.int |> CliOption.defaultTo 100
         return minimum, maximum
     }
-    |> Args.validate (fun (minimum, maximum) ->
+    |> Args.tryMap (fun (minimum, maximum) ->
         if minimum <= maximum then
             Ok
                 {
