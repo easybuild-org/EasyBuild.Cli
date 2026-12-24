@@ -2189,6 +2189,12 @@ let tests =
                         (isEqualTo [ "--port: 'x\\x1b]0;title\\x07\\r' is not an integer" ])
 
                     assertThat
+                        (CliError.message (
+                            CliError.create (CliErrorKind.Validation "first\r\nsecond") None
+                        ))
+                        (isEqualTo "first\nsecond")
+
+                    assertThat
                         (messages
                             (fun name ->
                                 if name = "PORT" then

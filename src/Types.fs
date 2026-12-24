@@ -134,7 +134,7 @@ module CliError =
             | Some(Source.Configuration key) -> $"{describe error} (from configuration key {key})"
             | _ -> describe error
 
-        text
+        Description.normalize text
         |> String.collect (fun character ->
             if character = '\n' then
                 "\n"
