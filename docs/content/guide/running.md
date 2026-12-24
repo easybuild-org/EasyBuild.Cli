@@ -91,8 +91,8 @@ The CLI exits with the number your handler returns, except in these cases:
 | 2 | The command line is wrong |
 | 130 | The user pressed Ctrl+C, even if the handler then raised an exception |
 
-If your handler raises an exception, the CLI prints its message. A debug build also prints the stack
-trace.
+If your handler raises an exception, the CLI prints its message. A debug build, or a run with the
+`EASYBUILD_CLI_VERIFY` environment variable set to `1` or `true`, also prints the stack trace.
 
 ## Colors and width
 
@@ -118,6 +118,7 @@ The help wraps to the width of the terminal. Set `COLUMNS` to choose another wid
 | `OutIsTerminal` | `bool` | Whether `Out` is a terminal. `completion` then prints how to load and install the script to `Error` |
 | `Width` | `int option` | Width of the help, `None` to never wrap |
 | `Verify` | `bool` | Whether to [check the definition](verification.md) first |
+| `ShowExceptionDetails` | `bool` | Whether an exception prints its stack trace, not only its message |
 | `ExitCodes` | `ExitCodes` | The exit codes |
 | `CancellationToken` | `CancellationToken` | The token passed to the handler |
 
