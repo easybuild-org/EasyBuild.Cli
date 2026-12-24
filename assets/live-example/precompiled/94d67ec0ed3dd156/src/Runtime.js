@@ -33,7 +33,7 @@ export const ExitCodesModule_standard = new ExitCodes(0, 1, 2, 130);
  * Tests use a runtime with fake writers. See <c>Cli.runWith</c>.
  */
 export class CliRuntime extends Record {
-    constructor(Environment, Out, Error$, OutStyle, ErrorStyle, OutIsTerminal, Width, Verify, ExitCodes, CancellationToken) {
+    constructor(Environment, Out, Error$, OutStyle, ErrorStyle, OutIsTerminal, Width, Verify, ShowExceptionDetails, ExitCodes, CancellationToken) {
         super();
         this.Environment = Environment;
         this.Out = Out;
@@ -43,6 +43,7 @@ export class CliRuntime extends Record {
         this.OutIsTerminal = OutIsTerminal;
         this.Width = Width;
         this.Verify = Verify;
+        this.ShowExceptionDetails = ShowExceptionDetails;
         this.ExitCodes = ExitCodes;
         this.CancellationToken = CancellationToken;
     }
@@ -55,7 +56,7 @@ export class CliRuntime extends Record {
 }
 
 export function CliRuntime_$reflection() {
-    return record_type("EasyBuild.Cli.CliRuntime", [], CliRuntime, () => [["Environment", lambda_type(string_type, option_type(string_type))], ["Out", lambda_type(string_type, unit_type)], ["Error", lambda_type(string_type, unit_type)], ["OutStyle", TextStyle_$reflection()], ["ErrorStyle", TextStyle_$reflection()], ["OutIsTerminal", bool_type], ["Width", option_type(int32_type)], ["Verify", bool_type], ["ExitCodes", ExitCodes_$reflection()], ["CancellationToken", class_type("System.Threading.CancellationToken")]]);
+    return record_type("EasyBuild.Cli.CliRuntime", [], CliRuntime, () => [["Environment", lambda_type(string_type, option_type(string_type))], ["Out", lambda_type(string_type, unit_type)], ["Error", lambda_type(string_type, unit_type)], ["OutStyle", TextStyle_$reflection()], ["ErrorStyle", TextStyle_$reflection()], ["OutIsTerminal", bool_type], ["Width", option_type(int32_type)], ["Verify", bool_type], ["ShowExceptionDetails", bool_type], ["ExitCodes", ExitCodes_$reflection()], ["CancellationToken", class_type("System.Threading.CancellationToken")]]);
 }
 
 function CliRuntimeModule_environment(name) {
@@ -144,14 +145,27 @@ function CliRuntimeModule_width() {
  * Colors are on when the output is a terminal, <c>NO_COLOR</c> is not set and <c>TERM</c> is not <c>dumb</c>.
  * <c>OutIsTerminal</c> is true when the standard output is not redirected.
  * Help wraps to <c>COLUMNS</c>, else to the terminal width. Help does not wrap when the output is not a terminal and <c>COLUMNS</c> is not set.
- * Verification is on in a .NET debug build, and when <c>EASYBUILD_CLI_VERIFY</c> is <c>1</c> or <c>true</c>.
+ * Verification and exception details are on in a .NET debug build, and when <c>EASYBUILD_CLI_VERIFY</c> is <c>1</c> or <c>true</c>.
  */
 export function CliRuntimeModule_system() {
-    let matchValue, value;
+    let debugging;
+    if (CliRuntimeModule_isDebugBuild()) {
+        debugging = true;
+    }
+    else {
+        const matchValue = CliRuntimeModule_environment("EASYBUILD_CLI_VERIFY");
+        if (matchValue == null) {
+            debugging = false;
+        }
+        else {
+            const value = (typeof matchValue === "string") ? matchValue : value_4(matchValue);
+            debugging = ((value === "1") ? true : (value.toLowerCase() === "true"));
+        }
+    }
     return new CliRuntime(CliRuntimeModule_environment, (text) => {
         console.log(text);
     }, (text_1) => {
         console.error(text_1);
-    }, CliRuntimeModule_colorsEnabled(CliRuntimeModule_isOutputRedirected()) ? TextStyleModule_colored : TextStyleModule_plain, CliRuntimeModule_colorsEnabled(CliRuntimeModule_isErrorRedirected()) ? TextStyleModule_colored : TextStyleModule_plain, !CliRuntimeModule_isOutputRedirected(), CliRuntimeModule_width(), CliRuntimeModule_isDebugBuild() ? true : ((matchValue = CliRuntimeModule_environment("EASYBUILD_CLI_VERIFY"), (matchValue == null) ? false : ((value = ((typeof matchValue === "string") ? matchValue : value_4(matchValue)), (value === "1") ? true : (value.toLowerCase() === "true"))))), ExitCodesModule_standard, createCancellationToken());
+    }, CliRuntimeModule_colorsEnabled(CliRuntimeModule_isOutputRedirected()) ? TextStyleModule_colored : TextStyleModule_plain, CliRuntimeModule_colorsEnabled(CliRuntimeModule_isErrorRedirected()) ? TextStyleModule_colored : TextStyleModule_plain, !CliRuntimeModule_isOutputRedirected(), CliRuntimeModule_width(), debugging, debugging, ExitCodesModule_standard, createCancellationToken());
 }
 

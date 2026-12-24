@@ -321,7 +321,7 @@ Cli.create "todo"
 </span><span class="nacara-code__line">        <span class="tok-string">"--open --done"</span>
 </span><span class="nacara-code__line">        <span class="tok-string">"--help"</span>
 </span><span class="nacara-code__line">    <span class="tok-punctuation">]</span>
-</span></code></pre></details><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><h2 id="checking-several-options-together">Checking several options together<a class="nacara-heading-anchor" href="#checking-several-options-together" aria-label="Link to this section" data-pagefind-ignore></a></h2><p><code>Args.validate</code> runs once every option has been parsed. It returns the result, which can have another type, or an error message:</p><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-meta="live" data-source='open EasyBuild.Cli
+</span></code></pre></details><button class="nacara-code__copy" data-nacara-code-copy type="button" aria-label="Copy code"><svg class="nacara-code__copy-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg class="nacara-code__copy-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button></div></figure><h2 id="checking-several-options-together">Checking several options together<a class="nacara-heading-anchor" href="#checking-several-options-together" aria-label="Link to this section" data-pagefind-ignore></a></h2><p><code>Args.validate</code> runs once every option has been parsed. It returns the result, or an error message.</p><p><code>Args.tryMap</code> also runs once every option has been parsed. It returns a result of another type, or an error message:</p><figure class="nacara-code" data-nacara-code data-language="fsharp" data-frame="code" data-meta="live" data-source='open EasyBuild.Cli
 
 type Range =
     {
@@ -335,7 +335,7 @@ let range =
         and! maximum = CliOption.create "--max" Value.int |&gt; CliOption.defaultTo 100
         return minimum, maximum
     }
-    |&gt; Args.validate (fun (minimum, maximum) -&gt;
+    |&gt; Args.tryMap (fun (minimum, maximum) -&gt;
         if minimum &lt;= maximum then
             Ok
                 {
@@ -366,7 +366,7 @@ Cli.create "my-app"
 </span><span class="nacara-code__line">        <span class="tok-keyword">and!</span> <span class="tok-function">maximum</span> <span class="tok-operator">=</span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">create</span> <span class="tok-string">"--max"</span> <span class="tok-namespace">Value</span><span class="tok-punctuation">.</span><span class="tok-function">int</span> <span class="tok-operator">|></span> <span class="tok-namespace">CliOption</span><span class="tok-punctuation">.</span><span class="tok-function">defaultTo</span> <span class="tok-constant">100</span>
 </span><span class="nacara-code__line">        <span class="tok-keyword">return</span> minimum<span class="tok-punctuation">,</span> maximum
 </span><span class="nacara-code__line">    <span class="tok-punctuation">}</span>
-</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">validate</span> <span class="tok-punctuation">(</span><span class="tok-keyword">fun</span> <span class="tok-punctuation">(</span><span class="tok-parameter">minimum</span><span class="tok-punctuation">,</span> <span class="tok-parameter">maximum</span><span class="tok-punctuation">)</span> <span class="tok-keyword">-></span>
+</span><span class="nacara-code__line">    <span class="tok-operator">|></span> <span class="tok-namespace">Args</span><span class="tok-punctuation">.</span><span class="tok-function">tryMap</span> <span class="tok-punctuation">(</span><span class="tok-keyword">fun</span> <span class="tok-punctuation">(</span><span class="tok-parameter">minimum</span><span class="tok-punctuation">,</span> <span class="tok-parameter">maximum</span><span class="tok-punctuation">)</span> <span class="tok-keyword">-></span>
 </span><span class="nacara-code__line">        <span class="tok-keyword">if</span> minimum <span class="tok-operator">&lt;=</span> maximum <span class="tok-keyword">then</span>
 </span><span class="nacara-code__line">            <span class="tok-constructor">Ok</span>
 </span><span class="nacara-code__line">                <span class="tok-punctuation">{</span>

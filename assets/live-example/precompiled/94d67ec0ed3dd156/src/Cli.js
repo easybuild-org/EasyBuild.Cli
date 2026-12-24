@@ -153,7 +153,7 @@ export function runWith(runtime, arguments$, handler, cli) {
         }), (_arg_3) => {
             const exn = _arg_3;
             const isInterrupted = cancelled();
-            return builder$0040.Combine(!(isInterrupted && isCancellation(exn)) ? ((error(describe(runtime.Verify, exn)), builder$0040.Zero())) : builder$0040.Zero(), builder$0040.Delay(() => (isInterrupted ? builder$0040.Return(codes.Interrupted) : builder$0040.Return(codes.HandlerFailure))));
+            return builder$0040.Combine(!(isInterrupted && isCancellation(exn)) ? ((error(describe(runtime.ShowExceptionDetails, exn)), builder$0040.Zero())) : builder$0040.Zero(), builder$0040.Delay(() => (isInterrupted ? builder$0040.Return(codes.Interrupted) : builder$0040.Return(codes.HandlerFailure))));
         });
     }));
 }
@@ -164,7 +164,7 @@ function runInProcess(observesCancellation, arguments$, handler, cli) {
     const cancellation = createCancellationToken();
     let runtime;
     const bind$0040 = CliRuntimeModule_system();
-    runtime = (new CliRuntime(bind$0040.Environment, bind$0040.Out, bind$0040.Error, bind$0040.OutStyle, bind$0040.ErrorStyle, bind$0040.OutIsTerminal, bind$0040.Width, bind$0040.Verify, bind$0040.ExitCodes, cancellation));
+    runtime = (new CliRuntime(bind$0040.Environment, bind$0040.Out, bind$0040.Error, bind$0040.OutStyle, bind$0040.ErrorStyle, bind$0040.OutIsTerminal, bind$0040.Width, bind$0040.Verify, bind$0040.ShowExceptionDetails, bind$0040.ExitCodes, cancellation));
     const interrupted = runtime.ExitCodes.Interrupted | 0;
     const cancelExit = new FSharpRef(() => {
     });

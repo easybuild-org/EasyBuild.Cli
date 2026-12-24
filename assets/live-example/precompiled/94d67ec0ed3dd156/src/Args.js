@@ -433,10 +433,21 @@ export function Args_append(next, accumulated) {
 }
 
 /**
- * Checks the complete result, and can change its type. The parser reports its error with the other usage errors.
+ * Transforms the complete result with a function that can fail. An <c>Error</c> contains the message that the user sees.
+ * 
+ * The parser reports the error with the other usage errors.
+ */
+export function Args_tryMap(mapping, args) {
+    return new Args$1(args.Items, (values) => Result_Bind((value) => Result_MapError((message) => singleton(CliErrorModule_create(new CliErrorKind(/* Validation */ 12, [message]), undefined)), mapping(value)), args.Run(values)));
+}
+
+/**
+ * Adds a check on the complete result. An <c>Error</c> contains the message that the user sees.
+ * 
+ * The parser reports the error with the other usage errors.
  */
 export function Args_validate(check, args) {
-    return new Args$1(args.Items, (values) => Result_Bind((value) => Result_MapError((message) => singleton(CliErrorModule_create(new CliErrorKind(/* Validation */ 12, [message]), undefined)), check(value)), args.Run(values)));
+    return Args_tryMap(check, args);
 }
 
 /**
