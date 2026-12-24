@@ -109,16 +109,8 @@ module Report =
 
         commandWarnings @ optionWarnings
 
-    let private visible (character: char) =
-        match character with
-        | '\n' -> "\\n"
-        | '\r' -> "\\r"
-        | '\t' -> "\\t"
-        | character when Char.IsControl character -> "\\x" + (int character).ToString("x2")
-        | character -> string character
-
     let private quote (text: string) =
-        let text = text |> String.collect visible
+        let text = text |> String.collect ControlCharacters.visible
 
         if text = "" || text |> Seq.exists Char.IsWhiteSpace then
             "'" + text.Replace("'", "'\\''") + "'"

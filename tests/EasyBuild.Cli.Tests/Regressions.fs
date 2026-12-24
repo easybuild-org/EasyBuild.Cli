@@ -2164,6 +2164,46 @@ let tests =
             )
 
             test (
+                "an error message shows the control characters of a value as text",
+                fun _ ->
+                    let cli =
+                        Cli.create "app"
+                        |> Cli.withArgs (
+                            CliOption.create "--port" Value.int
+                            |> CliOption.withEnvironmentVariable "PORT"
+                            |> CliOption.required
+                        )
+
+                    let messages environment line =
+                        match Cli.parse environment line cli with
+                        | Ok _ -> failwith "unexpected result"
+                        | Error errors -> errors |> List.map CliError.message
+
+                    assertThat
+                        (messages
+                            noEnvironment
+                            [
+                                "--port"
+                                "x\u001b]0;title\u0007\r"
+                            ])
+                        (isEqualTo [ "--port: 'x\\x1b]0;title\\x07\\r' is not an integer" ])
+
+                    assertThat
+                        (messages
+                            (fun name ->
+                                if name = "PORT" then
+                                    Some "\u001b[31m"
+                                else
+                                    None
+                            )
+                            [])
+                        (isEqualTo
+                            [
+                                "--port: '\\x1b[31m' is not an integer (from environment variable PORT)"
+                            ])
+            )
+
+            test (
                 "completion reads the words as the parser does",
                 fun _ ->
                     let choice keys =
