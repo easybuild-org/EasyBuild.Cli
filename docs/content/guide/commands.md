@@ -106,6 +106,8 @@ Cli.create "my-app"
     ]
 ```
 
+An option before a command name doesn't select the default command. The command named after it runs.
+
 ## Command modifiers
 
 Add details to the definition of a command with these modifiers:

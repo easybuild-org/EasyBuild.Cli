@@ -2669,5 +2669,71 @@ let tests =
                                 "high"
                             ])
             )
+
+            test (
+                "an option before a command name does not select the default command",
+                fun _ ->
+                    let port = CliOption.create "--port" Value.int |> CliOption.defaultTo 8080
+
+                    let command name =
+                        Args.map2
+                            (fun port target -> name, port, target)
+                            port
+                            (Argument.create "<TARGET>" Value.string |> Argument.optional)
+                        |> Command.create name
+
+                    let cli asDefault =
+                        Cli.create "app"
+                        |> Cli.withCommands
+                            [
+                                command "serve" |> asDefault
+                                command "deploy"
+                            ]
+
+                    let commands asDefault line =
+                        Cli.parse noEnvironment line (cli asDefault)
+                        |> Result.map (
+                            function
+                            | CliResult.Parsed((), parsed) -> Some parsed
+                            | _ -> None
+                        )
+                        |> Result.mapError (List.map _.Kind)
+
+                    for asDefault in
+                        [
+                            Command.asDefault
+                            id
+                        ] do
+                        assertThat
+                            (commands
+                                asDefault
+                                [
+                                    "--port=1"
+                                    "deploy"
+                                ])
+                            (isEqualTo (Ok(Some("deploy", 1, None))))
+
+                        assertThat
+                            (commands
+                                asDefault
+                                [
+                                    "--port"
+                                    "1"
+                                    "deploy"
+                                ])
+                            (isEqualTo (
+                                Error [ CliErrorKind.MissingOptionValue("--port", "<INTEGER>") ]
+                            ))
+
+                    assertThat
+                        (commands
+                            Command.asDefault
+                            [
+                                "--port"
+                                "1"
+                                "x"
+                            ])
+                        (isEqualTo (Ok(Some("serve", 1, Some "x"))))
+            )
         ]
     )

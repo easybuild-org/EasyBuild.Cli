@@ -88,6 +88,34 @@ module internal Resolve =
                         rest
                 )
 
+            let commandOptions =
+                lazy
+                    (let rec ofCommands (commands: Command<'Command> list) =
+                        commands
+                        |> List.collect (fun command ->
+                            match command.Node with
+                            | Node.Leaf args -> Item.options args.Items
+                            | Node.Group children -> ofCommands children
+                        )
+
+                     ofCommands commands)
+
+            let isCommandName (token: Token) =
+                commands |> List.exists (Command.matches token.Text)
+
+            let rec namesCommandAhead (tokens: Token list) =
+                match tokens with
+                | [] -> false
+                | token :: _ when token.Text = "--" -> false
+                | token :: _ when (Tokenizer.restOption commandOptions.Value token.Text).IsSome ->
+                    false
+                | token :: rest when Tokenizer.isOption token.Text ->
+                    match Tokenizer.optionTakingValue commandOptions.Value token.Text, rest with
+                    | Some _, value :: afterValue when not (isCommandName value) ->
+                        namesCommandAhead afterValue
+                    | _ -> namesCommandAhead rest
+                | token :: _ -> isCommandName token
+
             let orDefault reversedPending tokens otherwise =
                 match defaultCommand with
                 | Some command -> Choice1Of2(command, false, reversedPending, tokens)
@@ -122,9 +150,14 @@ module internal Resolve =
                     | _ -> scan (token :: reversedPending) rest
                 | token :: rest when Tokenizer.isOption token.Text ->
                     match defaultCommand with
-                    | Some command -> Choice1Of2(command, false, reversedPending, tokens)
+                    | Some command when not (namesCommandAhead tokens) ->
+                        Choice1Of2(command, false, reversedPending, tokens)
                     // An option of a command can come before the command name. Step 2 reports it when it is unknown.
-                    | None -> scan (token :: reversedPending) rest
+                    | _ ->
+                        match Tokenizer.optionTakingValue commandOptions.Value token.Text, rest with
+                        | Some _, value :: afterValue when not (isCommandName value) ->
+                            scan (value :: token :: reversedPending) afterValue
+                        | _ -> scan (token :: reversedPending) rest
                 | token :: rest when isRoot && token.Text = "completion" ->
                     Choice2Of2(
                         finish namesCommand path chain reversedPending Target.CompletionCommand rest
