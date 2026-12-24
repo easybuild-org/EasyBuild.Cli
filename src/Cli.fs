@@ -114,8 +114,6 @@ module Cli =
         | "--help" -> Some HelpDetail.Long
         | _ -> None
 
-    let private isOption = Tokenizer.isOption
-
     let private position (error: CliError) =
         match error.Source with
         | Some(Source.CommandLine index) -> index
@@ -158,7 +156,7 @@ module Cli =
                 match tokens with
                 | [] -> None
                 | token :: _ when token.Text = "--" -> None
-                | token :: rest when isOption token.Text ->
+                | token :: rest when Tokenizer.isOption token.Text ->
                     match pick token.Text with
                     | Some found -> Some found
                     | None when (Tokenizer.restOption options token.Text).IsSome -> None
@@ -385,7 +383,7 @@ module Cli =
                 Ok(CliResult.ShowHelp([], HelpDetail.Long))
             | [], _, token :: _ when token.Text = "completion" ->
                 Ok(CliResult.ShowHelp([ "completion" ], HelpDetail.Long))
-            | _, _, token :: _ when isOption token.Text ->
+            | _, _, token :: _ when Tokenizer.isOption token.Text ->
                 Error
                     [
                         CliError.create
@@ -417,24 +415,15 @@ module Cli =
 
                 let path = resolution.Path
                 let pending = resolution.Pending
+                let afterPending = afterPending resolution.NamesCommand pending
 
                 match resolution.Target with
                 | Target.Version -> Ok(CliResult.ShowVersion cli.Version.Value)
                 | Target.CompletionCommand ->
-                    afterPending
-                        resolution.NamesCommand
-                        pending
-                        (fun () -> completionCommand resolution.Rest)
-                | Target.HelpCommand ->
-                    afterPending
-                        resolution.NamesCommand
-                        pending
-                        (fun () -> helpCommand resolution.Rest)
+                    afterPending (fun () -> completionCommand resolution.Rest)
+                | Target.HelpCommand -> afterPending (fun () -> helpCommand resolution.Rest)
                 | Target.Group(_, GroupStop.End) ->
-                    afterPending
-                        resolution.NamesCommand
-                        pending
-                        (fun () -> Ok(CliResult.ShowHelp(path, HelpDetail.Short)))
+                    afterPending (fun () -> Ok(CliResult.ShowHelp(path, HelpDetail.Short)))
                 | Target.Group(_, GroupStop.Help token) ->
                     Ok(
                         CliResult.ShowHelp(
@@ -447,8 +436,7 @@ module Cli =
                 | Target.Group(commands, GroupStop.Unknown token) ->
                     unknownCommand path commands token
                 | Target.Leaf(command, args) ->
-                    let stopAtFirstPositional =
-                        command |> Option.map _.StopAtFirstPositional |> Option.defaultValue false
+                    let stopAtFirstPositional = command |> Option.exists _.StopAtFirstPositional
 
                     leaf
                         path
@@ -631,18 +619,7 @@ module Cli =
 
             checkOrder false items |> ignore
 
-        let checkLeaf path (items: Item list) reservesVersion =
-            checkNames path (Item.options items) globalOptions reservesVersion
-            checkPositionals path items
-
-            let positionalNames =
-                Item.flatten items
-                |> List.choose (
-                    function
-                    | Item.Argument metadata -> Some metadata.Name
-                    | Item.Rest name -> Some name
-                    | _ -> None
-                )
+            let positionalNames = positionals |> List.choose Item.key
 
             for name in positionalNames |> List.distinct do
                 if String.IsNullOrWhiteSpace name then
@@ -651,6 +628,10 @@ module Cli =
             for name in duplicates positionalNames do
                 if not (String.IsNullOrWhiteSpace name) then
                     report path (CliProblemKind.DuplicateArgument name)
+
+        let checkLeaf path (items: Item list) reservesVersion =
+            checkNames path (Item.options items) globalOptions reservesVersion
+            checkPositionals path items
 
             for argument in Item.arguments items do
                 for mistake in argument.ValueMistakes |> List.distinct do
@@ -734,6 +715,9 @@ module Cli =
             let cancelled () =
                 runtime.CancellationToken.IsCancellationRequested
 
+            let error (message: string) =
+                runtime.Error(runtime.ErrorStyle.Error "error:" + " " + message)
+
             try
                 let problems =
                     if runtime.Verify then
@@ -744,11 +728,7 @@ module Cli =
                 match problems with
                 | _ :: _ ->
                     for problem in problems do
-                        runtime.Error(
-                            runtime.ErrorStyle.Error "error:"
-                            + " "
-                            + CliProblem.message cli.Name problem
-                        )
+                        error (CliProblem.message cli.Name problem)
 
                     return codes.HandlerFailure
                 | [] ->
@@ -805,15 +785,11 @@ module Cli =
                         )
 
                         return codes.UsageError
-            with error ->
+            with exn ->
                 let isInterrupted = cancelled ()
 
-                if not (isInterrupted && CliProcess.isCancellation error) then
-                    runtime.Error(
-                        runtime.ErrorStyle.Error "error:"
-                        + " "
-                        + CliProcess.describe runtime.Verify error
-                    )
+                if not (isInterrupted && CliProcess.isCancellation exn) then
+                    error (CliProcess.describe runtime.Verify exn)
 
                 if isInterrupted then
                     return codes.Interrupted

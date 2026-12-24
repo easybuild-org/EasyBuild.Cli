@@ -127,10 +127,7 @@ let private optionsIn (options: OptionMetadata list) (token: string) : string li
             if index >= token.Length then
                 found
             else
-                match
-                    options
-                    |> List.tryFind (fun metadata -> OptionMetadata.hasShort token.[index] metadata)
-                with
+                match OptionMetadata.tryFindShort token.[index] options with
                 // p in -vp80: the value follows
                 | Some metadata when metadata.Placeholder.IsSome -> metadata.Long :: found
                 | Some metadata -> shorts (index + 1) (metadata.Long :: found)
@@ -225,7 +222,7 @@ let rec private available (used: Set<string>) (items: Item list) : Item list =
             match chosen with
             | [] -> alternatives |> List.collect (available used)
             | chosen -> chosen |> List.collect (available used)
-        | Item.AllOrNone children -> available used children
+        | Item.AllOrNone children
         | Item.Section(_, children) -> available used children
         | item -> [ item ]
     )
@@ -416,8 +413,7 @@ let complete (cli: Cli<'Globals, 'Command>) (words: string list) : CompletionRes
     | Target.CompletionCommand ->
         completeArgs [ helpCandidate ] [] CompletionCommand.args.Items false rest current
     | Target.Leaf(command, args) ->
-        let stopAtFirstPositional =
-            command |> Option.map _.StopAtFirstPositional |> Option.defaultValue false
+        let stopAtFirstPositional = command |> Option.exists _.StopAtFirstPositional
 
         completeArgs builtIns globalItems args.Items stopAtFirstPositional (pending @ rest) current
     | Target.Group(commands, GroupStop.End) ->

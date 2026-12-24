@@ -589,11 +589,11 @@ module Help =
 
                 let descriptionLines =
                     match width with
-                    | _ when not helpSection.Wrap -> item.Description.Split '\n' |> List.ofArray
-                    | None -> item.Description.Split '\n' |> List.ofArray
                     | Some width when stacked ->
                         wrap (max 1 (width - stackedIndent)) item.Description
-                    | Some width -> wrap (width - descriptionColumn) item.Description
+                    | Some width when helpSection.Wrap ->
+                        wrap (width - descriptionColumn) item.Description
+                    | _ -> item.Description.Split '\n' |> List.ofArray
 
                 match descriptionLines with
                 | _ when String.IsNullOrEmpty item.Description -> [ label ]

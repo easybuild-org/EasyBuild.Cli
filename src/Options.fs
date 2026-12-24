@@ -101,6 +101,19 @@ module CliOption =
             Metadata = transform definition.Metadata
         }
 
+    let private missing (definition: OptionDefinition<'T>) () : Result<'Result, CliError list> =
+        Error
+            [
+                CliError.create
+                    (CliErrorKind.MissingRequiredOption(
+                        definition.Metadata.Long,
+                        definition.Value.Placeholder,
+                        definition.Metadata.EnvironmentVariable,
+                        definition.Metadata.ConfigurationKey
+                    ))
+                    None
+            ]
+
     /// <summary>
     /// Adds a long name that the user can type instead of <c>--lang</c>, for example <c>--language</c>.
     /// </summary>
@@ -251,21 +264,6 @@ module CliOption =
     /// </summary>
     /// <param name="definition">The option.</param>
     let required (definition: OptionDefinition<'T>) : Args<'T> =
-        let long = definition.Metadata.Long
-
-        let missing () =
-            Error
-                [
-                    CliError.create
-                        (CliErrorKind.MissingRequiredOption(
-                            long,
-                            definition.Value.Placeholder,
-                            definition.Metadata.EnvironmentVariable,
-                            definition.Metadata.ConfigurationKey
-                        ))
-                        None
-                ]
-
         {
             Items =
                 [
@@ -274,7 +272,13 @@ module CliOption =
                             Required = true
                         }
                 ]
-            Run = fun values -> parseSingle definition.Value long values missing
+            Run =
+                fun values ->
+                    parseSingle
+                        definition.Value
+                        definition.Metadata.Long
+                        values
+                        (missing definition)
         }
 
     /// <summary>
@@ -282,22 +286,12 @@ module CliOption =
     /// </summary>
     /// <param name="definition">The option.</param>
     let optional (definition: OptionDefinition<'T>) : Args<'T option> =
-        let long = definition.Metadata.Long
+        let value = Value.map Some definition.Value
 
         {
             Items = [ Item.Option definition.Metadata ]
             Run =
-                fun values ->
-                    match tokensOf long values with
-                    | [] -> Ok None
-                    | [ token ] -> parseToken definition.Value long token |> Result.map Some
-                    | _ :: second :: _ ->
-                        Error
-                            [
-                                CliError.create
-                                    (CliErrorKind.RepeatedOption long)
-                                    (Some second.OptionSource)
-                            ]
+                fun values -> parseSingle value definition.Metadata.Long values (fun () -> Ok None)
         }
 
     /// <summary>
@@ -356,18 +350,7 @@ module CliOption =
             Run =
                 fun values ->
                     match tokensOf long values with
-                    | [] ->
-                        Error
-                            [
-                                CliError.create
-                                    (CliErrorKind.MissingRequiredOption(
-                                        long,
-                                        definition.Value.Placeholder,
-                                        definition.Metadata.EnvironmentVariable,
-                                        definition.Metadata.ConfigurationKey
-                                    ))
-                                    None
-                            ]
+                    | [] -> missing definition ()
                     | tokens -> parseAll definition.Value long tokens
         }
 
@@ -714,15 +697,15 @@ module Argument =
                 }
         }
 
+    let private missing (name: string) () : Result<'Result, CliError list> =
+        Error [ CliError.create (CliErrorKind.MissingRequiredArgument name) None ]
+
     /// <summary>
     /// Accepts exactly one value. A missing value is a usage error.
     /// </summary>
     /// <param name="definition">The argument.</param>
     let required (definition: ArgumentDefinition<'T>) : Args<'T> =
         let name = definition.Metadata.Name
-
-        let missing () =
-            Error [ CliError.create (CliErrorKind.MissingRequiredArgument name) None ]
 
         {
             Items =
@@ -732,7 +715,7 @@ module Argument =
                             Required = true
                         }
                 ]
-            Run = fun values -> parseSingle definition.Value name values missing
+            Run = fun values -> parseSingle definition.Value name values (missing name)
         }
 
     /// <summary>
@@ -808,7 +791,6 @@ module Argument =
             Run =
                 fun values ->
                     match tokensOf name values with
-                    | [] ->
-                        Error [ CliError.create (CliErrorKind.MissingRequiredArgument name) None ]
+                    | [] -> missing name ()
                     | tokens -> parseAll definition.Value name tokens
         }

@@ -76,8 +76,7 @@ module Report =
             let items, stopAtFirstPositional, tokens =
                 match resolution.Target with
                 | Target.Leaf(command, args) ->
-                    let stopAtFirstPositional =
-                        command |> Option.map _.StopAtFirstPositional |> Option.defaultValue false
+                    let stopAtFirstPositional = command |> Option.exists _.StopAtFirstPositional
 
                     cli.Globals.Items @ args.Items,
                     stopAtFirstPositional,

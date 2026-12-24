@@ -77,16 +77,11 @@ module internal Resolve =
             let isRoot = List.isEmpty path
             let defaultCommand = commands |> List.tryFind _.IsDefault
 
+            let final reversedPending target rest =
+                Choice2Of2(finish namesCommand path chain reversedPending target rest)
+
             let stop reversedPending reason rest =
-                Choice2Of2(
-                    finish
-                        namesCommand
-                        path
-                        chain
-                        reversedPending
-                        (Target.Group(commands, reason))
-                        rest
-                )
+                final reversedPending (Target.Group(commands, reason)) rest
 
             let rec optionsOf (commands: Command<'Command> list) =
                 commands
@@ -145,7 +140,7 @@ module internal Resolve =
                     ->
                     stop reversedPending (GroupStop.Help token) rest
                 | token :: rest when not namesCommand && hasVersion && token.Text = "--version" ->
-                    Choice2Of2(finish namesCommand path chain reversedPending Target.Version rest)
+                    final reversedPending Target.Version rest
                 | token :: rest when token.Text = "--" ->
                     orDefault
                         reversedPending
@@ -174,13 +169,9 @@ module internal Resolve =
                             scan (value :: token :: reversedPending) afterValue
                         | _ -> scan (token :: reversedPending) rest
                 | token :: rest when isRoot && token.Text = "completion" ->
-                    Choice2Of2(
-                        finish namesCommand path chain reversedPending Target.CompletionCommand rest
-                    )
+                    final reversedPending Target.CompletionCommand rest
                 | token :: rest when isRoot && hasHelpCommand && token.Text = "help" ->
-                    Choice2Of2(
-                        finish namesCommand path chain reversedPending Target.HelpCommand rest
-                    )
+                    final reversedPending Target.HelpCommand rest
                 | token :: rest ->
                     match commands |> List.tryFind (Command.matches token.Text) with
                     // A command name is consumed. The default command also receives the current token.
