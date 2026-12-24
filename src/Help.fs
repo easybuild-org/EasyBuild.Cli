@@ -313,7 +313,8 @@ module Help =
         alternatives
         |> List.collect (
             function
-            | [ Item.Exclusive nested ] -> alternativeOptions nested
+            | [ Item.Exclusive nested ]
+            | [ Item.Section(_, [ Item.Exclusive nested ]) ] -> alternativeOptions nested
             | alternative -> [ Item.options alternative ]
         )
 

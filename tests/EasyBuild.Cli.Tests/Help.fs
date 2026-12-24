@@ -766,6 +766,7 @@ let tests =
                                             option "--token"
                                             option "--sso"
                                         ]
+                                    |> Args.withHeading "Single sign-on"
                                 ]
                         )
 
