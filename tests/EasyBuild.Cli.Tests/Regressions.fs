@@ -3004,5 +3004,98 @@ let tests =
                                 "beta"
                             ])
             )
+
+            test (
+                "an option before a command name is read the same with options that share a name",
+                fun _ ->
+                    let kinds (cli: Cli<unit, string>) line =
+                        Cli.parse noEnvironment line cli
+                        |> Result.map (
+                            function
+                            | CliResult.Parsed((), parsed) -> parsed
+                            | _ -> ""
+                        )
+                        |> Result.mapError (List.map _.Kind >> List.sortBy string)
+
+                    let port =
+                        Cli.create "app"
+                        |> Cli.withCommands
+                            [
+                                CliOption.create "--port" Value.string
+                                |> CliOption.withShort 'p'
+                                |> CliOption.optional
+                                |> Args.map (fun _ -> "serve")
+                                |> Command.create "serve"
+                            ]
+
+                    assertThat
+                        (kinds
+                            port
+                            [
+                                "-zp"
+                                "80"
+                                "serve"
+                            ])
+                        (isEqualTo (
+                            kinds
+                                port
+                                [
+                                    "-z"
+                                    "-p"
+                                    "80"
+                                    "serve"
+                                ]
+                        ))
+
+                    let mode =
+                        Cli.create "app"
+                        |> Cli.withCommands
+                            [
+                                Flag.create "--mode"
+                                |> Flag.bool
+                                |> Args.map (fun _ -> "inspect")
+                                |> Command.create "inspect"
+                                CliOption.create "--mode" Value.string
+                                |> CliOption.optional
+                                |> Args.map (fun _ -> "serve")
+                                |> Command.create "serve"
+                            ]
+
+                    assertThat
+                        (kinds
+                            mode
+                            [
+                                "--mode"
+                                "x"
+                                "serve"
+                            ])
+                        (isEqualTo (Error [ CliErrorKind.MissingOptionValue("--mode", "<VALUE>") ]))
+
+                    let run =
+                        Cli.create "app"
+                        |> Cli.withCommands
+                            [
+                                CliOption.create "--run" Value.string
+                                |> CliOption.withShort 's'
+                                |> CliOption.optional
+                                |> Args.map (fun _ -> "build")
+                                |> Command.create "build"
+                                |> Command.asDefault
+                                CliOption.create "--run" Value.string
+                                |> CliOption.withShort 'r'
+                                |> CliOption.rest
+                                |> Args.map (fun _ -> "exec")
+                                |> Command.create "exec"
+                            ]
+
+                    assertThat
+                        (kinds
+                            run
+                            [
+                                "-rnode"
+                                "exec"
+                            ])
+                        (isEqualTo (Ok "exec"))
+            )
         ]
     )

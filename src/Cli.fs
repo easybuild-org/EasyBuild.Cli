@@ -222,6 +222,18 @@ module Cli =
                             (CliErrorKind.MissingOptionValue(name, metadata.Placeholder.Value))
                             (Some token.Source)
 
+                    let kept =
+                        if
+                            token.Text.StartsWith("--", System.StringComparison.Ordinal)
+                            || token.Text.Length = 2
+                        then
+                            kept
+                        else
+                            { token with
+                                Text = token.Text.Substring(0, token.Text.Length - 1)
+                            }
+                            :: kept
+
                     loop kept (error :: errors) step.Rest
                 | Some step -> loop (Option.toList step.Value @ step.Token :: kept) errors step.Rest
 

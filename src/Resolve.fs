@@ -100,7 +100,14 @@ module internal Resolve =
                 )
 
             let defaultOptions = defaultCommand |> Option.toList |> optionsOf
-            let options = globalOptions @ defaultOptions @ optionsOf commands
+
+            // Before the command name, an option of any command that takes a value takes it.
+            let options =
+                globalOptions
+                @ (optionsOf commands
+                   |> List.sortBy (fun metadata ->
+                       metadata.Placeholder.IsNone || metadata.ImplicitValue.IsSome
+                   ))
 
             let isAmong (options: OptionMetadata list) (metadata: OptionMetadata) =
                 options |> List.exists (fun other -> other.Long = metadata.Long)
@@ -126,7 +133,13 @@ module internal Resolve =
                 | [] -> false
                 | OptionStep(option, _, rest) ->
                     match option.Rest with
-                    | Some metadata when isAmong (globalOptions @ defaultOptions) metadata -> false
+                    | Some metadata when
+                        isAmong globalOptions metadata
+                        || List.exists
+                            (fun other -> LanguagePrimitives.PhysicalEquality other metadata)
+                            defaultOptions
+                        ->
+                        false
                     | _ -> namesCommandAhead rest
                 | RootCommand _ :: _ when isRoot -> true
                 | token :: _ -> isCommandName token
