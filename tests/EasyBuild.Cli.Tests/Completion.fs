@@ -562,6 +562,59 @@ let tests =
             )
 
             test (
+                "a file value completes paths when its completion function gives no candidates",
+                fun _ ->
+                    let source =
+                        Value.file
+                        |> Value.withCompletion (fun typed ->
+                            if typed = "x" then
+                                [ "xyz" ]
+                            else
+                                []
+                        )
+
+                    let files =
+                        Cli.create "my-app"
+                        |> Cli.withArgs (
+                            args {
+                                let! input = CliOption.create "--input" source |> CliOption.optional
+
+                                and! inputs =
+                                    CliOption.create "--inputs" (Value.list ',' source)
+                                    |> CliOption.optional
+
+                                return input, inputs
+                            }
+                        )
+
+                    for words in
+                        [
+                            [
+                                "--input"
+                                "sr"
+                            ]
+                            [
+                                "--inputs"
+                                "sr"
+                            ]
+                            [ "--input=sr" ]
+                        ] do
+                        let result = Completion.complete files words
+                        assertThat result.Candidates (isEqualTo [])
+                        assertThat result.Directive (isEqualTo CompletionDirective.Files)
+
+                    assertThat
+                        (Completion.complete
+                            files
+                            [
+                                "--input"
+                                "x"
+                            ]
+                         |> labels)
+                        (isEqualTo [ "xyz" ])
+            )
+
+            test (
                 "a key-value pair completes the key, then the value after the separator",
                 fun _ ->
                     let mapping =

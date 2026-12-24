@@ -57,6 +57,93 @@ type Value<'T> =
         Mistakes: string list
     }
 
+[<RequireQualifiedAccess>]
+type internal ValueCompletion =
+    | Candidates of CompletionCandidate list
+    | Path of PathCompletion
+
+[<RequireQualifiedAccess>]
+module internal ValueCompletion =
+
+    // An exception must not reach the shell at each Tab.
+    let private suggestions
+        (complete: string -> CompletionCandidate list)
+        (typed: string)
+        : CompletionCandidate list
+        =
+        try
+            complete typed
+            |> List.filter (fun suggestion -> not (String.exists Char.IsControl suggestion.Label))
+        with _ ->
+            []
+
+    let private startingWith (typed: string) (candidates: CompletionCandidate list) =
+        candidates
+        |> List.filter (fun candidate ->
+            candidate.Label.StartsWith(typed, StringComparison.Ordinal)
+        )
+
+    let path
+        (hint: ValueHint)
+        (pathCompletion: (string -> PathCompletion) option)
+        (typed: string)
+        : PathCompletion
+        =
+        match pathCompletion with
+        | Some pathCompletion -> pathCompletion typed
+        | None ->
+            {
+                Hint = hint
+                Prefix = ""
+            }
+
+    let complete
+        (choices: string list)
+        (complete: (string -> CompletionCandidate list) option)
+        (hint: ValueHint)
+        (pathCompletion: (string -> PathCompletion) option)
+        (typed: string)
+        : ValueCompletion
+        =
+        match choices, complete with
+        | _ :: _, _ ->
+            choices
+            |> List.map (fun choice ->
+                {
+                    Label = choice
+                    Description = ""
+                }
+            )
+            |> startingWith typed
+            |> ValueCompletion.Candidates
+        | [], Some complete ->
+            match suggestions complete typed |> startingWith typed with
+            | [] -> ValueCompletion.Path(path hint pathCompletion typed)
+            | candidates -> ValueCompletion.Candidates candidates
+        | [], None -> ValueCompletion.Path(path hint pathCompletion typed)
+
+    let withPathPrefix (head: string) (path: PathCompletion) : PathCompletion =
+        { path with
+            Prefix = head + path.Prefix
+        }
+
+    let prefixed (head: string) (completion: ValueCompletion) : ValueCompletion =
+        match completion with
+        | ValueCompletion.Candidates candidates ->
+            candidates
+            |> List.map (fun candidate ->
+                { candidate with
+                    Label = head + candidate.Label
+                }
+            )
+            |> ValueCompletion.Candidates
+        | ValueCompletion.Path path -> ValueCompletion.Path(withPathPrefix head path)
+
+    let candidates (completion: ValueCompletion) : CompletionCandidate list =
+        match completion with
+        | ValueCompletion.Candidates candidates -> candidates
+        | ValueCompletion.Path _ -> []
+
 /// Functions to create and combine values.
 [<RequireQualifiedAccess>]
 module Value =
@@ -310,47 +397,14 @@ module Value =
             Mistakes = mistakes
         }
 
+    let private completionOf (value: Value<'T>) (typed: string) : ValueCompletion =
+        ValueCompletion.complete value.Choices value.Complete value.Hint value.PathCompletion typed
+
     let private pathOf (value: Value<'T>) (typed: string) : PathCompletion =
-        match value.PathCompletion with
-        | Some pathCompletion -> pathCompletion typed
-        | None ->
-            {
-                Hint = value.Hint
-                Prefix = ""
-            }
+        ValueCompletion.path value.Hint value.PathCompletion typed
 
-    let private withPrefix (prefix: string) (path: PathCompletion) : PathCompletion =
-        { path with
-            Prefix = prefix + path.Prefix
-        }
-
-    let private labelled (choices: string list) : CompletionCandidate list =
-        choices
-        |> List.map (fun choice ->
-            {
-                Label = choice
-                Description = ""
-            }
-        )
-
-    let private withLabelPrefix (prefix: string) (candidate: CompletionCandidate) =
-        { candidate with
-            Label = prefix + candidate.Label
-        }
-
-    let private withLabelSuffix (suffix: string) (candidate: CompletionCandidate) =
-        { candidate with
-            Label = candidate.Label + suffix
-        }
-
-    let private candidatesOf (value: Value<'T>) (typed: string) =
-        match value.Choices, value.Complete with
-        | _ :: _, _ -> labelled value.Choices
-        | [], Some complete -> complete typed
-        | [], None -> []
-        |> List.filter (fun candidate ->
-            candidate.Label.StartsWith(typed, StringComparison.Ordinal)
-        )
+    let private hasCandidates (value: Value<'T>) =
+        not value.Choices.IsEmpty || value.Complete.IsSome
 
     let private noteWithChoices (value: Value<'T>) : string option =
         let hiddenChoices =
@@ -401,7 +455,10 @@ module Value =
 
         let complete (typed: string) =
             let head, last = split typed
-            candidatesOf item last |> List.map (withLabelPrefix head)
+
+            completionOf item last
+            |> ValueCompletion.prefixed head
+            |> ValueCompletion.candidates
 
         {
             Placeholder = item.Placeholder + separatorText + "..."
@@ -412,13 +469,13 @@ module Value =
             PathCompletion =
                 Some(fun typed ->
                     let head, last = split typed
-                    pathOf item last |> withPrefix head
+                    pathOf item last |> ValueCompletion.withPathPrefix head
                 )
             Complete =
-                if item.Choices.IsEmpty && item.Complete.IsNone then
-                    None
-                else
+                if hasCandidates item then
                     Some complete
+                else
+                    None
             Note = noteWithChoices item |> Option.map (fun note -> "each: " + note)
             Mistakes = item.Mistakes
         }
@@ -462,9 +519,6 @@ module Value =
             | -1 -> None
             | index -> Some(typed.Substring(0, index + 1), typed.Substring(index + 1))
 
-        let hasCandidates (part: Value<'Part>) =
-            not part.Choices.IsEmpty || part.Complete.IsSome
-
         let note =
             [
                 noteWithChoices key |> Option.map (fun note -> $"{keyPlaceholder}: {note}")
@@ -482,16 +536,24 @@ module Value =
                 Some(fun typed ->
                     match split typed with
                     | None -> pathOf key typed
-                    | Some(head, rest) -> pathOf value rest |> withPrefix head
+                    | Some(head, rest) -> pathOf value rest |> ValueCompletion.withPathPrefix head
                 )
             Complete =
                 if hasCandidates key || hasCandidates value then
                     Some(fun typed ->
                         match split typed with
                         | None ->
-                            candidatesOf key typed |> List.map (withLabelSuffix separatorText)
+                            completionOf key typed
+                            |> ValueCompletion.candidates
+                            |> List.map (fun candidate ->
+                                { candidate with
+                                    Label = candidate.Label + separatorText
+                                }
+                            )
                         | Some(head, rest) ->
-                            candidatesOf value rest |> List.map (withLabelPrefix head)
+                            completionOf value rest
+                            |> ValueCompletion.prefixed head
+                            |> ValueCompletion.candidates
                     )
                 else
                     None
