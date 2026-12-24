@@ -59,16 +59,16 @@ export function HelpEntry_$reflection() {
  * A section of a help page.
  */
 export class HelpSection extends Record {
-    constructor(Title, Groups, Wrap) {
+    constructor(Heading, Groups, Wrap) {
         super();
-        this.Title = Title;
+        this.Heading = Heading;
         this.Groups = Groups;
         this.Wrap = Wrap;
     }
 }
 
 export function HelpSection_$reflection() {
-    return record_type("EasyBuild.Cli.HelpSection", [], HelpSection, () => [["Title", string_type], ["Groups", list_type(list_type(HelpEntry_$reflection()))], ["Wrap", bool_type]]);
+    return record_type("EasyBuild.Cli.HelpSection", [], HelpSection, () => [["Heading", string_type], ["Groups", list_type(list_type(HelpEntry_$reflection()))], ["Wrap", bool_type]]);
 }
 
 /**
@@ -92,18 +92,18 @@ function Help_entry(label, description) {
     return new HelpEntry(label, description);
 }
 
-function Help_groupedSection(title, groups) {
+function Help_groupedSection(heading, groups) {
     const matchValue = filter((arg) => !isEmpty(arg), groups);
     if (isEmpty(matchValue)) {
         return empty();
     }
     else {
-        return singleton(new HelpSection(title, matchValue, true));
+        return singleton(new HelpSection(heading, matchValue, true));
     }
 }
 
-function Help_section(title, entries) {
-    return Help_groupedSection(title, singleton(entries));
+function Help_section(heading, entries) {
+    return Help_groupedSection(heading, singleton(entries));
 }
 
 function Help_describe(detail, text) {
@@ -186,12 +186,12 @@ function Help_visible(options) {
     return filter((metadata) => !metadata.Hidden, options);
 }
 
-function Help_optionGroupSection(detail, title, groups) {
-    return Help_groupedSection(title, Help_optionGroups(map((arg) => map((metadata) => Help_optionLine(detail, metadata), Help_visible(arg)), groups)));
+function Help_optionGroupSection(detail, heading, groups) {
+    return Help_groupedSection(heading, Help_optionGroups(map((arg) => map((metadata) => Help_optionLine(detail, metadata), Help_visible(arg)), groups)));
 }
 
-function Help_optionSection(detail, title, options) {
-    return Help_optionGroupSection(detail, title, singleton(options));
+function Help_optionSection(detail, heading, options) {
+    return Help_optionGroupSection(detail, heading, singleton(options));
 }
 
 function Help_alwaysPresent(items) {
@@ -514,7 +514,7 @@ function Help_installSection(detail, commandName) {
             return empty();
         }
         else {
-            return map((installSection) => (new HelpSection(installSection.Title, installSection.Groups, false)), Help_section("Install", toList(delay(() => collect_1((shell) => {
+            return map((installSection) => (new HelpSection(installSection.Heading, installSection.Groups, false)), Help_section("Install", toList(delay(() => collect_1((shell) => {
                 const invocation = CompletionInstall_invocation(commandName, shell, commandName);
                 return singleton_1(Help_entry(ShellModule_name(shell), join("\n", CompletionInstall_steps(shell, invocation, commandName))));
             }, ShellModule_all)))));
@@ -693,7 +693,7 @@ export function Help_renderWith(style, width, page) {
                     return (Array(column + 1).join(" ")) + line;
                 }
             };
-            return join("\n", cons(style.Heading(helpSection.Title + ":"), reduce((first_1, second) => append_1(first_1, cons("", second)), map((list_4) => collect((item_1) => {
+            return join("\n", cons(style.Heading(helpSection.Heading + ":"), reduce((first_1, second) => append_1(first_1, cons("", second)), map((list_4) => collect((item_1) => {
                 let width_5, width_6;
                 const label = "  " + style.Label(item_1.Label);
                 const descriptionLines = (width != null) ? ((stacked) ? ((width_5 = (width | 0), Help_wrap(max(1, (width_5 - Help_stackedIndent) | 0), item_1.Description))) : ((helpSection.Wrap) ? ((width_6 = (width | 0), Help_wrap((width_6 - descriptionColumn) | 0, item_1.Description))) : ofArray(split(item_1.Description, ["\n"], undefined, 0)))) : ofArray(split(item_1.Description, ["\n"], undefined, 0));
