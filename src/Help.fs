@@ -63,6 +63,8 @@ type HelpSection =
         Title: string
         /// The lines of the section, in groups. Help writes a blank line between two groups.
         Groups: HelpEntry list list
+        /// Whether help wraps the descriptions at the width. The commands in the <c>Install</c> section of <c>completion</c> are not wrapped.
+        Wrap: bool
     }
 
 /// The content of a help page. <c>Help.render</c> writes it as text.
@@ -96,6 +98,7 @@ module Help =
                 {
                     Title = title
                     Groups = groups
+                    Wrap = true
                 }
             ]
 
@@ -382,6 +385,11 @@ module Help =
                             (CompletionInstall.steps shell invocation commandName
                              |> String.concat "\n")
                 ]
+            |> List.map (fun installSection ->
+                { installSection with
+                    Wrap = false
+                }
+            )
 
     /// <summary>
     /// Makes the help page of the command at <c>path</c>.
@@ -557,8 +565,9 @@ module Help =
             // When the labels leave too little room, each description goes under its label.
             let stacked =
                 match width with
-                | Some width -> width - descriptionColumn < minimumDescriptionWidth
-                | None -> false
+                | Some width when helpSection.Wrap ->
+                    width - descriptionColumn < minimumDescriptionWidth
+                | _ -> false
 
             let indented column (line: string) =
                 if line = "" then
@@ -571,6 +580,7 @@ module Help =
 
                 let descriptionLines =
                     match width with
+                    | _ when not helpSection.Wrap -> item.Description.Split '\n' |> List.ofArray
                     | None -> item.Description.Split '\n' |> List.ofArray
                     | Some width when stacked ->
                         wrap (max 1 (width - stackedIndent)) item.Description
