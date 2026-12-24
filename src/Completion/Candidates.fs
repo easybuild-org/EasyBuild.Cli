@@ -28,6 +28,7 @@ let private suggestions
     =
     try
         complete current
+        |> List.filter (fun suggestion -> not (String.exists Char.IsControl suggestion.Label))
     with _ ->
         []
 

@@ -235,6 +235,31 @@ let tests =
             )
 
             test (
+                "a value whose suggestions all have a control character still completes paths",
+                fun _ ->
+                    let inputs =
+                        Cli.create "my-app"
+                        |> Cli.withArgs (
+                            CliOption.create
+                                "--inputs"
+                                (Value.list ',' Value.file
+                                 |> Value.withCompletion (fun _ -> [ "bad\tname" ]))
+                            |> CliOption.optional
+                        )
+
+                    let result =
+                        Completion.complete
+                            inputs
+                            [
+                                "--inputs"
+                                ""
+                            ]
+
+                    assertThat result.Candidates (isEqualTo [])
+                    assertThat result.Directive (isEqualTo CompletionDirective.Files)
+            )
+
+            test (
                 "each control character of a description is a space",
                 fun _ ->
                     let names =
