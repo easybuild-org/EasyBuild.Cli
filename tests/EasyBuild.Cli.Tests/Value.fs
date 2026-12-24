@@ -296,7 +296,8 @@ let tests =
                         )
 
                     assertThat
-                        (runtime.Complete |> Option.map (fun complete -> complete ""))
+                        (runtime.Complete
+                         |> Option.map (fun complete -> complete "" |> List.map _.Label))
                         (isEqualTo (
                             Some
                                 [
@@ -304,6 +305,35 @@ let tests =
                                     "win-x64"
                                 ]
                         ))
+            )
+
+            test (
+                "withCompletionCandidates keeps the descriptions through list and keyValue",
+                fun _ ->
+                    let runtime =
+                        Value.string
+                        |> Value.withCompletionCandidates (fun _ ->
+                            [
+                                {
+                                    Label = "linux-x64"
+                                    Description = "Linux"
+                                }
+                            ]
+                        )
+
+                    let candidates (value: Value<'T>) typed =
+                        value.Complete.Value typed
+                        |> List.map (fun candidate -> candidate.Label, candidate.Description)
+
+                    assertThat (candidates runtime "") (isEqualTo [ "linux-x64", "Linux" ])
+
+                    assertThat
+                        (candidates (Value.list ',' runtime) "a,")
+                        (isEqualTo [ "a,linux-x64", "Linux" ])
+
+                    assertThat
+                        (candidates (Value.keyValue '=' Value.string runtime) "RID=")
+                        (isEqualTo [ "RID=linux-x64", "Linux" ])
             )
 
             test (
@@ -393,6 +423,7 @@ let tests =
                 fun _ ->
                     let configurations = Value.list ',' configuration
                     let complete = configurations.Complete.Value
+                    let complete typed = complete typed |> List.map _.Label
                     assertThat (complete "debug,r") (isEqualTo [ "debug,release" ])
 
                     assertThat

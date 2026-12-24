@@ -136,6 +136,51 @@ let tests =
             )
 
             test (
+                "a value completer gives candidates with their descriptions",
+                fun _ ->
+                    let regions =
+                        Cli.create "my-app"
+                        |> Cli.withArgs (
+                            CliOption.create
+                                "--region"
+                                (Value.string
+                                 |> Value.withCompletionCandidates (fun _ ->
+                                     [
+                                         {
+                                             Label = "eu-west"
+                                             Description = "Ireland\tand around"
+                                         }
+                                         {
+                                             Label = "us-east"
+                                             Description = ""
+                                         }
+                                     ]
+                                 ))
+                            |> CliOption.optional
+                        )
+
+                    assertThat
+                        (Completion.complete
+                            regions
+                            [
+                                "--region"
+                                ""
+                            ])
+                            .Candidates
+                        (isEqualTo
+                            [
+                                {
+                                    Label = "eu-west"
+                                    Description = "Ireland and around"
+                                }
+                                {
+                                    Label = "us-east"
+                                    Description = ""
+                                }
+                            ])
+            )
+
+            test (
                 "a command with nothing else to complete offers its options without a dash",
                 fun _ ->
                     assertThat
