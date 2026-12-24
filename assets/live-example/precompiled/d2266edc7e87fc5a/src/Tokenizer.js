@@ -11,6 +11,7 @@ import { tryGetValue } from "fable-library-js/MapUtil.js";
 import { value as value_3 } from "fable-library-js/Option.js";
 import { closest } from "./Suggest.js";
 import { skipWhile, map as map_1, filter, empty as empty_1, collect, append, delay, toList } from "fable-library-js/Seq.js";
+import { BuiltIn_shortHelp, BuiltInOption, BuiltIn_optionName } from "./BuiltIn.js";
 import { isSurrogatePair } from "fable-library-js/Char.js";
 
 function takesNextToken(metadata) {
@@ -152,48 +153,6 @@ export function restOption(options, text) {
     }
     else {
         return undefined;
-    }
-}
-
-/**
- * True for <c>-h</c>, also bundled with known short options: <c>-vh</c>, <c>-hv</c>, <c>-hp80</c>.
- */
-export function isShortHelp(options, text) {
-    const shorts = (index_mut, seenHelp_mut) => {
-        shorts:
-        while (true) {
-            const index = index_mut, seenHelp = seenHelp_mut;
-            if (index >= text.length) {
-                return seenHelp;
-            }
-            else if ((text[index] ?? getCharAtIndex(text, index)) === "h") {
-                index_mut = ((index + 1) | 0);
-                seenHelp_mut = true;
-                continue shorts;
-            }
-            else {
-                const matchValue = OptionMetadataModule_tryFindShort(text[index] ?? getCharAtIndex(text, index), options);
-                if (matchValue == null) {
-                    return false;
-                }
-                else if (matchValue.Placeholder == null) {
-                    const metadata_1 = matchValue;
-                    index_mut = ((index + 1) | 0);
-                    seenHelp_mut = seenHelp;
-                    continue shorts;
-                }
-                else {
-                    return seenHelp;
-                }
-            }
-            break;
-        }
-    };
-    if (isOption(text) && !startsWith(text, "--", 4)) {
-        return shorts(1, false);
-    }
-    else {
-        return false;
     }
 }
 
@@ -478,7 +437,7 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                             let matchResult_3, metadata_11;
                             if (negated == null) {
                                 if (inlineValue != null) {
-                                    if (name_2 === "--help") {
+                                    if (name_2 === BuiltIn_optionName(BuiltInOption.Help)) {
                                         matchResult_3 = 1;
                                     }
                                     else {
@@ -544,14 +503,14 @@ export function tokenize(environment, configuration, stopAtFirstPositional, buil
                             else {
                                 const matchValue_8 = find(byShort, text[index_2] ?? getCharAtIndex(text, index_2));
                                 if (matchValue_8 == null) {
-                                    if (((text[index_2] ?? getCharAtIndex(text, index_2)) === "h") && ((scan = ((index_1_mut) => {
+                                    if (((text[index_2] ?? getCharAtIndex(text, index_2)) === BuiltIn_shortHelp) && ((scan = ((index_1_mut) => {
                                         scan:
                                         while (true) {
                                             const index_1 = index_1_mut;
                                             if (index_1 >= text.length) {
                                                 return false;
                                             }
-                                            else if ((text[index_1] ?? getCharAtIndex(text, index_1)) === "h") {
+                                            else if ((text[index_1] ?? getCharAtIndex(text, index_1)) === BuiltIn_shortHelp) {
                                                 index_1_mut = ((index_1 + 1) | 0);
                                                 continue scan;
                                             }

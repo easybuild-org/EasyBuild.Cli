@@ -15,6 +15,7 @@ import { optionTakingValue, restOption, isOption } from "../Tokenizer.js";
 import { FSharpSet__Contains, empty as empty_1, FSharpSet__Add } from "fable-library-js/Set.js";
 import { comparePrimitives } from "fable-library-js/Util.js";
 import { Resolve_defaultLeaf, Resolve_helpTopic, Resolve_tokens, Resolve_resolve } from "../Resolve.js";
+import { BuiltIn_rootCommands, BuiltIn_options } from "../BuiltIn.js";
 import { CompletionCommand_args } from "../Definition.js";
 
 function candidate(label, description) {
@@ -413,13 +414,27 @@ function candidates(cli, words) {
     const current = patternInput[1];
     const globalItems = cli.Globals.Items;
     const globalOptions = ItemModule_options(globalItems);
-    const rootBuiltIns = toList(delay(() => append_1(singleton_1(helpCandidate), delay(() => ((cli.Version != null) ? singleton_1(candidate("--version", "Show the version")) : empty_2())))));
     const resolution = Resolve_resolve(globalOptions, cli.Version != null, cli.HelpCommand, false, cli.Root, Resolve_tokens(patternInput[0]));
     const pending = map((_arg) => _arg.Text, resolution.Pending);
     const rest = map((_arg_1) => _arg_1.Text, resolution.Rest);
     const isRoot = isEmpty(resolution.Path);
-    const builtIns = resolution.NamesCommand ? singleton(helpCandidate) : rootBuiltIns;
+    const builtIns = map((_arg_2) => {
+        if (_arg_2.tag === 1) {
+            return candidate("--version", "Show the version");
+        }
+        else {
+            return helpCandidate;
+        }
+    }, BuiltIn_options(cli.Version != null, resolution.NamesCommand));
     const completionCandidate = candidate("completion", "Print the shell completion script");
+    const builtInCommands = isRoot ? map((_arg_3) => {
+        if (_arg_3.tag === 1) {
+            return completionCandidate;
+        }
+        else {
+            return candidate("help", "Show the help of a command");
+        }
+    }, BuiltIn_rootCommands(cli.HelpCommand)) : empty();
     const visibleCommands = (commands) => map((command_1) => candidate(command_1.Name, command_1.Description), filter((command) => !command.Hidden, commands));
     const matchValue_1 = resolution.Target;
     let matchResult, args, command_2, commands_2;
@@ -478,7 +493,7 @@ function candidates(cli, words) {
         case 1:
             return completeArgs(singleton(helpCandidate), empty(), CompletionCommand_args.Items, false, rest, current);
         case 2:
-            return completeArgs(builtIns, globalItems, args.Items, exists((_arg_2) => _arg_2.StopAtFirstPositional, toArray(command_2)), append(pending, rest), current);
+            return completeArgs(builtIns, globalItems, args.Items, exists((_arg_4) => _arg_4.StopAtFirstPositional, toArray(command_2)), append(pending, rest), current);
         case 3: {
             let patternInput_1;
             const matchValue_3 = Resolve_defaultLeaf(commands_2);
@@ -505,7 +520,7 @@ function candidates(cli, words) {
                 case 1:
                     return completeDefault();
                 default: {
-                    const commandCandidates = startingWith(current, toList(delay(() => append_1(visibleCommands(commands_2), delay(() => append_1((isRoot && cli.HelpCommand) ? singleton_1(candidate("help", "Show the help of a command")) : empty_2(), delay(() => (isRoot ? singleton_1(completionCandidate) : empty_2()))))))));
+                    const commandCandidates = startingWith(current, toList(delay(() => append_1(visibleCommands(commands_2), delay(() => builtInCommands)))));
                     if (isEmpty(ItemModule_arguments(defaultItems)) && (ItemModule_rest(defaultItems) == null)) {
                         return noFiles(commandCandidates);
                     }

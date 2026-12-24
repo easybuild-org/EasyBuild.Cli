@@ -13,6 +13,7 @@ import { CompletionCommand_args, ShellModule_all, ShellModule_name, HelpDetail }
 import { isWhiteSpace } from "fable-library-js/Char.js";
 import { CompletionInstall_steps, CompletionInstall_invocation } from "./Completion/Completion.js";
 import { Resolve_defaultLeaf, Resolve_commandPath, Resolve_tokens, Resolve_resolve } from "./Resolve.js";
+import { BuiltIn_rootCommands, BuiltIn_options } from "./BuiltIn.js";
 import { Operators_InvalidArg } from "fable-library-js/FSharp.Core.js";
 import { max, min } from "fable-library-js/Double.js";
 
@@ -535,30 +536,37 @@ export function Help_page(cli, detail, path) {
     const globalSection = append_1(Help_optionSection(detail, "Global options", Help_directOptions(cli.Globals.Items)), Help_groupSections(detail, "Global options", cli.Globals.Items));
     const usageWith = (items, others) => join(" ", append_1(ofArrayWithTail([usagePrefix, "[OPTIONS]"], Help_usageOf(append_1(cli.Globals.Items, items))), others));
     const ownOptions = (items_1, builtIns) => Help_groupedSection("Options", Help_optionGroups(singleton(append_1(map((metadata) => Help_optionLine(detail, metadata), Help_directOptions(items_1)), builtIns))));
-    const rootBuiltIns = toList(delay(() => append(singleton_1(Help_helpLine), delay(() => ((cli.Version != null) ? singleton_1(Help_builtIn(undefined, "--version", "Show the version")) : empty_1())))));
-    const leafPage = (description, deprecated, examples, items_2, builtIns_1) => (new HelpPage(Help_pageDescription(detail, description, deprecated), usageWith(items_2, empty()), append_1(Help_argumentSection(detail, items_2), append_1(ownOptions(items_2, builtIns_1), append_1(Help_groupSections(detail, "Options", items_2), globalSection))), (detail.tag === 1) ? examples : empty()));
+    const builtIns_1 = map((_arg) => {
+        if (_arg.tag === 1) {
+            return Help_builtIn(undefined, "--version", "Show the version");
+        }
+        else {
+            return Help_helpLine;
+        }
+    }, BuiltIn_options(cli.Version != null, resolution.NamesCommand));
+    const leafPage = (description, deprecated, examples, items_2) => (new HelpPage(Help_pageDescription(detail, description, deprecated), usageWith(items_2, empty()), append_1(Help_argumentSection(detail, items_2), append_1(ownOptions(items_2, builtIns_1), append_1(Help_groupSections(detail, "Options", items_2), globalSection))), (detail.tag === 1) ? examples : empty()));
     const groupPage = (description_1, deprecated_1, examples_1, commands, isRoot) => {
-        const commandEntries = toList(delay(() => append(collect_1((command) => (!command.Hidden ? singleton_1(Help_entry(join(", ", cons(command.Name, command.Aliases)), Help_commandDescription(command))) : empty_1()), commands), delay(() => append((isRoot && cli.HelpCommand) ? singleton_1(Help_entry("help", "Show the help of a command")) : empty_1(), delay(() => (isRoot ? singleton_1(Help_entry("completion", Help_completionDescription)) : empty_1())))))));
+        const commandEntries = toList(delay(() => append(collect_1((command) => (!command.Hidden ? singleton_1(Help_entry(join(", ", cons(command.Name, command.Aliases)), Help_commandDescription(command))) : empty_1()), commands), delay(() => (isRoot ? collect_1((command_1) => ((command_1.tag === 1) ? singleton_1(Help_entry("completion", Help_completionDescription)) : singleton_1(Help_entry("help", "Show the help of a command"))), BuiltIn_rootCommands(cli.HelpCommand)) : empty_1())))));
         const commandUsage = usageWith(empty(), singleton("<COMMAND>"));
         let patternInput;
-        const matchValue = Resolve_defaultLeaf(commands);
-        if (matchValue == null) {
+        const matchValue_1 = Resolve_defaultLeaf(commands);
+        if (matchValue_1 == null) {
             patternInput = [commandUsage, empty(), empty()];
         }
         else {
-            const command_1 = matchValue[0];
-            const args = matchValue[1];
-            patternInput = [(usageWith(args.Items, empty()) + "\n") + commandUsage, args.Items, command_1.Examples];
+            const command_2 = matchValue_1[0];
+            const args = matchValue_1[1];
+            patternInput = [(usageWith(args.Items, empty()) + "\n") + commandUsage, args.Items, command_2.Examples];
         }
         const defaultItems = patternInput[1];
-        return new HelpPage(Help_pageDescription(detail, description_1, deprecated_1), patternInput[0], append_1(Help_section("Commands", commandEntries), append_1(Help_argumentSection(detail, defaultItems), append_1(ownOptions(defaultItems, isRoot ? rootBuiltIns : singleton(Help_helpLine)), append_1(Help_groupSections(detail, "Options", defaultItems), globalSection)))), (detail.tag === 1) ? append_1(examples_1, patternInput[2]) : empty());
+        return new HelpPage(Help_pageDescription(detail, description_1, deprecated_1), patternInput[0], append_1(Help_section("Commands", commandEntries), append_1(Help_argumentSection(detail, defaultItems), append_1(ownOptions(defaultItems, builtIns_1), append_1(Help_groupSections(detail, "Options", defaultItems), globalSection)))), (detail.tag === 1) ? append_1(examples_1, patternInput[2]) : empty());
     };
-    const matchValue_1 = resolution.Target;
-    const matchValue_2 = resolution.Rest;
-    let matchResult, commands_1, args_1, command_3, args_2;
-    switch (matchValue_1.tag) {
+    const matchValue_2 = resolution.Target;
+    const matchValue_3 = resolution.Rest;
+    let matchResult, commands_1, args_1, command_4, args_2;
+    switch (matchValue_2.tag) {
         case 2: {
-            if (isEmpty(matchValue_2)) {
+            if (isEmpty(matchValue_3)) {
                 matchResult = 0;
             }
             else {
@@ -567,10 +575,10 @@ export function Help_page(cli, detail, path) {
             break;
         }
         case 1: {
-            if (matchValue_1.fields[1].tag === 0) {
-                if (isEmpty(matchValue_2)) {
+            if (matchValue_2.fields[1].tag === 0) {
+                if (isEmpty(matchValue_3)) {
                     matchResult = 1;
-                    commands_1 = matchValue_1.fields[0];
+                    commands_1 = matchValue_2.fields[0];
                 }
                 else {
                     matchResult = 4;
@@ -582,19 +590,19 @@ export function Help_page(cli, detail, path) {
             break;
         }
         case 0: {
-            if (matchValue_1.fields[0] == null) {
-                if (isEmpty(matchValue_2)) {
+            if (matchValue_2.fields[0] == null) {
+                if (isEmpty(matchValue_3)) {
                     matchResult = 3;
-                    args_2 = matchValue_1.fields[1];
+                    args_2 = matchValue_2.fields[1];
                 }
                 else {
                     matchResult = 4;
                 }
             }
-            else if (isEmpty(matchValue_2)) {
+            else if (isEmpty(matchValue_3)) {
                 matchResult = 2;
-                args_1 = matchValue_1.fields[1];
-                command_3 = matchValue_1.fields[0];
+                args_1 = matchValue_2.fields[1];
+                command_4 = matchValue_2.fields[0];
             }
             else {
                 matchResult = 4;
@@ -608,19 +616,19 @@ export function Help_page(cli, detail, path) {
         case 0:
             return new HelpPage(Help_completionDescription, join(" ", ofArrayWithTail([usagePrefix, "[OPTIONS]"], Help_usageOf(CompletionCommand_args.Items))), append_1(Help_argumentSection(detail, CompletionCommand_args.Items), append_1(ownOptions(CompletionCommand_args.Items, singleton(Help_helpLine)), Help_installSection(detail, cli.Name))), empty());
         case 1: {
-            const matchValue_4 = tryLast(resolution.Commands);
-            if (matchValue_4 == null) {
+            const matchValue_5 = tryLast(resolution.Commands);
+            if (matchValue_5 == null) {
                 return groupPage(cli.Description, undefined, empty(), commands_1, true);
             }
             else {
-                const command_2 = matchValue_4;
-                return groupPage(command_2.Description, command_2.Deprecated, command_2.Examples, commands_1, false);
+                const command_3 = matchValue_5;
+                return groupPage(command_3.Description, command_3.Deprecated, command_3.Examples, commands_1, false);
             }
         }
         case 2:
-            return leafPage(command_3.Description, command_3.Deprecated, command_3.Examples, args_1.Items, singleton(Help_helpLine));
+            return leafPage(command_4.Description, command_4.Deprecated, command_4.Examples, args_1.Items);
         case 3:
-            return leafPage(cli.Description, undefined, empty(), args_2.Items, rootBuiltIns);
+            return leafPage(cli.Description, undefined, empty(), args_2.Items);
         default:
             throw Operators_InvalidArg("path", `No help page for '${join(" ", path)}'`);
     }
