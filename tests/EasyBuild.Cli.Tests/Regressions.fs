@@ -2791,5 +2791,60 @@ let tests =
                             (cli id))
                         (isEqualTo (Ok(CliResult.ShowHelp([], HelpDetail.Long))))
             )
+
+            test (
+                "an option before a built-in command name does not select the default command",
+                fun _ ->
+                    let cli asDefault =
+                        Cli.create "app"
+                        |> Cli.withHelpCommand
+                        |> Cli.withCommands
+                            [
+                                args {
+                                    let! verbose =
+                                        Flag.create "--verbose" |> Flag.withShort 'v' |> Flag.bool
+
+                                    and! _ =
+                                        CliOption.create "--output" Value.string
+                                        |> CliOption.optional
+
+                                    and! files =
+                                        Argument.create "<FILE>" Value.string |> Argument.many
+
+                                    return verbose, files
+                                }
+                                |> Command.create "build"
+                                |> asDefault
+
+                                Command.create "test" (Args.succeed (false, []))
+                            ]
+
+                    let parse asDefault line =
+                        Cli.parse noEnvironment line (cli asDefault)
+                        |> Result.mapError (List.map _.Kind)
+
+                    for line in
+                        [
+                            [
+                                "-v"
+                                "help"
+                            ]
+                            [
+                                "-v"
+                                "completion"
+                                "bash"
+                            ]
+                            [
+                                "--output"
+                                "help"
+                            ]
+                            [
+                                "--output"
+                                "completion"
+                                "bash"
+                            ]
+                        ] do
+                        assertThat (parse Command.asDefault line) (isEqualTo (parse id line))
+            )
         ]
     )

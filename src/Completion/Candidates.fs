@@ -374,13 +374,6 @@ let private candidates (cli: Cli<'Globals, 'Command>) (words: string list) : Com
     let globalItems = cli.Globals.Items
     let globalOptions = Item.options globalItems
 
-    let rootBuiltIns =
-        [
-            helpCandidate
-            if cli.Version.IsSome then
-                candidate "--version" "Show the version"
-        ]
-
     let resolution =
         Resolve.resolve
             globalOptions
@@ -395,12 +388,25 @@ let private candidates (cli: Cli<'Globals, 'Command>) (words: string list) : Com
     let isRoot = List.isEmpty resolution.Path
 
     let builtIns =
-        if resolution.NamesCommand then
-            [ helpCandidate ]
-        else
-            rootBuiltIns
+        BuiltIn.options cli.Version.IsSome resolution.NamesCommand
+        |> List.map (
+            function
+            | BuiltInOption.Help -> helpCandidate
+            | BuiltInOption.Version -> candidate "--version" "Show the version"
+        )
 
     let completionCandidate = candidate "completion" "Print the shell completion script"
+
+    let builtInCommands =
+        if isRoot then
+            BuiltIn.rootCommands cli.HelpCommand
+            |> List.map (
+                function
+                | BuiltInCommand.Help -> candidate "help" "Show the help of a command"
+                | BuiltInCommand.Completion -> completionCandidate
+            )
+        else
+            []
 
     let visibleCommands (commands: Command<'Command> list) =
         commands
@@ -446,10 +452,7 @@ let private candidates (cli: Cli<'Globals, 'Command>) (words: string list) : Com
             let commandCandidates =
                 [
                     yield! visibleCommands commands
-                    if isRoot && cli.HelpCommand then
-                        candidate "help" "Show the help of a command"
-                    if isRoot then
-                        completionCandidate
+                    yield! builtInCommands
                 ]
                 |> startingWith current
 

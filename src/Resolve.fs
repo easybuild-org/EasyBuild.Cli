@@ -45,6 +45,11 @@ module internal Resolve =
             }
         )
 
+    let private target (command: BuiltInCommand) =
+        match command with
+        | BuiltInCommand.Help -> Target.HelpCommand
+        | BuiltInCommand.Completion -> Target.CompletionCommand
+
     let resolve
         (globalOptions: OptionMetadata list)
         (hasVersion: bool)
@@ -55,6 +60,9 @@ module internal Resolve =
         (tokens: Token list)
         : Resolution<'Command>
         =
+        let (|RootCommand|_|) (token: Token) =
+            BuiltIn.tryRootCommand hasHelpCommand token.Text
+
         // The path has the main names of the commands, not their aliases.
         let finish namesCommand path chain reversedPending target rest =
             {
@@ -98,7 +106,9 @@ module internal Resolve =
                 commands |> List.exists (Command.matches token.Text)
 
             let isCommandOptionValue (value: Token) =
-                not (isCommandName value || Tokenizer.isOption value.Text)
+                match value with
+                | RootCommand _ when isRoot -> false
+                | _ -> not (isCommandName value || Tokenizer.isOption value.Text)
 
             let rec namesCommandAhead (tokens: Token list) =
                 match tokens with
@@ -119,6 +129,7 @@ module internal Resolve =
                     | Some _, value :: afterValue when isCommandOptionValue value ->
                         namesCommandAhead afterValue
                     | _ -> namesCommandAhead rest
+                | RootCommand _ :: _ when isRoot -> true
                 | token :: _ -> isCommandName token
 
             // Once a command name is ahead, it stays ahead for the options after this one.
@@ -135,11 +146,12 @@ module internal Resolve =
                 | [] when followDefaultAtEnd ->
                     orDefault reversedPending [] (fun () -> stop reversedPending GroupStop.End [])
                 | [] -> stop reversedPending GroupStop.End []
-                | token :: rest when
-                    token.Text = "--help" || Tokenizer.isShortHelp globalOptions token.Text
-                    ->
+                | token :: rest when BuiltIn.isHelpAmong globalOptions token.Text ->
                     stop reversedPending (GroupStop.Help token) rest
-                | token :: rest when not namesCommand && hasVersion && token.Text = "--version" ->
+                | token :: rest when
+                    BuiltIn.allowsVersion hasVersion namesCommand
+                    && token.Text = BuiltIn.optionName BuiltInOption.Version
+                    ->
                     final reversedPending Target.Version rest
                 | token :: rest when token.Text = "--" ->
                     orDefault
@@ -168,10 +180,8 @@ module internal Resolve =
                         | Some _, value :: afterValue when isCommandOptionValue value ->
                             scan (value :: token :: reversedPending) afterValue
                         | _ -> scan (token :: reversedPending) rest
-                | token :: rest when isRoot && token.Text = "completion" ->
-                    final reversedPending Target.CompletionCommand rest
-                | token :: rest when isRoot && hasHelpCommand && token.Text = "help" ->
-                    final reversedPending Target.HelpCommand rest
+                | RootCommand command :: rest when isRoot ->
+                    final reversedPending (target command) rest
                 | token :: rest ->
                     match commands |> List.tryFind (Command.matches token.Text) with
                     // A command name is consumed. The default command also receives the current token.
@@ -203,10 +213,7 @@ module internal Resolve =
                     rest
 
         match root, tokens with
-        | Node.Leaf _, first :: rest when first.Text = "completion" ->
-            finish false [] [] [] Target.CompletionCommand rest
-        | Node.Leaf _, first :: rest when hasHelpCommand && first.Text = "help" ->
-            finish false [] [] [] Target.HelpCommand rest
+        | Node.Leaf _, RootCommand command :: rest -> finish false [] [] [] (target command) rest
         | Node.Leaf args, _ -> finish false [] [] [] (Target.Leaf(None, args)) tokens
         | Node.Group commands, _ -> group false [] [] commands [] tokens
 

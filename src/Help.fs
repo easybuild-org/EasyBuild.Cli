@@ -432,14 +432,15 @@ module Help =
             |> optionGroups
             |> groupedSection "Options"
 
-        let rootBuiltIns =
-            [
-                helpLine
-                if cli.Version.IsSome then
-                    builtIn None "--version" "Show the version"
-            ]
+        let builtIns =
+            BuiltIn.options cli.Version.IsSome resolution.NamesCommand
+            |> List.map (
+                function
+                | BuiltInOption.Help -> helpLine
+                | BuiltInOption.Version -> builtIn None "--version" "Show the version"
+            )
 
-        let leafPage description deprecated examples (items: Item list) builtIns =
+        let leafPage description deprecated examples (items: Item list) =
             {
                 Description = pageDescription detail description deprecated
                 Usage = usageWith items []
@@ -462,10 +463,11 @@ module Help =
                             entry
                                 (String.Join(", ", command.Name :: command.Aliases))
                                 (commandDescription command)
-                    if isRoot && cli.HelpCommand then
-                        entry "help" "Show the help of a command"
                     if isRoot then
-                        entry "completion" completionDescription
+                        for command in BuiltIn.rootCommands cli.HelpCommand do
+                            match command with
+                            | BuiltInCommand.Help -> entry "help" "Show the help of a command"
+                            | BuiltInCommand.Completion -> entry "completion" completionDescription
                 ]
 
             let commandUsage = usageWith [] [ "<COMMAND>" ]
@@ -482,12 +484,7 @@ module Help =
                 Sections =
                     section "Commands" commandEntries
                     @ argumentSection detail defaultItems
-                    @ ownOptions
-                        defaultItems
-                        (if isRoot then
-                             rootBuiltIns
-                         else
-                             [ helpLine ])
+                    @ ownOptions defaultItems builtIns
                     @ groupSections detail "Options" defaultItems
                     @ globalSection
                 Examples =
@@ -517,8 +514,8 @@ module Help =
                 groupPage command.Description command.Deprecated command.Examples commands false
             | None -> groupPage cli.Description None [] commands true
         | Target.Leaf(Some command, args), [] ->
-            leafPage command.Description command.Deprecated command.Examples args.Items [ helpLine ]
-        | Target.Leaf(None, args), [] -> leafPage cli.Description None [] args.Items rootBuiltIns
+            leafPage command.Description command.Deprecated command.Examples args.Items
+        | Target.Leaf(None, args), [] -> leafPage cli.Description None [] args.Items
         | _ -> invalidArg (nameof path) $"""No help page for '{String.Join(" ", path)}'"""
 
     let private minimumDescriptionWidth = 24
