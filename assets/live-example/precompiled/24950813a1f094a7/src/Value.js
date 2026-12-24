@@ -3,8 +3,10 @@ import { FSharpRef, toStringOrEmpty, Record, Union } from "fable-library-js/Type
 import { list_type, option_type, lambda_type, record_type, string_type, union_type } from "fable-library-js/Reflection.js";
 import { defaultOf, int32ToString, compare, stringHash, equals, disposeSafe, getEnumerator, physicalHash } from "fable-library-js/Util.js";
 import { Result_Map, Result_Bind, FSharpResult$2 } from "fable-library-js/Result.js";
-import { append, ofArray, cons, fold, reverse, head as head_2, tail, filter, tryFind, length as length_2, choose, singleton, isEmpty, map, empty } from "fable-library-js/List.js";
-import { float64ToString, getCharAtIndex, split as split_1, substring, startsWith, join } from "fable-library-js/String.js";
+import { append, ofArray, cons, fold, reverse, head as head_2, tail, tryFind, length as length_2, choose, singleton, map, isEmpty, filter, empty } from "fable-library-js/List.js";
+import { exists } from "fable-library-js/Seq.js";
+import { isLetter, isDigit, isControl } from "fable-library-js/Char.js";
+import { float64ToString, getCharAtIndex, split as split_1, substring, join, startsWith } from "fable-library-js/String.js";
 import { isInfinity, tryParse as tryParse_4, max, min } from "fable-library-js/Double.js";
 import { tryParse as tryParse_3, abs } from "fable-library-js/Int32.js";
 import { distance } from "./Suggest.js";
@@ -13,7 +15,6 @@ import { List_countBy } from "fable-library-js/Seq2.js";
 import { value as value_2 } from "fable-library-js/Option.js";
 import { op_Subtraction, compare as compare_1, op_Multiply, op_Addition, toFloat64, op_Division, toInt64_unchecked } from "fable-library-js/BigInt.js";
 import { fromMilliseconds, milliseconds, seconds, minutes, hours, days } from "fable-library-js/TimeSpan.js";
-import { isLetter, isDigit } from "fable-library-js/Char.js";
 import { tryParse as tryParse_1 } from "fable-library-js/Long.js";
 import { Uri } from "fable-library-js/Uri.js";
 import { tryParse as tryParse_2 } from "fable-library-js/Guid.js";
@@ -97,6 +98,85 @@ export class Value$1 extends Record {
 
 export function Value$1_$reflection(gen0) {
     return record_type("EasyBuild.Cli.Value`1", [gen0], Value$1, () => [["Placeholder", string_type], ["Parse", lambda_type(string_type, union_type("Microsoft.FSharp.Core.FSharpResult`2", [gen0, string_type], FSharpResult$2, () => [[["ResultValue", gen0]], [["ErrorValue", string_type]]]))], ["Format", option_type(lambda_type(gen0, string_type))], ["Choices", list_type(string_type)], ["Hint", ValueHint_$reflection()], ["PathCompletion", option_type(lambda_type(string_type, PathCompletion_$reflection()))], ["Complete", option_type(lambda_type(string_type, list_type(CompletionCandidate_$reflection())))], ["Note", option_type(string_type)], ["Mistakes", list_type(string_type)]]);
+}
+
+export class ValueCompletion extends Union {
+    constructor(tag, fields) {
+        super();
+        this.tag = tag;
+        this.fields = fields;
+    }
+    cases() {
+        return ["Candidates", "Path"];
+    }
+}
+
+export function ValueCompletion_$reflection() {
+    return union_type("EasyBuild.Cli.ValueCompletion", [], ValueCompletion, () => [[["Item", list_type(CompletionCandidate_$reflection())]], [["Item", PathCompletion_$reflection()]]]);
+}
+
+function ValueCompletionModule_suggestions(complete, typed) {
+    try {
+        return filter((suggestion) => !exists(isControl, suggestion.Label.split("")), complete(typed));
+    }
+    catch (matchValue) {
+        return empty();
+    }
+}
+
+function ValueCompletionModule_startingWith(typed, candidates) {
+    return filter((candidate) => startsWith(candidate.Label, typed, 4), candidates);
+}
+
+export function ValueCompletionModule_path(hint, pathCompletion, typed) {
+    if (pathCompletion == null) {
+        return new PathCompletion(hint, "");
+    }
+    else {
+        return pathCompletion(typed);
+    }
+}
+
+export function ValueCompletionModule_complete(choices, complete, hint, pathCompletion, typed) {
+    if (isEmpty(choices)) {
+        if (complete == null) {
+            return new ValueCompletion(/* Path */ 1, [ValueCompletionModule_path(hint, pathCompletion, typed)]);
+        }
+        else {
+            const matchValue_1 = ValueCompletionModule_startingWith(typed, ValueCompletionModule_suggestions(complete, typed));
+            if (isEmpty(matchValue_1)) {
+                return new ValueCompletion(/* Path */ 1, [ValueCompletionModule_path(hint, pathCompletion, typed)]);
+            }
+            else {
+                return new ValueCompletion(/* Candidates */ 0, [matchValue_1]);
+            }
+        }
+    }
+    else {
+        return new ValueCompletion(/* Candidates */ 0, [ValueCompletionModule_startingWith(typed, map((choice) => (new CompletionCandidate(choice, "")), choices))]);
+    }
+}
+
+export function ValueCompletionModule_withPathPrefix(head, path) {
+    return new PathCompletion(path.Hint, head + path.Prefix);
+}
+
+export function ValueCompletionModule_prefixed(head, completion) {
+    if (completion.tag === 1) {
+        return new ValueCompletion(/* Path */ 1, [ValueCompletionModule_withPathPrefix(head, completion.fields[0])]);
+    }
+    else {
+        return new ValueCompletion(/* Candidates */ 0, [map((candidate) => (new CompletionCandidate(head + candidate.Label, candidate.Description)), completion.fields[0])]);
+    }
+}
+
+export function ValueCompletionModule_candidates(completion) {
+    if (completion.tag === 1) {
+        return empty();
+    }
+    else {
+        return completion.fields[0];
+    }
 }
 
 /**
@@ -290,35 +370,21 @@ export function Value_choice(items) {
     }, keys, bind$0040.Hint, bind$0040.PathCompletion, bind$0040.Complete, bind$0040.Note, mistakes);
 }
 
+function Value_completionOf(value, typed) {
+    return ValueCompletionModule_complete(value.Choices, value.Complete, value.Hint, value.PathCompletion, typed);
+}
+
 function Value_pathOf(value, typed) {
-    const matchValue = value.PathCompletion;
-    if (matchValue == null) {
-        return new PathCompletion(value.Hint, "");
+    return ValueCompletionModule_path(value.Hint, value.PathCompletion, typed);
+}
+
+function Value_hasCandidates(value) {
+    if (!isEmpty(value.Choices)) {
+        return true;
     }
     else {
-        return matchValue(typed);
+        return value.Complete != null;
     }
-}
-
-function Value_withPrefix(prefix, path) {
-    return new PathCompletion(path.Hint, prefix + path.Prefix);
-}
-
-function Value_labelled(choices) {
-    return map((choice) => (new CompletionCandidate(choice, "")), choices);
-}
-
-function Value_withLabelPrefix(prefix, candidate) {
-    return new CompletionCandidate(prefix + candidate.Label, candidate.Description);
-}
-
-function Value_withLabelSuffix(suffix, candidate) {
-    return new CompletionCandidate(candidate.Label + suffix, candidate.Description);
-}
-
-function Value_candidatesOf(value, typed) {
-    let matchValue_1;
-    return filter((candidate) => startsWith(candidate.Label, typed, 4), (matchValue_1 = value.Complete, isEmpty(value.Choices) ? ((matchValue_1 == null) ? empty() : matchValue_1(typed)) : Value_labelled(value.Choices)));
 }
 
 function Value_noteWithChoices(value) {
@@ -373,11 +439,11 @@ export function Value_list(separator, item) {
         }
     }, (items_1) => join(separatorText, map((item_1) => Value_format(item, item_1), items_1)), empty(), item.Hint, (typed_2) => {
         const patternInput_1 = split(typed_2);
-        return Value_withPrefix(patternInput_1[0], Value_pathOf(item, patternInput_1[1]));
-    }, (isEmpty(item.Choices) && (item.Complete == null)) ? undefined : ((typed_1) => {
+        return ValueCompletionModule_withPathPrefix(patternInput_1[0], Value_pathOf(item, patternInput_1[1]));
+    }, Value_hasCandidates(item) ? ((typed_1) => {
         const patternInput = split(typed_1);
-        return map((candidate) => Value_withLabelPrefix(patternInput[0], candidate), Value_candidatesOf(item, patternInput[1]));
-    }), (option_1 = Value_noteWithChoices(item), (option_1 != null) ? ("each: " + ((typeof option_1 === "string") ? option_1 : value_2(option_1))) : undefined), item.Mistakes);
+        return ValueCompletionModule_candidates(ValueCompletionModule_prefixed(patternInput[0], Value_completionOf(item, patternInput[1])));
+    }) : undefined, (option_1 = Value_noteWithChoices(item), (option_1 != null) ? ("each: " + ((typeof option_1 === "string") ? option_1 : value_2(option_1))) : undefined), item.Mistakes);
 }
 
 /**
@@ -399,14 +465,6 @@ export function Value_keyValue(separator, key, value) {
         else {
             const index_2 = matchValue_4 | 0;
             return [substring(typed, 0, (index_2 + 1) | 0), substring(typed, (index_2 + 1) | 0)];
-        }
-    };
-    const hasCandidates = (part) => {
-        if (!isEmpty(part.Choices)) {
-            return true;
-        }
-        else {
-            return part.Complete != null;
         }
     };
     const note_2 = choose((x) => x, ofArray([(option_1 = Value_noteWithChoices(key), (option_1 != null) ? (`${keyPlaceholder || ""}: ${((typeof option_1 === "string") ? option_1 : value_2(option_1)) || ""}`) : undefined), (option_3 = Value_noteWithChoices(value), (option_3 != null) ? (`${value.Placeholder || ""}: ${((typeof option_3 === "string") ? option_3 : value_2(option_3)) || ""}`) : undefined)]));
@@ -447,16 +505,10 @@ export function Value_keyValue(separator, key, value) {
     });
     return new Value$1(bind$0040.Placeholder, bind$0040.Parse, (tupledArg) => ((Value_format(key, tupledArg[0]) + separatorText) + Value_format(value, tupledArg[1])), bind$0040.Choices, value.Hint, (typed_1) => {
         const matchValue_5 = split(typed_1);
-        return (matchValue_5 != null) ? Value_withPrefix(matchValue_5[0], Value_pathOf(value, matchValue_5[1])) : Value_pathOf(key, typed_1);
-    }, (hasCandidates(key) ? true : hasCandidates(value)) ? ((typed_2) => {
+        return (matchValue_5 != null) ? ValueCompletionModule_withPathPrefix(matchValue_5[0], Value_pathOf(value, matchValue_5[1])) : Value_pathOf(key, typed_1);
+    }, (Value_hasCandidates(key) ? true : Value_hasCandidates(value)) ? ((typed_2) => {
         const matchValue_6 = split(typed_2);
-        if (matchValue_6 != null) {
-            const head_1 = matchValue_6[0];
-            return map((candidate_1) => Value_withLabelPrefix(head_1, candidate_1), Value_candidatesOf(value, matchValue_6[1]));
-        }
-        else {
-            return map((candidate) => Value_withLabelSuffix(separatorText, candidate), Value_candidatesOf(key, typed_2));
-        }
+        return (matchValue_6 != null) ? ValueCompletionModule_candidates(ValueCompletionModule_prefixed(matchValue_6[0], Value_completionOf(value, matchValue_6[1]))) : map((candidate) => (new CompletionCandidate(candidate.Label + separatorText, candidate.Description)), ValueCompletionModule_candidates(Value_completionOf(key, typed_2)));
     }) : undefined, isEmpty(note_2) ? undefined : join(", ", note_2), append(key.Mistakes, value.Mistakes));
 }
 

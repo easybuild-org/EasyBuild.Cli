@@ -1,11 +1,9 @@
 
 import { Description_firstParagraph } from "../Types.js";
-import { PathCompletion, CompletionCandidate } from "../Value.js";
-import { reverse, truncate, append, choose, exists as exists_1, collect, fold, tail, length, head, cons, singleton, ofArray, tryFind, map, isEmpty, empty, filter } from "fable-library-js/List.js";
+import { ValueCompletionModule_prefixed, ValueCompletionModule_complete, CompletionCandidate } from "../Value.js";
+import { reverse, truncate, append, choose, exists, collect, fold, tail, length, head as head_1, cons, singleton, ofArray, tryFind, isEmpty, map, empty, filter } from "fable-library-js/List.js";
 import { getCharAtIndex, substring, split, startsWith } from "fable-library-js/String.js";
 import { CompletionResult, CompletionDirective } from "./Types.js";
-import { empty as empty_2, singleton as singleton_1, append as append_1, delay, toList, map as map_1, exists } from "fable-library-js/Seq.js";
-import { isControl } from "fable-library-js/Char.js";
 import { value as value_2, toArray, ofNullable, defaultArg } from "fable-library-js/Option.js";
 import { ItemModule_rest, ItemModule_arguments, ItemModule_options, OptionMetadataModule_negation, OptionMetadataModule_names, ItemModule_flatten, ItemModule_key, OptionMetadata_$reflection, OptionMetadataModule_tryFindShort, OptionMetadataModule_hasName } from "../Advanced.js";
 import { arrayItem } from "fable-library-js/Array.js";
@@ -14,6 +12,8 @@ import { record_type, bool_type, int32_type, option_type, class_type, string_typ
 import { optionTakingValue, restOption, isOption } from "../Tokenizer.js";
 import { FSharpSet__Contains, empty as empty_1, FSharpSet__Add } from "fable-library-js/Set.js";
 import { comparePrimitives } from "fable-library-js/Util.js";
+import { empty as empty_2, singleton as singleton_1, append as append_1, delay, toList, exists as exists_1, map as map_1 } from "fable-library-js/Seq.js";
+import { isControl } from "fable-library-js/Char.js";
 import { Resolve_defaultLeaf, Resolve_helpTopic, Resolve_tokens, Resolve_resolve } from "../Resolve.js";
 import { BuiltIn_rootCommands, BuiltIn_options } from "../BuiltIn.js";
 import { CompletionCommand_args } from "../Definition.js";
@@ -30,81 +30,48 @@ function noFiles(candidates_1) {
     return new CompletionResult(candidates_1, CompletionDirective.NoFiles, "");
 }
 
-function suggestions(complete_1, current) {
-    try {
-        return filter((suggestion) => !exists(isControl, suggestion.Label.split("")), complete_1(current));
+function result(completion) {
+    let matchValue;
+    if (completion.tag === 1) {
+        const path = completion.fields[0];
+        return new CompletionResult(empty(), (matchValue = path.Hint, (matchValue.tag === 2) ? CompletionDirective.Directories : ((matchValue.tag === 0) ? CompletionDirective.NoFiles : CompletionDirective.Files)), (path.Hint.tag === 0) ? "" : path.Prefix);
     }
-    catch (matchValue) {
-        return empty();
+    else {
+        return noFiles(map((suggestion) => candidate(suggestion.Label, defaultArg(ofNullable(suggestion.Description), "")), completion.fields[0]));
     }
 }
 
-function values(choices, complete_1, hint, pathCompletion, current) {
-    const paths = () => {
-        let matchValue;
-        const path = (pathCompletion == null) ? (new PathCompletion(hint, "")) : pathCompletion(current);
-        return new CompletionResult(empty(), (matchValue = path.Hint, (matchValue.tag === 2) ? CompletionDirective.Directories : ((matchValue.tag === 0) ? CompletionDirective.NoFiles : CompletionDirective.Files)), (path.Hint.tag === 0) ? "" : path.Prefix);
-    };
-    if (isEmpty(choices)) {
-        if (complete_1 == null) {
-            return paths();
-        }
-        else {
-            const matchValue_3 = startingWith(current, map((suggestion) => candidate(suggestion.Label, defaultArg(ofNullable(suggestion.Description), "")), suggestions(complete_1, current)));
-            let matchResult, candidates_4;
-            if (isEmpty(matchValue_3)) {
-                if (pathCompletion != null) {
-                    matchResult = 0;
-                }
-                else {
-                    matchResult = 1;
-                    candidates_4 = matchValue_3;
-                }
-            }
-            else {
-                matchResult = 1;
-                candidates_4 = matchValue_3;
-            }
-            switch (matchResult) {
-                case 0:
-                    return paths();
-                default:
-                    return noFiles(candidates_4);
-            }
-        }
-    }
-    else {
-        return noFiles(startingWith(current, map((choice) => candidate(choice, ""), choices)));
-    }
+function optionCompletion(metadata, typed) {
+    return ValueCompletionModule_complete(metadata.Choices, metadata.Complete, metadata.Hint, metadata.PathCompletion, typed);
 }
 
 function optionValues(metadata, current) {
-    return values(metadata.Choices, metadata.Complete, metadata.Hint, metadata.PathCompletion, current);
+    return result(optionCompletion(metadata, current));
 }
 
 function restValues(metadata, current) {
     const matchValue = optionValues(metadata, current);
-    let matchResult, result_1;
+    let matchResult, result_2;
     if (isEmpty(matchValue.Candidates)) {
         if (matchValue.Directive.tag === 1) {
             matchResult = 0;
         }
         else {
             matchResult = 1;
-            result_1 = matchValue;
+            result_2 = matchValue;
         }
     }
     else {
         matchResult = 1;
-        result_1 = matchValue;
+        result_2 = matchValue;
     }
     switch (matchResult) {
         case 0: {
-            const result = matchValue;
-            return new CompletionResult(result.Candidates, CompletionDirective.Default, result.PathPrefix);
+            const result_1 = matchValue;
+            return new CompletionResult(result_1.Candidates, CompletionDirective.Default, result_1.PathPrefix);
         }
         default:
-            return result_1;
+            return result_2;
     }
 }
 
@@ -187,13 +154,13 @@ function context(options, stopAtFirstPositional, tokens) {
         while (true) {
             const context_1 = context_1_mut, tokens_1 = tokens_1_mut;
             if (!isEmpty(tokens_1)) {
-                if (head(tokens_1) === "--") {
+                if (head_1(tokens_1) === "--") {
                     return new Context(context_1.Used, context_1.Option, context_1.RestOption, (context_1.Operands + length(tail(tokens_1))) | 0, true);
                 }
-                else if (isOption(head(tokens_1))) {
-                    const context_2 = new Context(fold(FSharpSet__Add, context_1.Used, optionsIn(options, head(tokens_1))), context_1.Option, context_1.RestOption, context_1.Operands, context_1.OnlyOperands);
-                    const matchValue = restOption(options, head(tokens_1));
-                    const matchValue_1 = optionTakingValue(options, head(tokens_1));
+                else if (isOption(head_1(tokens_1))) {
+                    const context_2 = new Context(fold(FSharpSet__Add, context_1.Used, optionsIn(options, head_1(tokens_1))), context_1.Option, context_1.RestOption, context_1.Operands, context_1.OnlyOperands);
+                    const matchValue = restOption(options, head_1(tokens_1));
+                    const matchValue_1 = optionTakingValue(options, head_1(tokens_1));
                     if (matchValue == null) {
                         if (matchValue_1 == null) {
                             context_1_mut = context_2;
@@ -259,7 +226,7 @@ function available(used, items) {
         switch (matchResult) {
             case 0: {
                 const alternatives = _arg.fields[0];
-                const chosen = filter((alternative) => exists_1((value) => FSharpSet__Contains(used, value), choose(ItemModule_key, ItemModule_flatten(alternative))), alternatives);
+                const chosen = filter((alternative) => exists((value) => FSharpSet__Contains(used, value), choose(ItemModule_key, ItemModule_flatten(alternative))), alternatives);
                 if (isEmpty(chosen)) {
                     return collect((items_1) => available(used, items_1), alternatives);
                 }
@@ -301,7 +268,7 @@ function optionCandidates(options, used, builtIns, current) {
 const helpCandidate = candidate("--help", "Show help");
 
 function completeArgs(builtIns, globalItems, items, stopAtFirstPositional, tokens, current) {
-    let argument_3, matchValue_4;
+    let argument_3, completion;
     const allItems = append(globalItems, items);
     const options = ItemModule_options(allItems);
     const arguments$ = ItemModule_arguments(items);
@@ -342,8 +309,8 @@ function completeArgs(builtIns, globalItems, items, stopAtFirstPositional, token
                         while (true) {
                             const index_2 = index_2_mut, arguments$_1 = arguments$_1_mut;
                             if (!isEmpty(arguments$_1)) {
-                                if (head(arguments$_1).Repeatable ? true : (index_2 === 0)) {
-                                    return head(arguments$_1);
+                                if (head_1(arguments$_1).Repeatable ? true : (index_2 === 0)) {
+                                    return head_1(arguments$_1);
                                 }
                                 else {
                                     index_2_mut = ((index_2 - 1) | 0);
@@ -357,12 +324,12 @@ function completeArgs(builtIns, globalItems, items, stopAtFirstPositional, token
                             break;
                         }
                     };
-                    let matchValue_5;
-                    const option_4 = pick(context_1.Operands, arguments$);
-                    matchValue_5 = ((option_4 != null) ? (((argument_3 = option_4, exists_1((other) => (other.Name === argument_3.Name), ItemModule_arguments(availableItems)))) ? option_4 : undefined) : undefined);
-                    if (matchValue_5 == null) {
-                        const matchValue_6 = ItemModule_rest(items);
-                        if (matchValue_6 == null) {
+                    let matchValue_4;
+                    const option_3 = pick(context_1.Operands, arguments$);
+                    matchValue_4 = ((option_3 != null) ? (((argument_3 = option_3, exists((other) => (other.Name === argument_3.Name), ItemModule_arguments(availableItems)))) ? option_3 : undefined) : undefined);
+                    if (matchValue_4 == null) {
+                        const matchValue_5 = ItemModule_rest(items);
+                        if (matchValue_5 == null) {
                             if ((current === "") && canBeOption) {
                                 return offerOptions();
                             }
@@ -375,16 +342,14 @@ function completeArgs(builtIns, globalItems, items, stopAtFirstPositional, token
                         }
                     }
                     else {
-                        const argument_4 = matchValue_5;
-                        return values(argument_4.Choices, argument_4.Complete, argument_4.Hint, argument_4.PathCompletion, current);
+                        const argument_4 = matchValue_4;
+                        return result(ValueCompletionModule_complete(argument_4.Choices, argument_4.Complete, argument_4.Hint, argument_4.PathCompletion, current));
                     }
                 }
             }
             else {
                 const prefix = inlineOption[1];
-                const result = optionValues(inlineOption[0], prefix);
-                const option_2 = substring(current, 0, (current.length - prefix.length) | 0);
-                return new CompletionResult(map((candidate_1) => (new CompletionCandidate(option_2 + candidate_1.Label, candidate_1.Description)), result.Candidates), result.Directive, (matchValue_4 = result.Directive, (matchValue_4.tag === 2) ? (option_2 + result.PathPrefix) : ((matchValue_4.tag === 3) ? (option_2 + result.PathPrefix) : result.PathPrefix)));
+                return result((completion = optionCompletion(inlineOption[0], prefix), ValueCompletionModule_prefixed(substring(current, 0, (current.length - prefix.length) | 0), completion)));
             }
         }
         else {
@@ -396,7 +361,7 @@ function completeArgs(builtIns, globalItems, items, stopAtFirstPositional, token
     }
 }
 
-function printable(result) {
+function printable(result_1) {
     return new CompletionResult(map((candidate_2) => (new CompletionCandidate(candidate_2.Label, Array.from(map_1((character) => {
         if (isControl(character)) {
             return " ";
@@ -404,13 +369,13 @@ function printable(result) {
         else {
             return character;
         }
-    }, candidate_2.Description.split(""))).join(''))), filter((candidate_1) => !exists(isControl, candidate_1.Label.split("")), result.Candidates)), result.Directive, result.PathPrefix);
+    }, candidate_2.Description.split(""))).join(''))), filter((candidate_1) => !exists_1(isControl, candidate_1.Label.split("")), result_1.Candidates)), result_1.Directive, result_1.PathPrefix);
 }
 
 function candidates(cli, words) {
     let patternInput;
     const matchValue = reverse(words);
-    patternInput = (!isEmpty(matchValue) ? [reverse(tail(matchValue)), head(matchValue)] : [empty(), ""]);
+    patternInput = (!isEmpty(matchValue) ? [reverse(tail(matchValue)), head_1(matchValue)] : [empty(), ""]);
     const current = patternInput[1];
     const globalItems = cli.Globals.Items;
     const globalOptions = ItemModule_options(globalItems);
@@ -493,7 +458,7 @@ function candidates(cli, words) {
         case 1:
             return completeArgs(singleton(helpCandidate), empty(), CompletionCommand_args.Items, false, rest, current);
         case 2:
-            return completeArgs(builtIns, globalItems, args.Items, exists((_arg_4) => _arg_4.StopAtFirstPositional, toArray(command_2)), append(pending, rest), current);
+            return completeArgs(builtIns, globalItems, args.Items, exists_1((_arg_4) => _arg_4.StopAtFirstPositional, toArray(command_2)), append(pending, rest), current);
         case 3: {
             let patternInput_1;
             const matchValue_3 = Resolve_defaultLeaf(commands_2);
@@ -525,8 +490,8 @@ function candidates(cli, words) {
                         return noFiles(commandCandidates);
                     }
                     else {
-                        const result = completeDefault();
-                        return new CompletionResult(append(commandCandidates, result.Candidates), result.Directive, result.PathPrefix);
+                        const result_1 = completeDefault();
+                        return new CompletionResult(append(commandCandidates, result_1.Candidates), result_1.Directive, result_1.PathPrefix);
                     }
                 }
             }
