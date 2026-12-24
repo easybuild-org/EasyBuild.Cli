@@ -39,6 +39,14 @@ let private cases =
         "completes a new word after a relative path", input $"%s{marked} pick " "", "single"
     ]
 
+let private bashCases =
+    [
+        "completes a file after an open quote",
+        input "shell-app show --files \"my" "",
+        "my file.txt"
+        "completes a file in a directory", input "shell-app show --files sr" "ma\t", "main.fs"
+    ]
+
 /// fish gives the suggestion, and the other shells give the result of the command.
 let private suggestions =
     Map
@@ -66,7 +74,12 @@ let private shellTests (name: string) run (commandSuggestion: string option) =
         // A shell can take several seconds to start on a CI runner.
         Configurers.timeout 30000,
         [
-            for case, input, result in cases do
+            for case, input, result in
+                cases
+                @ (if name.StartsWith "bash" then
+                       bashCases
+                   else
+                       []) do
                 let expected =
                     if name = "fish" then
                         suggestions |> Map.tryFind case |> Option.defaultValue result
@@ -108,6 +121,8 @@ let main _ =
         [
             if not (OperatingSystem.IsWindows()) then
                 "bash", bash, Some "\\$"
+                // bash 5 does not escape $ when it quotes a candidate in double quotes, and bash 3.2 does.
+                "bash without compopt", bashWithoutCompopt, None
                 "zsh", zsh, Some "\\$"
                 "fish", fish, None
             "pwsh", powerShell, Some "'$"
@@ -118,7 +133,7 @@ let main _ =
     runTests
         [
             for name, run, commandSuggestion in shells do
-                if isContinuousIntegration || isInstalled name then
+                if isContinuousIntegration || isInstalled (name.Split ' ').[0] then
                     shellTests name run commandSuggestion
                 else
                     printfn $"%s{name} is not installed: its tests do not run"

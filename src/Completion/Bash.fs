@@ -75,12 +75,13 @@ let private escape (quote: char option) (text: string) : string =
         | _ -> string character
     )
 
-/// The script sends the line before the cursor, and the end of it that bash replaces: in <c>--define A:b</c>, only <c>b</c>.
+/// The script sends the line before the cursor, and the end of it that bash replaces: in <c>--define A:b</c>, only <c>b</c>. With <c>:filenames</c> after them, readline quotes the candidates.
 let private answer (complete: string list -> CompletionResult) (words: string list) : string =
-    let line, replaced =
+    let line, replaced, readlineQuotes =
         match words with
-        | [ line; replaced ] -> line, replaced
-        | _ -> "", ""
+        | [ line; replaced ] -> line, replaced, false
+        | [ line; replaced; ":filenames" ] -> line, replaced, true
+        | _ -> "", "", false
 
     let typed = read line
 
@@ -96,14 +97,16 @@ let private answer (complete: string list -> CompletionResult) (words: string li
             let text = ShellDriver.without kept.Last candidate.Label
 
             match directive with
-            | CompletionDirective.NoFiles -> Some(escape kept.Quote text)
+            | CompletionDirective.NoFiles when not readlineQuotes -> Some(escape kept.Quote text)
             // bash escapes the text itself when it completes paths.
             | _ -> Some text
         )
 
 let private script =
     """__FUNCTION__() {
-__GUARD__    local IFS= directive path prefix kept line reply action=-f
+__GUARD__    local IFS= directive path prefix kept line reply mode action=-f
+    # bash 3 has no compopt, so the script registers the completion with -o filenames.
+    [[ "$(type -t compopt)" == builtin ]] || mode=:filenames
     COMPREPLY=()
     {
         read -r directive
@@ -111,9 +114,10 @@ __GUARD__    local IFS= directive path prefix kept line reply action=-f
         read -r prefix
         read -r kept
         while read -r line; do COMPREPLY+=("$line"); done
-    } < <(__COMMAND__ __complete :bash "${COMP_LINE:0:COMP_POINT}" "$2" 2>/dev/null | command tr -d '\r')
+    } < <(__COMMAND__ __complete :bash "${COMP_LINE:0:COMP_POINT}" "$2" ${mode:+"$mode"} 2>/dev/null | command tr -d '\r')
     if [[ "$directive" == :[!n]* ]]; then
         if [[ "$directive" == ":directories" ]]; then action=-d; fi
+        compopt -o filenames 2>/dev/null
         while read -r line; do
             reply="$prefix$line"
             reply="${reply#"$kept"}"
@@ -121,15 +125,15 @@ __GUARD__    local IFS= directive path prefix kept line reply action=-f
             if [[ -d "$line" && "$reply" != "$line" ]]; then reply="$reply/"; fi
             COMPREPLY+=("$reply")
         done < <(compgen "$action" -- "$path")
-        # bash 3 has no compopt.
-        if ! compopt -o filenames 2>/dev/null; then
-            for line in "${!COMPREPLY[@]}"; do printf -v "COMPREPLY[line]" '%q' "${COMPREPLY[line]}"; done
-        fi
     fi
     if [[ ${#COMPREPLY[@]} -eq 1 && "${COMPREPLY[0]}" == *[/=:@,] ]]; then compopt -o nospace 2>/dev/null; fi
     return 0
 }
-complete -F __FUNCTION__ __COMMAND__
+if [[ "$(type -t compopt)" == builtin ]]; then
+    complete -F __FUNCTION__ __COMMAND__
+else
+    complete -o filenames -F __FUNCTION__ __COMMAND__
+fi
 """
 
 let driver: ShellDriver =
