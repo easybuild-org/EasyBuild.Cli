@@ -157,7 +157,7 @@ let noEnvironment (_: string) : string option = None
 
 let parsed arguments =
     match Cli.parse noEnvironment arguments cli with
-    | Ok(CliResult.Parsed(globals, command)) -> globals, command
+    | Ok(CliResult.Parsed(globals, command, _)) -> globals, command
     | other -> failwith $"expected a parsed command but got %A{other}"
 
 let kinds arguments =
@@ -394,7 +394,7 @@ let tests =
                             ]
                             flags
                     with
-                    | Ok(CliResult.Parsed((), values)) ->
+                    | Ok(CliResult.Parsed((), values, _)) ->
                         assertThat
                             values
                             (isEqualTo
@@ -436,7 +436,7 @@ let tests =
 
                     assertThat
                         (Cli.parse environment [] flagCli)
-                        (isEqualTo (Ok(CliResult.Parsed((), (false, 3)))))
+                        (isEqualTo (Ok(CliResult.Parsed((), (false, 3), []))))
 
                     let zero name =
                         if name = "LEVEL" then
@@ -446,7 +446,7 @@ let tests =
 
                     assertThat
                         (Cli.parse zero [] flagCli)
-                        (isEqualTo (Ok(CliResult.Parsed((), (false, 0)))))
+                        (isEqualTo (Ok(CliResult.Parsed((), (false, 0), []))))
             )
 
             test (
@@ -1052,7 +1052,7 @@ let tests =
                         ] do
                         assertThat
                             (Cli.parse noEnvironment arguments runner)
-                            (isEqualTo (Ok(CliResult.Parsed((), expected))))
+                            (isEqualTo (Ok(CliResult.Parsed((), expected, []))))
             )
 
             test (
@@ -1100,7 +1100,8 @@ let tests =
                                         "x"
                                         "-h"
                                     ],
-                                    "built"
+                                    "built",
+                                    []
                                 )
                             )
                         ))
@@ -1147,7 +1148,7 @@ let tests =
                         ] do
                         assertThat
                             (Cli.parse (fun _ -> Some text) [] script)
-                            (isEqualTo (Ok(CliResult.Parsed((), expected))))
+                            (isEqualTo (Ok(CliResult.Parsed((), expected, []))))
             )
 
             test (
@@ -1275,7 +1276,8 @@ let tests =
                             (Cli.parse noEnvironment arguments aliased
                              |> Result.mapError (List.map _.Kind))
                             (isEqualTo (
-                                expected |> Result.map (fun value -> CliResult.Parsed((), value))
+                                expected
+                                |> Result.map (fun value -> CliResult.Parsed((), value, []))
                             ))
             )
 
@@ -1321,7 +1323,7 @@ let tests =
                                 "build"
                             ]
                             globalAlias)
-                        (isEqualTo (Ok(CliResult.Parsed(Some "src", ()))))
+                        (isEqualTo (Ok(CliResult.Parsed(Some "src", (), []))))
             )
 
             test (
@@ -1404,7 +1406,7 @@ let tests =
                              |> Cli.withArgs (
                                  Argument.create "<A>" Value.string |> Argument.required
                              )))
-                        (isEqualTo (Ok(CliResult.Parsed((), "help"))))
+                        (isEqualTo (Ok(CliResult.Parsed((), "help", []))))
 
                     let help = Help.page helpCommandOff HelpDetail.Short [] |> Help.render
                     assertThat (help.Contains "Show the help of a command") isFalse
@@ -1532,7 +1534,7 @@ let tests =
                                 "help"
                             ]
                             helpCommandOn)
-                        (isEqualTo (Ok(CliResult.Parsed(false, "help"))))
+                        (isEqualTo (Ok(CliResult.Parsed(false, "help", []))))
 
                     assertThat
                         (Cli.parse
@@ -1542,7 +1544,7 @@ let tests =
                                 "help"
                             ]
                             helpCommandOn)
-                        (isEqualTo (Ok(CliResult.Parsed(false, "help"))))
+                        (isEqualTo (Ok(CliResult.Parsed(false, "help", []))))
             )
 
             test (
@@ -1684,7 +1686,7 @@ let tests =
                         )
                         |> Cli.parse noEnvironment [ "-" + String.replicate count "v" ]
 
-                    assertThat result (isEqualTo (Ok(CliResult.Parsed((), count))))
+                    assertThat result (isEqualTo (Ok(CliResult.Parsed((), count, []))))
             )
 
             test (
@@ -1897,7 +1899,7 @@ let tests =
                                 "-rr"
                                 "--no-run"
                             ])
-                        (isEqualTo (Ok(CliResult.Parsed((), 0))))
+                        (isEqualTo (Ok(CliResult.Parsed((), 0, []))))
 
                     assertThat
                         (count
@@ -1905,7 +1907,7 @@ let tests =
                                 "--no-run"
                                 "-rr"
                             ])
-                        (isEqualTo (Ok(CliResult.Parsed((), 2))))
+                        (isEqualTo (Ok(CliResult.Parsed((), 2, []))))
 
                     let rest line = parse (Flag.rest "<ARGS>" flag) line
 
@@ -1916,7 +1918,7 @@ let tests =
                                 "--run"
                                 "x"
                             ])
-                        (isEqualTo (Ok(CliResult.Parsed((), Some [ "x" ]))))
+                        (isEqualTo (Ok(CliResult.Parsed((), Some [ "x" ], []))))
 
                     assertThat
                         (rest
@@ -1933,7 +1935,8 @@ let tests =
                                         [
                                             "x"
                                             "true"
-                                        ]
+                                        ],
+                                    []
                                 )
                             )
                         ))
@@ -2449,7 +2452,7 @@ let tests =
                         |> Cli.withConfiguration (lookup configuration)
                         |> Cli.parse (lookup environment) arguments
                         |> function
-                            | Ok(CliResult.Parsed((), value)) -> Ok value
+                            | Ok(CliResult.Parsed((), value, _)) -> Ok value
                             | Ok _ -> failwith "unexpected result"
                             | Error errors -> Error(errors |> List.map CliError.message)
 
@@ -2694,7 +2697,7 @@ let tests =
                         Cli.parse noEnvironment line (cli asDefault)
                         |> Result.map (
                             function
-                            | CliResult.Parsed((), parsed) -> Some parsed
+                            | CliResult.Parsed((), parsed, _) -> Some parsed
                             | _ -> None
                         )
                         |> Result.mapError (List.map _.Kind)
@@ -2739,7 +2742,7 @@ let tests =
                         Cli.parse noEnvironment line cli
                         |> Result.map (
                             function
-                            | CliResult.Parsed(_, (name, _, _)) -> name
+                            | CliResult.Parsed(_, (name, _, _), _) -> name
                             | _ -> ""
                         )
 
@@ -2897,7 +2900,7 @@ let tests =
                                 "x"
                                 "build"
                             ])
-                        (isEqualTo (Ok(CliResult.Parsed(Some "x", (true, [])))))
+                        (isEqualTo (Ok(CliResult.Parsed(Some "x", (true, []), []))))
 
                     assertThat
                         (parse
@@ -3012,7 +3015,7 @@ let tests =
                         Cli.parse noEnvironment line cli
                         |> Result.map (
                             function
-                            | CliResult.Parsed((), parsed) -> parsed
+                            | CliResult.Parsed((), parsed, _) -> parsed
                             | _ -> ""
                         )
                         |> Result.mapError (List.map _.Kind >> List.sortBy string)

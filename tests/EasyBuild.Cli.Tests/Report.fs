@@ -140,6 +140,32 @@ let tests =
             )
 
             test (
+                "parse gives the deprecation warnings with the parsed values",
+                fun _ ->
+                    let warnings arguments =
+                        match Cli.parse (fun _ -> None) arguments cli with
+                        | Ok(CliResult.Parsed(_, _, warnings)) -> warnings
+                        | _ -> failwith "The command line does not parse"
+
+                    assertThat
+                        (warnings
+                            [
+                                "test"
+                                "jest"
+                            ])
+                        (isEqualTo
+                            [ "'my-app test jest' is deprecated: Use 'test javascript' instead" ])
+
+                    assertThat
+                        (warnings
+                            [
+                                "build"
+                                "app.fsproj"
+                            ])
+                        (isEqualTo [])
+            )
+
+            test (
                 "create accepts string list, string array and string seq",
                 fun _ ->
                     let listArguments =

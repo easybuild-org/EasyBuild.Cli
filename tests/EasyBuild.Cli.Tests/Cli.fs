@@ -89,7 +89,7 @@ let parse arguments = Cli.parse noEnvironment arguments cli
 
 let parsed arguments =
     match parse arguments with
-    | Ok(CliResult.Parsed(globals, command)) -> globals, command
+    | Ok(CliResult.Parsed(globals, command, _)) -> globals, command
     | other -> failwith $"expected a parsed command but got %A{other}"
 
 let errorKinds arguments =
@@ -229,7 +229,7 @@ let tests =
                                 "-w"
                             ]
                             withDefault)
-                        (isEqualTo (Ok(CliResult.Parsed((), JavaScript true))))
+                        (isEqualTo (Ok(CliResult.Parsed((), JavaScript true, []))))
             )
 
             test (
@@ -246,15 +246,17 @@ let tests =
                     let parse arguments =
                         Cli.parse noEnvironment arguments withDefault
 
-                    assertThat (parse []) (isEqualTo (Ok(CliResult.Parsed((), JavaScript false))))
+                    assertThat
+                        (parse [])
+                        (isEqualTo (Ok(CliResult.Parsed((), JavaScript false, []))))
 
                     assertThat
                         (parse [ "--watch" ])
-                        (isEqualTo (Ok(CliResult.Parsed((), JavaScript true))))
+                        (isEqualTo (Ok(CliResult.Parsed((), JavaScript true, []))))
 
                     assertThat
                         (parse [ "clean" ])
-                        (isEqualTo (Ok(CliResult.Parsed((), JavaScript false))))
+                        (isEqualTo (Ok(CliResult.Parsed((), JavaScript false, []))))
 
                     assertThat
                         (parse [ "--help" ])
@@ -908,7 +910,7 @@ let tests =
                                 "completion"
                             ]
                             single)
-                        (isEqualTo (Ok(CliResult.Parsed((), "completion"))))
+                        (isEqualTo (Ok(CliResult.Parsed((), "completion", []))))
             )
 
             test (
@@ -941,7 +943,7 @@ let tests =
 
                     assertThat
                         (Cli.parse noEnvironment [ "input.txt" ] single)
-                        (isEqualTo (Ok(CliResult.Parsed((), "input.txt"))))
+                        (isEqualTo (Ok(CliResult.Parsed((), "input.txt", []))))
 
                     assertThat
                         (Cli.parse noEnvironment [ "-h" ] single)
@@ -955,7 +957,7 @@ let tests =
             test (
                 "parse accepts string list, string array and string seq",
                 fun _ ->
-                    let expected = Ok(CliResult.Parsed(noGlobals, Build "app.fsproj"))
+                    let expected = Ok(CliResult.Parsed(noGlobals, Build "app.fsproj", []))
 
                     assertThat
                         (Cli.parse
@@ -999,11 +1001,11 @@ let tests =
 
                     assertThat
                         (Cli.parse noEnvironment [] app)
-                        (isEqualTo (Ok(CliResult.Parsed((), "debug"))))
+                        (isEqualTo (Ok(CliResult.Parsed((), "debug", []))))
 
                     assertThat
                         (Cli.parse noEnvironment [ "release" ] app)
-                        (isEqualTo (Ok(CliResult.Parsed((), "release"))))
+                        (isEqualTo (Ok(CliResult.Parsed((), "release", []))))
 
                     assertThat
                         (Cli.parse
@@ -1055,7 +1057,8 @@ let tests =
                                      [
                                          "a.txt"
                                          "b.txt"
-                                     ])
+                                     ]),
+                                    []
                                 )
                             )
                         ))
@@ -1106,7 +1109,8 @@ let tests =
                                     [
                                         "DEBUG"
                                         "TRACE"
-                                    ]
+                                    ],
+                                    []
                                 )
                             )
                         ))
@@ -1118,7 +1122,7 @@ let tests =
                             | _ -> None)
                             []
                             app)
-                        (isEqualTo (Ok(CliResult.Parsed((), [ "RELEASE" ]))))
+                        (isEqualTo (Ok(CliResult.Parsed((), [ "RELEASE" ], []))))
 
                     assertThat
                         (Cli.parse noEnvironment [ "--define" ] app
@@ -1207,7 +1211,7 @@ let tests =
                                 "--trace"
                             ]
                             app)
-                        (isEqualTo (Ok(CliResult.Parsed((), (Some "xyz", true)))))
+                        (isEqualTo (Ok(CliResult.Parsed((), (Some "xyz", true), []))))
 
                     assertThat
                         (Cli.parse noEnvironment [ "--trcae" ] app

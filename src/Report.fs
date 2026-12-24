@@ -52,61 +52,15 @@ module Report =
     let internal commandPath (cli: Cli<'Globals, 'Command>) (arguments: string list) : string list =
         resolve cli arguments |> Resolve.commandPath
 
-    let internal deprecations
-        (cli: Cli<'Globals, 'Command>)
-        (arguments: string list)
-        : string list
-        =
-        let resolution = resolve cli arguments
-
-        let commandWarnings =
-            resolution.Commands
-            |> List.mapi (fun index command -> index, command)
-            |> List.choose (fun (index, command) ->
-                command.Deprecated
-                |> Option.map (fun message ->
-                    let fullName =
-                        String.Join(" ", cli.Name :: List.take (index + 1) resolution.Path)
-
-                    $"'{fullName}' is deprecated: {message}"
-                )
-            )
-
-        let optionWarnings =
-            let items, stopAtFirstPositional, tokens =
-                match resolution.Target with
-                | Target.Leaf(command, args) ->
-                    let stopAtFirstPositional = command |> Option.exists _.StopAtFirstPositional
-
-                    cli.Globals.Items @ args.Items,
-                    stopAtFirstPositional,
-                    resolution.Pending @ resolution.Rest
-                | _ -> cli.Globals.Items, false, resolution.Pending
-
-            let deprecatedOptions =
-                Item.options items |> List.filter (fun metadata -> metadata.Deprecated.IsSome)
-
-            if deprecatedOptions.IsEmpty then
-                []
-            else
-                let tokenized =
-                    Tokenizer.tokenize
-                        (fun _ -> None)
-                        (fun _ -> None)
-                        stopAtFirstPositional
-                        []
-                        items
-                        tokens
-
-                deprecatedOptions
-                |> List.choose (fun metadata ->
-                    match metadata.Deprecated with
-                    | Some message when tokenized.Values.ContainsKey metadata.Long ->
-                        Some $"'{metadata.Long}' is deprecated: {message}"
-                    | _ -> None
-                )
-
-        commandWarnings @ optionWarnings
+    /// <summary>
+    /// Gives the deprecation warnings of a command line: one message for each deprecated command on the path, and for each deprecated option or flag given.
+    ///
+    /// <c>CliResult.Parsed</c> carries the same messages.
+    /// </summary>
+    /// <param name="cli">The CLI.</param>
+    /// <param name="arguments">The arguments after the program name.</param>
+    let deprecations (cli: Cli<'Globals, 'Command>) (arguments: string list) : string list =
+        Parse.deprecations cli (resolve cli arguments)
 
     let private quote (text: string) =
         let text = text |> String.collect ControlCharacters.visible

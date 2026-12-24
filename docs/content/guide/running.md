@@ -150,7 +150,8 @@ the returned task.
 
 If you only need to parse a command line, call `Cli.parse`. It also works in a browser.
 
-`Cli.parse` prints nothing. You handle each result yourself:
+`Cli.parse` prints nothing. You handle each result yourself. `CliResult.Parsed` also gives the
+deprecation warnings of the command line:
 
 ```fsharp live tab=console
 open EasyBuild.Cli
@@ -163,7 +164,11 @@ let environment (_: string) : string option = None
 
 let parse arguments =
     match Cli.parse environment arguments cli with
-    | Ok(CliResult.Parsed(_, name)) -> printfn "Hello %s" name
+    | Ok(CliResult.Parsed(_, name, warnings)) ->
+        for message in warnings do
+            eprintfn "%s" (Report.warning TextStyle.plain message)
+
+        printfn "Hello %s" name
     | Ok(CliResult.ShowHelp(path, detail)) ->
         Help.page cli detail path |> Help.render |> printfn "%s"
     | Ok(CliResult.ShowVersion version) -> printfn "%s" version

@@ -28,7 +28,7 @@ let from (environment: (string * string) list) =
 
 let parse environment configuration arguments =
     match Cli.parse (from environment) arguments (cli configuration) with
-    | Ok(CliResult.Parsed((), value)) -> Ok value
+    | Ok(CliResult.Parsed((), value, _)) -> Ok value
     | Ok other -> failwith $"unexpected %A{other}"
     | Error errors -> Error(errors |> List.map CliError.message)
 
