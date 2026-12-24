@@ -53,6 +53,16 @@ type CliError =
         Source: Source option
     }
 
+module internal ControlCharacters =
+
+    let visible (character: char) : string =
+        match character with
+        | '\n' -> "\\n"
+        | '\r' -> "\\r"
+        | '\t' -> "\\t"
+        | character when System.Char.IsControl character -> "\\x" + (int character).ToString("x2")
+        | character -> string character
+
 module internal Description =
 
     let normalize (text: string) : string = text.Replace("\r\n", "\n")
@@ -113,12 +123,21 @@ module CliError =
         | CliErrorKind.Validation message -> message
 
     /// <summary>
-    /// Gives the English message of an error. A value from the environment or the configuration names its source.
+    /// Gives the English message of an error. A value from the environment or the configuration names its source. Control characters other than a line break are written as escapes, for example <c>\x1b</c>.
     /// </summary>
     /// <param name="error">The error.</param>
     let message (error: CliError) : string =
-        match error.Source with
-        | Some(Source.EnvironmentVariable name) ->
-            $"{describe error} (from environment variable {name})"
-        | Some(Source.Configuration key) -> $"{describe error} (from configuration key {key})"
-        | _ -> describe error
+        let text =
+            match error.Source with
+            | Some(Source.EnvironmentVariable name) ->
+                $"{describe error} (from environment variable {name})"
+            | Some(Source.Configuration key) -> $"{describe error} (from configuration key {key})"
+            | _ -> describe error
+
+        Description.normalize text
+        |> String.collect (fun character ->
+            if character = '\n' then
+                "\n"
+            else
+                ControlCharacters.visible character
+        )

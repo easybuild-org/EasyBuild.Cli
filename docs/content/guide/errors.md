@@ -65,4 +65,7 @@ You can write some of them yourself:
 - the text after `--port:` comes from the [value](values.md#your-own-values)
 - [`Args.validate`](combining.md#checking-several-options-together) sets the whole message
 
+A control character in a message, other than a line break, is written as an escape, for example
+`\x1b`.
+
 To print the errors yourself, see [Only parsing](running.md#only-parsing).
