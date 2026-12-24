@@ -747,6 +747,35 @@ let tests =
             )
 
             test (
+                "the alternatives of a nested oneOf are groups of their own in help",
+                fun _ ->
+                    let option name =
+                        CliOption.create name Value.string |> CliOption.required |> Args.map ignore
+
+                    let cli =
+                        Cli.create "tool"
+                        |> Cli.withArgs (
+                            Args.oneOf
+                                [
+                                    Args.map2
+                                        (fun _ _ -> ())
+                                        (option "--user")
+                                        (option "--password")
+                                    Args.oneOf
+                                        [
+                                            option "--token"
+                                            option "--sso"
+                                        ]
+                                ]
+                        )
+
+                    assertThat
+                        ((Help.page cli HelpDetail.Short [] |> Help.render).Contains
+                            "Options (one of):\n  --user <VALUE>\n  --password <VALUE>\n\n  --token <VALUE>\n\n  --sso <VALUE>")
+                        isTrue
+            )
+
+            test (
                 "deprecated options and flags are marked [deprecated] in short and long help",
                 fun _ ->
                     let deprecatedCli =
